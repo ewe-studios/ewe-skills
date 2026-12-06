@@ -13,8 +13,10 @@ Add `ewe_specs` to `Cargo.toml`.
 
 ```toml
 [dependencies]
-ewe_specs = "0.1.0"
+ewe_specs = "0.5.0"
 ```
+
+`Alias` needs `ewe_specs` 0.5.0 or later.
 
 ## The interface
 
@@ -49,26 +51,13 @@ pub enum Actor {
 pub struct SetupMail {
     pub recipient: String,
 }
-
-pub struct Alias(String);
-
-impl Alias {
-    pub fn new(name: &str) -> Self {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let suffix = NEXT.fetch_add(1, Ordering::Relaxed);
-        Self(format!("{name}-{suffix}"))
-    }
-
-    pub fn email(&self, domain: &str) -> String {
-        format!("{}@{domain}", self.0)
-    }
-
-    pub fn secret(&self) -> String {
-        format!("{}-secret", self.0)
-    }
-}
 ```
+
+## Test values
+
+Use the standard [Alias capability](../capabilities/alias.md) for test values.
+`ewe_specs` provides the type. Import it with `use ewe_specs::Alias;`.
+Do not copy it into the project.
 
 ## Mode 1: A plain protocol driver
 
@@ -79,7 +68,7 @@ Annotate the impl with `#[specification]`.
 The struct holds any `D`. The impl adds the bound it needs.
 
 ```rust
-use ewe_specs::{specification, scenario};
+use ewe_specs::{Alias, scenario, specification};
 
 /// Shared steps. Each function does one thing.
 pub struct OwnershipDsl<'a, D> {
@@ -409,7 +398,8 @@ Each case calls `setup` before the scenario and `shutdown` after it.
 
 ## Notes
 
-- `ewe_specs` provides `#[specification]`, `#[scenario]`, `Fixture`, and the generated test macro.
+- `ewe_specs` provides `#[specification]`, `#[scenario]`, `Fixture`, `Alias`, and the generated test macro.
+- The [Alias capability](../capabilities/alias.md) gives test values that are unique in the run.
 - The `Fixture` trait has no bound. Any type can implement it.
 - The spec adds `F::ProtocolDriver: OwnerProtocol`. The fixture stays reusable.
 - Mode 1 holds the protocol driver. Mode 2 borrows the fixture.

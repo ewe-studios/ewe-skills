@@ -4,6 +4,21 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-06 - Standard Alias Capability
+
+**Skills:** letsbegin (story, spec-by-example)
+
+**WHAT:** Add `Alias` as a standard test capability. An `Alias` gives a test value that is unique in the run.
+It provides a name, an email address, the correct secret, and an incorrect secret.
+In Rust, `ewe_specs` provides the type. In Python, the project defines it once in the test support module.
+
+**ADDED:** `spec-by-example/capabilities/alias.md` with the contract and the Rust and Python forms.
+
+**CHANGED:** The spec-by-example skill, the Rust example, the Python example, and `templates/code-layout.md` refer to the standard `Alias`.
+The language examples no longer define their own copy.
+
+---
+
 ## 2026-12-04 - Protocol Drivers and Story Examples
 
 **Skills:** letsbegin (story, spec-by-example)
