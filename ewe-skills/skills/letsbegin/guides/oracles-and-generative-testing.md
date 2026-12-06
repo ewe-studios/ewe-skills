@@ -680,3 +680,48 @@ See [acceptance-test-infrastructure.md](acceptance-test-infrastructure.md) for a
 
 The comparison, the bookshop domain, and the code examples are the author's work.
 They do not come from Dave's course.
+
+---
+
+## 13. Which oracles can pass a wrong answer
+
+Several oracle types can pass while the system gives a wrong business answer.
+The two clearest are metamorphic and implicit.
+
+### Metamorphic
+
+It compares two runs. It does not know the correct answer.
+
+Example: the correct total is 90.
+The system returns 100 for every basket.
+The reorder test compares 100 with 100 and passes.
+The relation holds while the business answer is wrong.
+
+### Implicit
+
+It checks only for a crash, a hang, or a server error.
+
+Example: checkout returns HTTP 200 with the wrong total.
+The test sees no 5xx and passes.
+The business answer is wrong.
+
+### The others
+
+| Oracle | Why it can pass a wrong answer |
+| --- | --- |
+| Invariant | "Total is never negative" holds while the total is 100 instead of 90. |
+| Contract | The schema is valid, but the values are wrong. |
+| Statistical | The spread is correct, but each value is wrong. |
+| Differential | Both implementations share the same bug. |
+| Golden master | The stored file encodes a wrong rule. |
+| Reference model | The model repeats the wrong rule. |
+| Human | The person misses the error. |
+
+### The rule
+
+An oracle is only as good as its source of truth.
+An oracle passes a wrong answer when its source of truth does not pin the correct business value.
+
+Keep at least one exact acceptance test as the anchor for each business rule.
+The generative and weak oracles explore around that anchor.
+They do not replace it.
