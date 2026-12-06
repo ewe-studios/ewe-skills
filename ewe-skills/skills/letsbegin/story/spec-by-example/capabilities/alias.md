@@ -39,6 +39,29 @@ let secret = alias.secret();
 let wrong_secret = alias.wrong_secret();
 ```
 
+## Cached alias
+
+Use `CachedAlias` when the DSL asks for the same role name more than once.
+It returns the same value for the same name. Use one cache for each test case.
+Clone the cache to use it in several places. Clones share the same map.
+Do not share a cache between test cases.
+
+```rust
+use ewe_specs::CachedAlias;
+
+let aliases = CachedAlias::new();
+let other = aliases.clone();
+let owner = aliases.alias("owner");
+let address = aliases.email("owner", "example.test");
+let secret = aliases.secret("owner");
+
+assert_eq!(owner, aliases.alias("owner"));
+assert_eq!(owner, other.alias("owner"));
+assert_eq!(address, other.email("owner", "example.test"));
+assert_eq!(secret, other.secret("owner"));
+assert_ne!(owner, aliases.alias("other"));
+```
+
 ## Python
 
 Python has no `ewe_specs` crate. Define the alias once in the test support module.
