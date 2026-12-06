@@ -49,6 +49,7 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 | Guide | Use when |
 | --- | --- |
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
+| [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
 
 ## Rules
 
