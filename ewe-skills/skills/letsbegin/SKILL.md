@@ -42,6 +42,14 @@ Then:
 The coordinator decides the order. It runs a task before the stories that depend on it.
 It runs a check after each feature and after each story. A fresh agent runs every check.
 
+## Guides
+
+These guides go deeper on one topic. Read the guide when the unit touches that topic and you need help, else do not read it, identify if its really useful for what you are about to do or your thinking.
+
+| Guide | Use when |
+| --- | --- |
+| [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
+
 ## Rules
 
 - Record only what the owner discussed and approved.
