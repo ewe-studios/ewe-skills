@@ -323,12 +323,21 @@ Rule: The correct secret starts setup for the configured mailbox
 The test or the DSL chooses `owner@example.com` and the secret. The scenario names only their roles.
 Use "I" for one actor. Name the actors when two people interact.
 
+## Standard capabilities
+
+A standard capability is test support that every specification uses in the same way.
+The skill owns the contract. In Rust, `ewe_specs` provides it. In Python, the project defines it once.
+
+| Capability | Purpose | Where |
+| --- | --- | --- |
+| [Alias](capabilities/alias.md) | Gives a unique value in the run. | `ewe_specs` in Rust. The test support module in Python. |
+
 ## Isolation
 
 Each test creates its own data. It does not share writable data with another test.
 The DSL aliases each value. Each alias instance gives a value unique in the run. Two tests in one run never collide. The same test must pass twice against the same system. Tests must pass in parallel.
 
-The scenario names the role. The DSL maps the role to an alias:
+The scenario names the role. The DSL maps the role to an alias. Use the [Alias capability](capabilities/alias.md).
 
 ```rust
 pub struct OwnershipDsl<'a, D> {
@@ -354,7 +363,7 @@ impl<'a, D: OwnershipProtocol> OwnershipDsl<'a, D> {
 }
 ```
 
-`Alias` is test infrastructure under `tests/`. Each alias instance gives a unique value, such as `owner-4f2a-01@example.test`.
+`ewe_specs` provides the `Alias` in Rust. Each alias instance gives one value unique in the run, such as `owner-4f2a-01@example.test`.
 Use a fixed literal only when the literal is the behaviour: a boundary, a format rule, or the exact case.
 Do not clean up after a test. The next run uses fresh aliases.
 
@@ -974,34 +983,9 @@ pub trait OwnerService {
 
 The domain types, `OwnerAddress`, `SetupSecret`, `SetupToken`, `OwnerView`, and `OwnerError`, also live in `src/`.
 
-### `tests/support.rs`
+### Test values
 
-```rust
-use std::sync::atomic::{AtomicU64, Ordering};
-
-/// A unique value for this run.
-pub struct Alias(String);
-
-impl Alias {
-    pub fn new(name: &str) -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let suffix = NEXT.fetch_add(1, Ordering::Relaxed);
-        Self(format!("{name}-{suffix}"))
-    }
-
-    pub fn email(&self, domain: &str) -> String {
-        format!("{}@{domain}", self.0)
-    }
-
-    pub fn secret(&self) -> String {
-        format!("{}-secret", self.0)
-    }
-
-    pub fn wrong_secret(&self) -> String {
-        format!("{}-wrong", self.0)
-    }
-}
-```
+`ewe_specs` provides the standard `Alias`. Do not copy it into `tests/support.rs`.
 
 ### `tests/`
 
@@ -1013,10 +997,9 @@ The scenario calls the DSL and the shared step functions. It never calls the pro
 mod protocol_drivers;
 mod support;
 
-use ewe_specs::{scenario, specification};
+use ewe_specs::{Alias, scenario, specification};
 
 use crate::ownership::{OwnerError, SetupStarted};
-use crate::support::Alias;
 use protocol_drivers::owner::{AcmeOwnerProtocolDriver, Actor, OwnerProtocol};
 
 /// Shared steps. Each function does one thing.

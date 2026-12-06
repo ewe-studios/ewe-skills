@@ -33,9 +33,6 @@ class OwnerProtocol(OwnerService, Protocol):
 ```python
 from dataclasses import dataclass
 from enum import Enum
-from itertools import count
-
-_ALIASES = count(1)
 
 
 @dataclass(frozen=True)
@@ -46,22 +43,16 @@ class SetupMail:
 class Actor(Enum):
     LEE = "lee"
     JO = "jo"
-
-
-class Alias:
-    """A unique value for this run."""
-
-    def __init__(self, name: str) -> None:
-        self._value = f"{name}-{next(_ALIASES):04d}"
-
-    def email(self, domain: str) -> str:
-        return f"{self._value}@{domain}"
-
-    def secret(self) -> str:
-        return f"{self._value}-secret"
 ```
 
+## Standard Alias
+
+Use the standard [Alias capability](../capabilities/alias.md) for test values.
+Define it once in the test support module.
+
 ## The DSL
+
+The DSL imports `Alias` from the test support module.
 
 ```python
 class OwnershipDsl:
