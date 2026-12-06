@@ -44,11 +44,12 @@ It runs a check after each feature and after each story. A fresh agent runs ever
 
 ## Guides
 
-These guides go deeper on one topic. Read the guide when the unit touches that topic and you need help, else do not read it, identify if its really useful for what you are about to do or your thinking.
+These guides go deeper on one topic. Read the guide when the unit touches that topic and you need help, or guidance to think properly, else do not read it, identify if its really useful for what you are about to do or your thinking.
 
 | Guide | Use when |
 | --- | --- |
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
+| [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
 
 ## Rules
 
