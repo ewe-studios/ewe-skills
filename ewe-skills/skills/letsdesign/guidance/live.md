@@ -51,7 +51,8 @@ flowchart TD
 ```
 
 1. Boot the session with the live verb, always with `--allow-missing-context`
-   and `--dev-url`. If the request names a file, route, or app inside a
+   and `--dev-url`. The live verb starts the helper server, or reuses a
+   running one. If the request names a file, route, or app inside a
    monorepo, infer the concrete path and add `--target <path>`. Run the rest of
    the session from the returned project root.
 2. Open the page that renders the target. `devUrl` is the origin of a running
@@ -62,8 +63,19 @@ flowchart TD
    script only when nothing is running. Always tell the user the URL in one
    line. On the project's first live session, add the first move in the same
    breath: turn on Pick, click anything, say what to change, press Go.
-3. Poll with the default long timeout. Run the poll again immediately after
-   every event or reply. Never pass a short timeout.
+3. Start the loop with the exact command
+   `"$LETS_DESIGN_RUNNER" live-poll`. The poll has no session-id argument:
+   it reads the helper record written by the live boot and the active
+   session. Do not invent a session id. The browser mints the session id and
+   reports it as `sessionId` in the `generate` event. The default one-shot
+   timeout is 600000 ms (10 minutes). Never pass a short `--timeout=`. Run the
+   poll again immediately after every event or reply.
+
+   Verified against: `crates/live/src/live_poll.rs` (the usage and the
+   default 600000 ms one-shot timeout, lines 22-52),
+   `crates/live/src/server_state.rs::DEFAULT_POLL_TIMEOUT` (line 19), and
+   `crates/live/src/live_generate.rs` (the `sessionId` field in the
+   `generate` event, lines 194-203).
 4. On `generate`, reuse the event scaffold when present, read the screenshot if
    present, load the action's reference, deliver variants, reply done, and poll
    again. Generate in this thread. The overlay preview is the verification
@@ -72,10 +84,18 @@ flowchart TD
    Full verification runs once, at accept, on the chosen variant.
 5. On `steer`, read the message and the page URL, do the work, reply
    `steer_done`, and poll again.
-6. On `accept` or `discard`, the poll has already acknowledged delivery. A
-   plain accept or discard is terminal at once. A carbonize accept stays
-   recoverable until the complete step runs. Finish that cleanup before
-   polling again.
+6. On `accept` or `discard`, the poll has already acknowledged delivery. Read
+   the `_completionAck` field on the event. `ok: true` means the durable
+   completion landed. A plain accept or discard is terminal at once. A
+   carbonize accept stays recoverable until the complete step runs, and its
+   acknowledgment also carries `final: false`, `requiresComplete: true`,
+   `nextCommand`, and a `message`. When `_completionAck` is not ok
+   (`ok: false`), the acknowledgment did not land. Its `error` value is one
+   of: `Authentication failed. The server token may have changed.` (auth
+   failure), `fetch failed` (the helper refused the connection), or an
+   acknowledgment timeout or other message. Do not poll again until you run
+   the status or resume verb, finish the cleanup by hand, and run the
+   complete verb.
 7. If interrupted, run the status or resume verb before guessing. The journal
    under `.impeccable/live/sessions/` is canonical and replays unacknowledged
    work after a helper restart. Fall back to the direct-edit loop only when
@@ -90,7 +110,7 @@ sentences.
 
 ```text
 LOOP:
-  run the poll with the default long timeout
+  run "$LETS_DESIGN_RUNNER" live-poll with the default long timeout
   read the JavaScript Object Notation (JSON), dispatch on its type
 
   "generate"  -> handle generate; reply done; LOOP
@@ -143,9 +163,13 @@ helper restart, or a browser reload:
 "$LETS_DESIGN_RUNNER" live-complete --id SESSION_ID
 ```
 
-Restart rule: start the helper server again, then poll. Startup requeues
-unacknowledged events. Never ask the user to click Go again unless resume says
-no active session exists.
+Restart rule: run `"$LETS_DESIGN_RUNNER" live-server` again to start the
+helper, then poll. Startup requeues unacknowledged events. Never ask the user
+to click Go again unless resume says no active session exists.
+
+Verified against: `crates/live/src/lib.rs` (the `live` and `live-server`
+verbs, lines 65 and 74) and `crates/live/src/server.rs::spawn_detached`
+(lines 55-70).
 
 ## Handle generate
 
@@ -157,6 +181,59 @@ screenshot with annotations.
 URL, an insert position and anchor, a placeholder size, and an optional
 freeform prompt or annotations. There is no action. The placeholder is a soft
 size hint.
+
+**Insert delivery.** Use `event.insert.position` (`before` or `after`) to
+choose the insert line. Use `event.insert.anchor` as the anchor. When
+`event.scaffold` is present, use it and do not run the helper again.
+Otherwise run:
+
+```bash
+"$LETS_DESIGN_RUNNER" live-insert --id EVENT_ID --count EVENT_COUNT \
+  --position after --element-id "ANCHOR_ID" --classes "class1,class2" \
+  --tag "section" --text "ANCHOR_TEXT"
+```
+
+Flag mapping, kept separate and never collapsed into a query:
+
+- `--id` from `event.id`.
+- `--count` from `event.count`.
+- `--position` from `event.insert.position`.
+- `--element-id` from `event.insert.anchor.id`.
+- `--classes` from the anchor classes joined with commas.
+- `--tag` from the anchor tag name.
+- `--text` from the first 80 characters of the anchor text content.
+- `--query` is the fallback locator for an anchor with neither an id nor
+  classes. At least one of `--element-id`, `--classes`, or `--query` is
+  required. `--file` is optional.
+
+`event.placeholder.width` and `event.placeholder.height` are a soft size
+target for the new content. They are not flags, and they are not a hard floor
+or ceiling. Each variant still holds exactly one top-level element, but the
+tag is net-new. It does not inherit the anchor tag and it does not preserve
+anchor copy. The wrapper has no original slot.
+
+The success output carries `mode` (`insert`), `position`, the file, the
+insert line, the comment syntax, and the style mode. `commentSyntax` is the
+`open` and `close` pair. `styleMode` is `scoped` or
+`astro-global-prefixed`, and `cssAuthoring` is the source of truth for the
+current file. On source-preview targets the output also carries
+`sourceWritten: false`, `wrapperBlock`, `replaceStartLine`, and
+`replaceEndLine`, where `replaceEndLine` is below `replaceStartLine` because
+the edit is an insertion. Splice the variants into `wrapperBlock` at the
+marker and insert at `replaceStartLine` in one edit.
+
+Verified against: `crates/live/src/live_insert.rs` (the `live-insert` help
+text, lines 17-37, and the flags and output, lines 89-331) and
+`tests/live-e2e/agent-insert.test.mjs` (the anchor field to flag mapping,
+lines 14-43); `docs/CLI-CONTRACT.md` (the `live-insert.mjs` section, line
+1983). Also `crates/live/src/event_validation.rs::validate_insert_generate`
+(lines 124-155, the position, anchor, and placeholder contract),
+`crates/live/src/instructions.rs::insert_scaffold_instructions` (lines
+292-335, net-new content sized around the placeholder),
+`crates/live/src/live_insert.rs::build_insert_wrapper_lines` (lines 48-72,
+the wrapper has no original slot), and `tests/live-e2e/agents/llm-agent.mjs`
+(lines 64 and 77-78, insert mode is net-new content and does not use the
+anchor tag).
 
 Speed matters. The user is watching the selected element. Reuse preflight
 metadata. Minimize discovery calls.
@@ -195,10 +272,24 @@ Flag mapping, kept separate and never collapsed into a query:
   disambiguates repeated sibling components.
 
 The one exception: an element with neither an id nor classes. Drop the two
-empty flags and pass the opening-tag prefix as the query instead. Text under
-eight characters cannot tell repeated tags apart, and wrap then lands on the
-first. When that happens, undo the wrong wrap by hand before writing any
-variant, and write the wrapper around the picked element where it stands.
+empty flags and pass the opening-tag prefix as the `--query` flag instead:
+
+```bash
+"$LETS_DESIGN_RUNNER" live-wrap --id EVENT_ID --count EVENT_COUNT \
+  --query "<opening-tag-prefix>" --tag "div" --text "TEXT_SNIPPET"
+```
+
+`--query` is the fallback locator: raw text to search for. At least one of
+`--element-id`, `--classes`, or `--query` is required. Text under eight
+characters cannot tell repeated tags apart, and wrap then lands on the first.
+When that happens, undo the wrong wrap by hand before writing any variant, and
+write the wrapper around the picked element where it stands.
+
+Verified against: `tests/oracle/cases/live-wrap.mjs`
+(`live-wrap-html-by-query`, invoked with
+`--id ab12cd34 --count 2 --query hero-hook`) and its golden
+`tests/oracle/golden/live-wrap-html-by-query.json`. The help text at
+`crates/live/src/live_wrap.rs:31` names `--query` as the fallback.
 
 The success output carries the file, the insert line, the comment syntax, and
 the style mode. `styleMode` is a detected capability, not a framework guess.
@@ -286,8 +377,9 @@ unless the user explicitly revokes it.
 
 ### 6. Deliver the variants
 
-Deliver a complete HTML replacement of the original element per variant, not a
-CSS-only patch. Put the preview CSS in a `<style>` tag inside the wrapper.
+In replace mode, deliver a complete HTML replacement of the original element
+per variant, not a CSS-only patch. In insert mode, deliver net-new content per
+variant. Put the preview CSS in a `<style>` tag inside the wrapper.
 Atomic default: the CSS, all variants, and the parameter manifests land in one
 edit at the insert line.
 
@@ -307,9 +399,11 @@ edit at the insert line.
 </div>
 ```
 
-Each variant div contains exactly one top-level element, the same tag as the
-original. Loose siblings break outline tracking and accept. The first variant
-is visible, all others `display: none`. For a scoped style mode, author every
+Each variant div contains exactly one top-level element. In replace mode,
+that element keeps the same tag as the original. In insert mode, the tag is
+net-new: it does not inherit the anchor tag and does not preserve anchor copy.
+Loose siblings break outline tracking and accept. The first variant is
+visible, all others `display: none`. For a scoped style mode, author every
 rule with a descendant combinator, because the scope boundary is the variant
 wrapper div, not your element.
 
@@ -321,7 +415,15 @@ plausibly say "a bit tighter" or "a touch more accent". Micro-margins and
 one-off nudges are not parameters.
 
 Budget scales with the element's visual weight, counted by visual children,
-not by Document Object Model (DOM) depth:
+not by Document Object Model (DOM) depth. A visual child is one item the
+viewer sees as a separate element or text run, not one DOM node. Start with
+the element's direct element children and its direct text nodes. Do not count
+a wrapper that paints nothing; count its visible children instead, so DOM
+depth does not change the count. Do not count a child that is not rendered:
+`display: none`, `visibility: hidden`, or the `hidden` attribute. Do not
+count pseudo-elements (`::before`, `::after`). Count a sub-section, such as a
+labeled group or a card body, as one visual child at its parent, and do not
+count its inner children again.
 
 - Leaf or tiny, such as a button, an icon, or a bare heading: 0 parameters.
 - Small composition, such as a simple card or a labeled input, with 5 visual
@@ -332,6 +434,11 @@ not by Document Object Model (DOM) depth:
 - Large composition, such as a hero, a full region, or a group with 16 or
   more visual children or sub-sections: target 2 to 3 parameters, and up to
   4 when independent axes are all authored in CSS.
+
+Verified against: `skill/reference/live.md` (the parameter budget, lines
+224-229) gives the same 5, 6 to 15, and 16 or more thresholds and the same
+"count visual children, not DOM depth" rule. The source has no counting
+function; this document defines the count above.
 
 These counts are the source budget, not a judgment call. Hard cap: four per
 variant. A hero with 0 parameters is almost always a mistake, and 1 is
@@ -362,7 +469,10 @@ Each kind has its own schema:
   property `--p-<id>` as 0 or 1 and the attribute's presence.
 
 On accept, the browser sends the current values and the helper writes them as a
-sibling comment. The carbonize cleanup bakes them in.
+sibling comment. The syntax is
+`<!-- impeccable-param-values SESSION_ID: {"key":value} -->`, or the JSX form
+`{/* impeccable-param-values SESSION_ID: {"key":value} */}`. The carbonize
+cleanup bakes them in and deletes the comment.
 
 ### 8. Signal done
 
@@ -406,18 +516,73 @@ where the next build cannot wipe it.
 The poll has already run the accept deterministically and acknowledged
 delivery. The browser Document Object Model (DOM) is already updated.
 
-- When the completion acknowledgment is not ok, do not poll yet. Run the status
-  or resume verb, finish cleanup by hand if needed, then run the complete verb.
+- Read `_completionAck`. When it is not ok (`ok: false`), do not poll yet. Its
+  `error` is the auth-failure message, `fetch failed`, or an acknowledgment
+  timeout or other message. Run the status or resume verb, finish cleanup by
+  hand if needed, then run the complete verb.
 - `handled: true, carbonize: false`: nothing to do. Poll again.
 - `handled: true, carbonize: true`: run the cleanup below.
 - `handled: false, mode: "fallback"`: you already wrote true source in the
   fallback step. Clean the temporary wrapper and poll.
 - `handled: false, mode: "error"`: do not hand-edit the file. On `source_locked`,
-  rerun the same accept command until the publisher releases. On
+  rerun the exact same accept command
+  (`"$LETS_DESIGN_RUNNER" live-accept --id SESSION_ID --variant N`, or
+  `"$LETS_DESIGN_RUNNER" live-accept --id SESSION_ID --discard`) until the
+  publisher releases the file. The command is idempotent. Do not hand-edit the
+  file and do not poll past this. On
   `accept_receipt_conflict`, run the status verb and tell the user. Anything
   else, report briefly and run the status verb first.
-- `handled: false` without a mode: manual cleanup. Read the file, find the
-  markers, edit.
+- `handled: false` without a mode: manual cleanup. Read the `file` field of
+  `_acceptResult`. It names the session's source file. Find the markers in
+  that file and finish the merge by hand.
+
+  Verified against: `crates/live/src/instructions.rs::accept_instructions`
+  (lines 423-428, the no-mode branch reads `_acceptResult.file`) and
+  `crates/live/src/live_accept.rs` (lines 471-477, the accept result carries
+  `file`).
+
+The acknowledgment shape:
+
+```rust
+// crates/live/src/live_poll.rs:463-489,555-571
+fn completion_ack_for_accept_result(
+    event_id: &str,
+    completion_type: &str,
+    result: &Value,
+    self_cmd: &str,
+) -> Value {
+    let mut ack = Map::new();
+    ack.insert("ok".into(), json!(true));
+    ack.insert("type".into(), json!(completion_type));
+    if result.get("handled") == Some(&Value::Bool(true))
+        && result.get("carbonize") == Some(&Value::Bool(true))
+    {
+        ack.insert("final".into(), json!(false));
+        ack.insert("requiresComplete".into(), json!(true));
+        ack.insert("nextCommand".into(), json!(format!("{} live-complete --id {}", self_cmd, event_id)));
+        ack.insert("message".into(), json!("Carbonize cleanup must be verified, then the session must be completed explicitly before polling again."));
+    }
+    Value::Object(ack)
+}
+
+// When the reply did not land:
+let ack = json!({ "ok": false, "error": msg });
+```
+
+The `error` value comes from the poll error: `Authentication failed. The
+server token may have changed.` for an auth failure, `fetch failed` for a
+refused connection, and the ack-timeout or other message otherwise. The page
+cannot forge these fields: the poller strips `_instructions`, `_completionAck`,
+and `_acceptResult` at ingest.
+
+Verified against: `crates/cli/tests/live_server_security.rs::live_server_source_ignores_and_poller_fields`
+(a page-posted `_completionAck` with `ok: true` is removed before the poll).
+The not-ok values are read from the source path
+`crates/live/src/live_poll.rs:463-489` and
+`crates/live/src/instructions.rs:106-140`; no end-to-end test asserts each
+not-ok string. The `source_locked` retry text and command shape are in
+`crates/live/src/instructions.rs::accept_instructions` (lines 393-400) and
+`crates/live/src/live_accept.rs` (`HELP`, lines 25-45).
 
 ### Required after accept (carbonize)
 
@@ -428,7 +593,17 @@ or dead rules, wrapper divs, and marker comments accumulate. Five steps,
 synchronously, before the next poll:
 
 1. Locate the carbonize block, bracketed by the start and end markers, with a
-   style element. Read the param-values comment first when present.
+   style element. The start and end marker literals are
+   `<!-- impeccable-carbonize-start SESSION_ID -->` and
+   `<!-- impeccable-carbonize-end SESSION_ID -->` in HTML and Astro, and
+   `{/* impeccable-carbonize-start SESSION_ID */}` and
+   `{/* impeccable-carbonize-end SESSION_ID */}` in JSX and TSX. Read the
+   param-values comment first when present. Its syntax is
+   `<!-- impeccable-param-values SESSION_ID: {"key":value} -->` in HTML and
+   Astro, and
+   `{/* impeccable-param-values SESSION_ID: {"key":value} */}` in JSX. The
+   values are the current parameter values, written as compact JSON. The same
+   values arrive on the accept command as `--param-values '<json>'`.
 2. Move the CSS rules into the project's real stylesheet, the one that already
    owns the surrounding element.
 3. Bake the parameter values while rewriting selectors. Retarget the scoped
@@ -438,6 +613,23 @@ synchronously, before the next poll:
    attributes.
 5. Delete the inline style element, the param-values comment, both markers, and
    any scoped rules for the non-accepted variants.
+
+Verified against: `tests/oracle/golden/live-accept-html-variant-1-range.json`
+(`<!-- impeccable-param-values ab12cd34: {"lightness":0.65} -->`),
+`tests/oracle/golden/live-accept-jsx-variant-1.json` (the JSX form
+`{/* impeccable-param-values ab12cd34: {"lightness":0.4} */}`),
+`tests/oracle/golden/live-accept-html-variant-3-toggle.json`
+(`{"italic":true}`), and
+`tests/oracle/golden/live-complete-source-dirty-carbonize-leftovers.json`
+(the leftover comment is a `source_dirty` finding). The accept case
+`tests/oracle/cases/live-accept.mjs` passes the matching `--param-values`
+JSON.
+
+Verified against: the marker literals in
+`crates/live/src/live_accept.rs::comment_syntax_for` (lines 648-653) and
+`build_carbonize_replacement` (lines 700-780), and both golden forms in
+`tests/oracle/golden/live-accept-html-variant-1-range.json` and
+`tests/oracle/golden/live-accept-jsx-variant-1.json`.
 
 Then run:
 
@@ -452,8 +644,19 @@ rerun.
 ## Handle discard
 
 The poll has already restored the original and acknowledged the discard.
-Nothing to do unless the completion acknowledgment is not ok. Then run the
-complete verb with the discarded flag and poll again.
+Nothing to do unless `_completionAck` is not ok (`ok: false`). Then run the
+complete verb with the discard completion flag:
+
+```bash
+"$LETS_DESIGN_RUNNER" live-complete --id SESSION_ID --discarded
+```
+
+The flag name is `--discarded`. Its value is the session status `discarded`.
+The alias `--discard` is also accepted. Then poll again.
+
+Verified against: `crates/live/src/live_complete.rs` (`USAGE`, line 13, and
+`parse_args`, lines 39-40) and `crates/live/src/instructions.rs` (lines
+111-138).
 
 ## Handle steer
 
@@ -554,6 +757,20 @@ Remove badge. Delete that whole element from source, children included, not
 just its text. An entry counts as applied only when every operation in it
 landed. Batches over 3 operations are split into chunks by default; read
 `chunk` and apply only the current chunk.
+
+Flag combinations. `deleted: true` with `removeElement` false or absent
+deletes only the text run and keeps the element; `newText` then defaults to
+the empty string. `removeElement: true` with `deleted` false or absent is
+rejected. `removeElement: true` also needs a non-empty `originalText`. A
+non-deleted operation needs a non-empty `newText`. `newText` cannot contain
+`<`, `{`, `}`, or a backtick.
+
+Verified against: `crates/live/src/event_validation.rs::validate_manual_edit_event`
+(lines 211-232), `crates/live/src/manual_edits/commit.rs` (lines 1027-1029,
+the empty `newText` default for a deleted operation), `docs/CLI-CONTRACT.md`
+(the `manual_edits` operation schema, line 1713), and
+`skill/scripts/live-browser.js::removeSelectedElement` (the Remove badge
+emits `deleted: true` with `removeElement: true`).
 
 Reply with `live-poll --reply EVENT_ID done --data '<JSON>'`. The `--data`
 object is the canonical result. Every result needs these fields: `status`,

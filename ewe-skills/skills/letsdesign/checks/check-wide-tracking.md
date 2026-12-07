@@ -160,6 +160,8 @@ Fixture `tests/fixtures/antipatterns/wide-tracking.html` produces three
 wide-tracking findings: `0.15em`, `0.12em`, and `0.18em`. The same fixture
 also produces one all-caps-body finding for a long uppercase run.
 
+Verified against: fixture `tests/fixtures/antipatterns/wide-tracking.html`; golden `tests/oracle/golden/detect-fixture-json-wide-tracking-html.json` (three wide-tracking findings and one all-caps-body finding).
+
 ## 7. Source fidelity
 
 The browser law is `check_quality` in `crates/core/src/browser/quality.rs`.

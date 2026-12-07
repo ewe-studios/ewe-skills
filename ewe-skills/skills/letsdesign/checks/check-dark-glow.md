@@ -9,7 +9,7 @@ source:
   registry: crates/foundation/src/registry.rs
   logic: crates/core/src/checks/rules.rs
   adapters: crates/core/src/browser/element_checks.rs, crates/html/src/adapters.rs
-  fixtures: none
+  fixtures: tests/fixtures/antipatterns/glow.html, tests/fixtures/antipatterns/contrast-surfaces.html
 license: "Apache-2.0. Extracted and adapted from Impeccable, https://github.com/pbakaus/impeccable, copyright Paul Bakaus."
 ---
 
@@ -242,6 +242,12 @@ flowchart LR
   D -->|yes| E[fail]
   D -->|no| F[pass]
 ```
+
+Fixture: `tests/fixtures/antipatterns/glow.html`. The golden file
+`detect-fixture-json-glow-html.json` reports 17 dark-glow findings. The
+`contrast-surfaces.html` golden adds two.
+
+Verified against: fixture `tests/fixtures/antipatterns/glow.html`; golden `tests/oracle/golden/detect-fixture-json-glow-html.json` (17 dark-glow findings). The `contrast-surfaces.html` golden adds two.
 
 ## 7. Source fidelity
 

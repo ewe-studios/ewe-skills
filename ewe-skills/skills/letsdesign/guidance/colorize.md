@@ -155,10 +155,30 @@ green, or blue channel, each read on the 0 to 255 scale.
    lightness under 0.9 or OKLCH chroma at least 0.09). Use a darker shade of
    the background color instead.
 3. `ai-color-palette` (warning). Fail a purple, violet, or indigo ink on a
-   heading, or a purple-to-color gradient. Hue 260 to 310 with channel spread
-   at least 50; a large non-heading text counts only when its saturation is
-   at least 0.3. The Tailwind form is `from-purple|violet|indigo-*` plus a
-   `to-*` color.
+   heading, or a purple-to-color gradient. For text, hue 260 to 310 with
+   channel spread at least 50; a large non-heading text counts only when its
+   saturation is at least 0.3. The Tailwind form is
+   `from-purple|violet|indigo-*` plus a `to-*` color.
+
+   For an arbitrary Cascading Style Sheets (CSS) gradient, no single stop
+   must be purple, and the purple stop need not be first. A stop is painted
+   when it is not a `DESIGN.md` color, its alpha times the element opacity is
+   0.15 or more, and its channel spread is 50 or more. A painted stop is in
+   band when its hue is 260 to 310 (purple), or 170 to 197 with Hue
+   Saturation Lightness (HSL) saturation 0.4 or more (cyan). At least one
+   in-band stop must exist, and the in-band stops must be at least half of the
+   painted stops. A tie of exactly half stands only when an in-band stop is
+   purple, or when every out-of-band stop is a bridge blue (hue 197 up to
+   260). The stops must not all be one color. A same-color fade whose every
+   stop keeps alpha 0.75 or more is a flat fill and passes; a same-color fade
+   below 0.75 is a real ramp. The finding names the band of the first in-band
+   stop. The full predicate is in
+   [../checks/check-ai-color-palette.md](../checks/check-ai-color-palette.md).
+
+   Verified against: `crates/core/src/browser/element_checks.rs::ai_palette_gradient_hit`
+   (lines 3940-4054) and the test
+   `ai_palette_gradient_skips_a_colour_that_barely_fades` (lines 9475-9497);
+   `../checks/check-ai-color-palette.md`.
 4. `cream-palette` (warning). Fail a page background that is a warm cream:
    `min(r, g, b) >= 209`, `r >= g >= b`, and `6 <= (r - b) <= 48`. The
    near-cream band starts at warmth 2 and changes one decision. When a
@@ -171,6 +191,36 @@ green, or blue channel, each read on the 0 to 255 scale.
    is plainly not warm paper, such as a cold grey or white, drops the finding.
    The band therefore stops a warm ground just below the cream floor (warmth
    2 to 5) from silencing a real cream body.
+
+   The band test (`cream_band_shows`) walks in-flow descendants of the body up
+   to 8 levels deep. A child is a band when its position is `static`,
+   `relative`, `sticky`, or empty, its rectangle is finite with a positive
+   height and a width of at least 0.95 times the body width, it is painted at
+   capture, and its own `background-color` has alpha 0.95 or more and passes
+   the strict cream test. The band test does not read the child's opacity. The
+   sibling `covering_ground` test does. It decides the page ground as follows:
+
+   - A band is an in-flow child of the body whose position is `static`,
+     `relative`, `sticky`, or empty, that is painted at capture, whose
+     rectangle is finite with a positive height, and whose horizontal overlap
+     with the body is at least 0.95 times the body width.
+   - The walk looks through a child that paints no fill (no background color,
+     or alpha 0) only while the walk stays under the depth of three;
+     `body > main > section` reaches level 2.
+   - A band counts only when its effective opacity is 0.95 or more, its own
+     fill alpha is 0.95 or more, and its background image is empty or `none`.
+   - The bands must cover at least 0.95 of the page height from the body top
+     to the document bottom.
+   - The ground is the fill that covers the most height.
+
+   A half-opacity band therefore never hides the body cream. The full
+   predicate is in
+   [../checks/check-cream-palette.md](../checks/check-cream-palette.md).
+
+   Verified against: `crates/core/src/browser/page_checks.rs::covering_ground`
+   (lines 2659-2763) and
+   `cream_palette_reads_the_bands_that_cover_the_body`;
+   `../checks/check-cream-palette.md`.
 5. `gradient-text` (warning). Fail text whose `background-clip` is `text` and
    whose `background-image` is a gradient with more than one distinct color.
    The Tailwind form is `bg-clip-text` plus `bg-gradient-to-*`.
@@ -182,18 +232,46 @@ green, or blue channel, each read on the 0 to 255 scale.
 
    Read each stop's position from the trailing length tokens of its
    argument. A `px` position is a pixel distance as written. A percentage
-   position converts to pixels as `percent / 100 * basis`, where `basis` is
-   the horizontal radius `rx` of the radial gradient's ending shape (the
-   gradient line length for a linear gradient). A stop is a pixel stop when
-   the resolved absolute position is 24 px or less. The text form of this
-   check has no layout and therefore no `basis`: it reads literal `px`
-   tokens only (`PX_STOP_RE`), and a percentage stop never exempts a halo.
-   A browser form that knows the box converts the percentage first, then
-   applies the same 24 px comparison.
+   position converts to pixels as `percent / 100 * rx`, where `rx` is the
+   horizontal radius of the radial gradient's ending shape (the gradient line
+   length for a linear gradient). The box is the element border box: width
+   `w`, height `h`, center `cx`, and center `cy`, where `cx = at.x.resolve(w)`
+   and `cy = at.y.resolve(h)`. Set
+   `dx_min = min(cx, w - cx)`, `dx_max = max(cx, w - cx)`,
+   `dy_min = min(cy, h - cy)`, and `dy_max = max(cy, h - cy)`.
+
+   - `circle`: `rx = ry` is one radius. `closest-side` gives
+     `r = min(dx_min, dy_min)`. `farthest-side` gives
+     `r = max(dx_max, dy_max)`. `closest-corner` gives
+     `r = hypot(dx_min, dy_min)`. `farthest-corner` gives
+     `r = hypot(dx_max, dy_max)`. A single length `r` gives `r`.
+   - `ellipse 60% 40%`: `rx = 0.60 * w` and `ry = 0.40 * h`.
+   - `ellipse closest-side`: `rx = dx_min` and `ry = dy_min`.
+     `farthest-side` uses `dx_max` and `dy_max`. `closest-corner` uses
+     `dx_min * sqrt(2)` and `dy_min * sqrt(2)`. `farthest-corner` uses
+     `dx_max * sqrt(2)` and `dy_max * sqrt(2)`.
+   - The default when the declaration states no shape or size is
+     `ellipse farthest-corner`.
+
+   A stop is a pixel stop when the resolved absolute position is 24 px or
+   less. The text form of this check has no layout and therefore no `rx`: it
+   reads literal `px` tokens only (`PX_STOP_RE`), and a percentage stop never
+   exempts a halo. A browser form that knows the box converts the percentage
+   first with the formula above, then applies the same 24 px comparison.
+
+   Verified against: `crates/core/src/checks/gradient_geometry.rs::parse_radial_spec`
+   (lines 428-496) and `Gradient::color_at` (lines 557-596). The full check is
+   in [../checks/check-radial-halo.md](../checks/check-radial-halo.md).
 7. `dark-glow` (warning). Fail a shadow layer whose color has channel spread
    30 or more, blur above 4 px, `blur / 2 + spread` above 0, and
    `blur * alpha * opacity >= 3`, when the offset is zero on any background,
    or non-zero on a dark background (relative luminance under 0.1).
+
+   In `blur * alpha * opacity`, `opacity` is the element's own computed
+   `opacity`, read as 1 when it does not parse and clamped to the range 0 to
+   1. Ancestor opacity is not read, so the check keeps a constant cost per
+   element. This source differs from `radial-spotlight-glow`, whose effective
+   alpha multiplies every ancestor's opacity.
 8. `radial-spotlight-glow` (warning). Fail a radial gradient with one or two
    chromatic stops of alpha over 0.05 and under 0.45, a last stop of
    `transparent` or alpha 0.05 or less, a stop channel spread of 24 or more,
@@ -206,7 +284,27 @@ green, or blue channel, each read on the 0 to 255 scale.
      `clamp(opacity, 0, 1)`, or 1 when it is not finite. The opacity source
      is the painting element's own `opacity` times every ancestor's. The
      browser also multiplies it by the share left visible by a later sibling
-     `<video>` or `<img>` that covers the glow.
+     `<video>` or `<img>` that covers the glow. The share starts at 1. A
+     later element sibling counts only when it is a `<video>` or `<img>` that
+     shows a picture, both it and the glow have `z-index: auto`, the media is
+     positioned or the glow is not, the media paints after the glow, its
+     `object-fit` is `cover`, `fill`, or empty, it is painted at capture, and
+     it is not masked or clipped. The media box covers the glow box when the
+     media and glow rectangles intersect on every edge within 1 px:
+     `media.left <= glow.left + 1`, `media.top <= glow.top + 1`,
+     `media.right >= glow.right - 1`, and
+     `media.bottom >= glow.bottom - 1`. Each covering media multiplies the
+     share by `1 - media_opacity`, with the media opacity clamped to 0 to 1.
+     A video shows a picture when `readyState` is 2 or more and it has a
+     poster that cannot be transparent. An image shows a picture when the
+     capture saw it complete, its natural width and height are above 0, and
+     its source cannot be transparent. Anything the capture cannot tell
+     leaves the share at 1. The full predicate is in
+     [../checks/check-radial-spotlight-glow.md](../checks/check-radial-spotlight-glow.md).
+
+     Verified against: `crates/core/src/browser/element_checks.rs::share_left_by_covering_media`
+     (lines 4483-4555) and `glow_reads_element_opacity_and_size`;
+     `../checks/check-radial-spotlight-glow.md`.
    - Composited contrast ratio. The test paints the stop over the backdrop at
      `effective` alpha: each channel is
      `round(stop.channel * effective + backdrop.channel * (1 - effective))`.
@@ -228,6 +326,17 @@ green, or blue channel, each read on the 0 to 255 scale.
 9. `design-system-color` (advisory). Fail a literal color whose largest red,
    green, or blue channel difference from every `DESIGN.md` color is above
    6 of 255. For a shadow color, the alpha must also differ by at most 0.02.
+   The allowed set is every value in the `DESIGN.md` frontmatter `colors`
+   object, every sidecar `colorMeta` `canonical` value, and every value in its
+   `tonalRamp`. Shadow colors are the sidecar `shadows` values. A literal is
+   hex, `rgb()`, `rgba()`, `hsl()`, `hsla()`, or `oklch()`. The extraction
+   rule is in [../tokens/design-md.md](../tokens/design-md.md). The full
+   check is in
+   [../checks/check-design-system-color.md](../checks/check-design-system-color.md).
+
+   Verified against: `crates/detect/src/design_system.rs::normalize_design_system`
+   and `colors_close`; `../checks/check-design-system-color.md`;
+   `../tokens/design-md.md`.
 
 ### Embedded source
 
@@ -404,6 +513,45 @@ fn decode_srgb_channel(x: f64) -> f64 {
 }
 ```
 
+A stop argument carries one whole colour token as its first token. The
+accepted grammar is: a function call to `rgb`/`rgba`, `hsl`/`hsla`, `oklch`,
+`oklab`, `lab`, `lch`, `hwb`, or `color-mix` (ASCII case-insensitive, with one
+nested pair of parentheses allowed for `color-mix`); a `#` followed by 3 to 8
+hexadecimal digits, ending on an ASCII word boundary; or the word
+`transparent` (ASCII case-insensitive, whole word). The first token names the
+stop's colour. `transparent`, or a parsed colour with alpha 0.05 or less, is a
+transparent stop. An argument with no accepted token is a stop with no colour.
+
+```rust
+// crates/foundation/src/css/measures.rs:439-453 (accepted colour-token grammar)
+pub static SPOTLIGHT_COLOR_TOKEN_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(&format!(
+        r"(?:{rgb}[aA]?|{hsl}[aA]?|{oklch}|{oklab}|{lab}|{lch}|{hwb}|{colormix})\([^)]*(?:\([^)]*\))?[^)]*\)|#[0-9a-fA-F]{{3,8}}(?-u:\b)|(?-u:\b){transparent}(?-u:\b)",
+        rgb = ci("rgb"),
+        hsl = ci("hsl"),
+        oklch = ci("oklch"),
+        oklab = ci("oklab"),
+        lab = ci("lab"),
+        lch = ci("lch"),
+        hwb = ci("hwb"),
+        colormix = ci("color-mix"),
+        transparent = ci("transparent"),
+    ))
+    .expect("SPOTLIGHT_COLOR_TOKEN_RE")
+});
+```
+
+`ci(word)` expands an ASCII keyword to a case-insensitive fragment, such as
+`[oO][kK][lL][cC][hH]`. The ASCII word boundaries reject a hex token that runs
+on into a longer word.
+
+Verified against: `crates/core/src/checks/measures.rs::parse_radial_gradient_stops_cases`
+(an 8-digit alpha hex, a bare `transparent`, and a one-stop reject);
+`tests/oracle/vectors/calls/rules.checks/checkRadialSpotlight.jsonl` (the
+`#506fff3d` stop reads `#506fff` at alpha 0.24); and the fixture plus golden
+`tests/fixtures/antipatterns/radial-spotlight-glow.html` and
+`tests/oracle/golden/detect-fixture-json-radial-spotlight-glow-html.json`.
+
 ```rust
 // Portable stop model. The source `GradientStop` at
 // crates/foundation/src/css/measures.rs:456-461 carries `color` and
@@ -545,6 +693,54 @@ warm paper and no cream band shows:
         }
 ```
 
+The visible-cream-band test:
+
+```rust
+// crates/core/src/browser/page_checks.rs:2661,2673,2963-2988
+const GROUND_COVER_MIN_SHARE: f64 = 0.95;
+const CREAM_BAND_MAX_DEPTH: usize = 8;
+
+fn cream_band_shows(dom: &dyn Dom, body: ElId) -> bool {
+    let width = dom.rect(body).width;
+    let mut stack: Vec<(ElId, usize)> = vec![(body, 0)];
+    while let Some((el, depth)) = stack.pop() {
+        for child in dom.children(el) {
+            if !matches!(dom.style(child, "position").as_str(), "static" | "relative" | "sticky" | "") {
+                continue;
+            }
+            let r = dom.rect(child);
+            if !r.all_finite() || r.height <= 0.0 || r.width < GROUND_COVER_MIN_SHARE * width {
+                continue;
+            }
+            if !painted_at_capture(dom, child) {
+                continue;
+            }
+            let fill = super::background::read_own_background_color(dom, child);
+            if fill.is_some_and(|f| f.alpha_or_one() >= 0.95) && is_cream_color(fill.as_ref()) {
+                return true;
+            }
+            if depth + 1 < CREAM_BAND_MAX_DEPTH {
+                stack.push((child, depth + 1));
+            }
+        }
+    }
+    false
+}
+```
+
+`covering_ground` (same file) adds the opacity gate that `cream_band_shows`
+omits: it takes a band only when `effective_opacity_dom(dom, child) >= 0.95`,
+its fill alpha is 0.95 or more, and its `background-image` is empty or `none`.
+
+Verified against: `crates/core/src/browser/page_checks.rs::cream_palette_reads_the_bands_that_cover_the_body`
+(full-width bands, the warmth 2 and 5 boundaries, a half-alpha band, a
+half-opacity band, a shifted band, and a band with no measured rect) and
+`cream_palette_finds_cream_deep_in_an_spa_and_skips_image_bands` (cream five
+levels down, and an image band); the goldens
+`tests/oracle/golden/detect-fixture-text-cream-palette-html.json` and
+`detect-fixture-text-cream-palette-tailwind-html.json`; and the vector
+`tests/oracle/vectors/calls/rules.checks/isCreamColor.jsonl`.
+
 ```rust
 // crates/core/src/checks/measures.rs:32-76,91-99
 pub fn radial_spotlight_stops(gradient_value: Option<&str>) -> Vec<Rgba> {
@@ -655,6 +851,38 @@ pub fn radial_glow_prominent_stop(
     }
 }
 ```
+
+The `dark-glow` opacity source and its perceptibility floor:
+
+```rust
+// crates/core/src/browser/element_checks.rs:4192-4199 (own opacity only)
+fn element_opacity(dom: &dyn Dom, el: ElId) -> f64 {
+    let value = js::parse_float(&dom.style(el, "opacity"));
+    if value.is_nan() {
+        1.0
+    } else {
+        value.clamp(0.0, 1.0)
+    }
+}
+```
+
+```rust
+// crates/core/src/checks/rules.rs:2177-2190 (the strength gate)
+    let ink = alpha * element_opacity.unwrap_or(1.0);
+    if blur * ink < GLOW_MIN_STRENGTH_PX {
+        return false;
+    }
+```
+
+`GLOW_MIN_STRENGTH_PX` is 3.0. The ancestor product belongs only to
+`radial-spotlight-glow`: its `opacity` is `effective_opacity_dom`, the product
+of the element's own computed `opacity` and every ancestor's, with an absent
+value read as 1, and a product at 0.02 or below read as 0.
+
+Verified against: `crates/core/src/browser/element_checks.rs::glow_reads_element_opacity_and_size`
+(a 3 by 23 px caret at `opacity: 0.56` passes, and the same treatment on a
+button reports) and the vector
+`tests/oracle/vectors/calls/rules.checks/checkGlow.jsonl`.
 
 ```rust
 // crates/detect/src/design_system.rs:31-32,640-644

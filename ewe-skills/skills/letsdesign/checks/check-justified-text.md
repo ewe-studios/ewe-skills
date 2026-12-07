@@ -216,6 +216,8 @@ Should pass. The same fixture holds pass cases.
 The measure is wide, so the estimate is above 45, and `hyphens: auto` is set.
 It passes.
 
+Verified against: fixture `tests/fixtures/antipatterns/justified-text.html`; golden `tests/oracle/golden/detect-fixture-json-justified-text-html.json` (five findings).
+
 ## 7. Source fidelity
 
 The pure law is the justified text block of `check_quality` in

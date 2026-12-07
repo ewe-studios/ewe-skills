@@ -243,7 +243,52 @@ first slot is the dealt lead.
     }
 ```
 
+Verified against: `tests/oracle/golden/seed-surface-local.json`
+(`DEALT INDICES: 4, 6, 7 (index 4 leads)`) and
+`tests/oracle/golden/seed-surface-local-card-base.json`
+(`DEALT INDICES: 7, 3, 6 (index 7 leads)` after `--reroll 1`; the first dealt
+draw is 7, the lead, so it is skipped and the next draws are 3 and 6). A
+duplicate draw is skipped, and the hand keeps the order it was drawn in.
+
+#### The direction deal
+
+A `--scope direction` roll assigns one direction to build. It uses the same
+`build_index` formula as the surface deal, with `scope` set to `direction`:
+
+```rust
+// crates/context/src/concept_seed.rs:478-479
+let index_salt = if reroll == 0 { "index".to_string() } else { format!("index:reroll-{}", reroll) };
+let build_index = 3 + (unit(scope, &index_salt, key) * (candidate_count as f64 - 2.0)).floor() as usize;
+```
+
+- The candidate count is an integer from 5 to 7. `--candidate-count` sets
+  it. The default is 7.
+- The salt is `index` at round 0. On a re-roll it is `index:reroll-<reroll>`.
+- The index is `3 + floor(unit * (candidate_count - 2))`, where `unit` is the
+  dice draw for `scope:index:key` at round 0, or for
+  `scope:index:reroll-<reroll>:key` on a re-roll.
+- Direction scope draws no `deal-N` indices. The loop that draws them runs
+  only for `surface`, so the assigned direction is the only index. The
+  assigned direction is grounded candidate `build_index` of the list ordered
+  by resonance.
+
+Verified against: `tests/oracle/golden/seed-direction-local.json` pins
+`ASSIGNED INDEX: 6` at round 0, and
+`tests/oracle/golden/seed-direction-local-reroll.json` pins
+`ASSIGNED INDEX: 3` at re-roll 1. Both used `--candidate-count 7`. The 5 to 7
+range is in `crates/context/src/concept_seed.rs:472-476`, and the default of
+7 is in `crates/context/src/concept_seed.rs:776`.
+
 #### The direction challengers
+
+A world is approved when its hydrated record has `status: "approved"`. Any
+other value, such as `pending` or `rejected`, is not approved and cannot be
+dealt. The seed keeps only approved records.
+
+Verified against: `tests/fixtures/concept-catalog/concept-reviews.json` (30
+records carry `status: "approved"` and 5 carry `status: "rejected"`), and
+`tests/oracle/golden/seed-direction-local.json`, whose header reads
+`30/35 human-approved` for the same catalog.
 
 Approved catalog worlds are grouped by well tier. The tier is the `wellTier`
 field on each hydrated concept record. A catalog well has the shape
@@ -262,7 +307,7 @@ tier does not shift the rank index of the other tiers.
 Within a tier, worlds get tickets by review rating: rating 1 gets one ticket,
 rating 2 gets two, rating 3 gets two, and any other value gets two. A world
 whose review breadth is `niche` gets no ticket. Worlds are ranked by digest and
-picked preferring a family not yet in the hand.
+picked preferring a family not yet picked from that tier.
 
 The salt is an empty string at round 0. On a re-roll it is `:reroll-<round>`.
 The tier order hashes `<scope>:<key>:tiers<salt>:<tierId>` as a hexadecimal
@@ -331,24 +376,64 @@ fn rank_tier(pool: &[Value], salt_input: &str) -> Vec<Value> {
 ```
 
 ```rust
-// crates/context/src/roll_selection.rs:209-225
-let salt = if round == 0 { String::new() } else { format!(":reroll-{}", round) };
-let tiers: Vec<String> = WELL_TIERS.iter().map(|t| t.to_string()).collect();
-let order = rank(&tiers, &format!("{}:{}:tiers{}", scope, key, salt), |t| t.clone());
-for (index, tier) in order.iter().enumerate() {
-    // A zero-quota tier is skipped without shifting `index`, so every
-    // tier's salt stays what it was.
-    let quota = match &quotas {
-        Some(q) => q.get(tier).copied().unwrap_or(0),
-        None => DEFAULT_TIER_QUOTA,
-    };
-    if quota == 0 {
-        continue;
+// crates/context/src/roll_selection.rs:208-253
+let pick_round = |round: usize, excluded: &HashSet<String>| -> Vec<Value> {
+    let salt = if round == 0 { String::new() } else { format!(":reroll-{}", round) };
+    let tiers: Vec<String> = WELL_TIERS.iter().map(|t| t.to_string()).collect();
+    let order = rank(&tiers, &format!("{}:{}:tiers{}", scope, key, salt), |t| t.clone());
+    let mut picks: Vec<Value> = Vec::new();
+    for (index, tier) in order.iter().enumerate() {
+        // A zero-quota tier is skipped without shifting `index`, so every
+        // tier's salt stays what it was.
+        let quota = match &quotas {
+            Some(q) => q.get(tier).copied().unwrap_or(0),
+            None => DEFAULT_TIER_QUOTA,
+        };
+        if quota == 0 {
+            continue;
+        }
+        let full = by_tier.get(tier).cloned().unwrap_or_default();
+        // Every id dealt in an earlier round is out, in every later round.
+        let fresh: Vec<Value> = full.iter()
+            .filter(|c| !excluded.contains(s(c, "id").unwrap_or("")))
+            .cloned().collect();
+        let salt_input = format!("{}:{}:challenger-{}{}", scope, key, index, salt);
+        // Reuse over starvation: only an empty unseen pool repeats a world.
+        let first_pool = if fresh.is_empty() { &full } else { &fresh };
+        let mut tier_picks = pick_from_families(&rank_tier(first_pool, &salt_input), quota, &[]);
+        // Under a quota, a short unseen pool deals every unseen world first,
+        // then tops up from worlds already shown.
+        if quotas.is_some() && tier_picks.len() < quota && !fresh.is_empty() && fresh.len() < full.len() {
+            let rest: Vec<Value> = full
+                .iter()
+                .filter(|c| !tier_picks.iter().any(|p| s(p, "id") == s(c, "id")))
+                .cloned().collect();
+            let more = pick_from_families(&rank_tier(&rest, &salt_input), quota - tier_picks.len(), &tier_picks);
+            tier_picks.extend(more);
+        }
+        picks.extend(tier_picks);
     }
-    let salt_input = format!("{}:{}:challenger-{}{}", scope, key, index, salt);
-    // ... rank_tier(first_pool, &salt_input), then pick_from_families.
+    picks
+};
+
+let mut excluded: HashSet<String> = HashSet::new();
+let mut picks = pick_round(0, &excluded);
+for round in 1..=reroll {
+    for p in &picks {
+        excluded.insert(s(p, "id").unwrap_or("").to_string());
+    }
+    picks = pick_round(round, &excluded);
 }
 ```
+
+Verified against: `tests/oracle/golden/seed-direction-local-reroll.json` and
+`tests/oracle/golden/seed-direction-local-reroll-bolder.json` (rounds 0, 1,
+and 2 share no `SOURCE ID`), `tests/fixtures/roll-quota-parity.json` (the
+recorded hands for `persuade`, `read`, and `experience` at re-roll 2 hold 4
+picks, because a mode without a quota does not top up), and
+`crates/context/src/roll_selection.rs` test
+`a_short_tier_deals_unseen_first_and_tops_up_across_families` for the Operate
+top-up.
 
 ```rust
 // crates/context/src/roll_selection.rs:16-30
@@ -367,6 +452,50 @@ fn rank<T: Clone>(items: &[T], input: &str, id_for: impl Fn(&T) -> String) -> Ve
     scored.into_iter().map(|(it, _, _)| it).collect()
 }
 ```
+
+The digest compare is a descending byte compare. The hex digests hold only
+the characters `0-9` and `a-f`, so this compare equals `localeCompare` for
+them. Two equal digests fall back to the id, lower id first. The id compare
+is `locale_compare`:
+
+- Punctuation sorts before an American Standard Code for Information
+  Interchange (ASCII) letter or digit.
+- A letter compares by its lowercase code point.
+- If the lowercase keys are equal, a lowercase letter sorts before the same
+  uppercase letter.
+
+This is the International Components for Unicode (ICU) root collation order
+for the ASCII path names these rolls use.
+
+```rust
+// crates/context/src/context.rs:667-683
+pub fn locale_compare(a: &str, b: &str) -> std::cmp::Ordering {
+    fn key(c: char) -> (u8, u32) {
+        if c.is_ascii_alphanumeric() {
+            (2, c.to_ascii_lowercase() as u32)
+        } else if c.is_ascii_digit() {
+            (2, c as u32)
+        } else {
+            (1, c as u32)
+        }
+    }
+    let ka: Vec<(u8, u32)> = a.chars().map(key).collect();
+    let kb: Vec<(u8, u32)> = b.chars().map(key).collect();
+    ka.cmp(&kb).then_with(|| {
+        // lowercase before uppercase at the tertiary level
+        let la: Vec<u8> = a.chars().map(|c| if c.is_ascii_uppercase() { 1 } else { 0 }).collect();
+        let lb: Vec<u8> = b.chars().map(|c| if c.is_ascii_uppercase() { 1 } else { 0 }).collect();
+        la.cmp(&lb)
+    })
+}
+```
+
+Verified against: `tests/fixtures/roll-quota-parity.json` (136 recorded
+rolls, and the parity test asserts their exact pick order), and
+`crates/context/src/roll_selection.rs` test
+`matches_the_js_selection_for_every_recorded_roll`. No recorded roll has two
+equal digests, so no test exercises the tie-break branch; the source defines
+it.
 
 ```rust
 // crates/context/src/roll_selection.rs:32-39
@@ -430,17 +559,24 @@ Inputs: `scope` (`surface` or `direction`), `key` (the seed key), `reroll`
 the approved catalog worlds.
 
 1. The unit draw is `unit = be32(sha256("scope:salt:key")[0..4]) / 4294967295`.
-   It is always in the range 0 to 1, never 1.
+   The draw is in the range 0 to 1 inclusive. It can equal 1.0, because the
+   divisor is 4294967295 and not 4294967296. On the one draw that equals 1.0,
+   the index formulas step one slot past the candidate list. The source has no
+   clamp, so reproduce the formula exactly.
 2. Surface scope. `build_index = 3 + floor(unit(scope, "index", key) *
    (candidate_count - 2))`. This is the assigned direction, the dealt lead.
 3. Dealt challengers. `want = min(3, candidate_count)`. Draw
    `1 + floor(unit(scope, "index:deal-N", key) * candidate_count)` for
    `N = 0, 1, ...`, skip a duplicate index, and stop when the hand holds
    `want` indices. On a re-roll the salt becomes `index:reroll-<reroll>`.
-4. Direction scope. Keep only approved worlds. Drop a world whose review
-   breadth is `niche`. Group by the `wellTier` field: `graphic`,
-   `interaction`, or `atmosphere`. A world with no tier groups under null.
-   A roll is refused when any of the three tiers holds no approved world.
+4. Direction scope. The assigned direction uses the step 2 `build_index`
+   formula with `scope` = `direction` and the same salt. Direction scope
+   draws no `deal-N` indices. Keep only worlds whose `status` is `approved`.
+   Drop a world whose review breadth is `niche`. Group by the `wellTier`
+   field:
+   `graphic`, `interaction`, or `atmosphere`. A world with no tier groups
+   under null. A roll is refused when any of the three tiers holds no
+   approved world.
 5. Tier quota. For Operate: graphic 5, interaction 1, atmosphere 0. For every
    other mode, and for no mode: 2 per tier. A zero-quota tier is skipped
    without shifting its rank index.
@@ -452,13 +588,22 @@ the approved catalog worlds.
    `niche` gets no ticket. Rank the tickets by
    `sha256("scope:key:challenger-<index><:reroll-N>:<id>#<ticket>")` hex,
    descending, keeping one entry per world.
-8. Pick up to the quota, preferring a family not yet in the hand, then any
-   world not yet picked. On a re-roll, exclude every id already dealt and
-   redraw with the re-roll salt; a short tier deals every unseen world first,
-   then tops up across families.
+8. Pick up to the quota, preferring a family not yet picked in that tier, then
+   any world not yet picked. On a re-roll, exclude every id dealt in any
+   earlier round and redraw with the re-roll salt. A tier with no unseen world
+   repeats from its full pool (reuse over starvation). Under a quota, a short
+   unseen pool deals every unseen world first, then tops up across families. A
+   mode without a quota does not top up, so its hand can hold fewer picks.
 9. A roll is refused when any well tier holds no approved world, or when a
    `--register` of `safer` or `bolder` is passed without `--reroll` 1 or
    more.
+
+Verified against: the unit boundary is fixed by
+`crates/context/src/concept_seed.rs:404-407` (the divisor is 4294967295, so
+the draw reaches 1.0). `tests/oracle/golden/seed-surface-local.json` pins the
+deal (`DEALT INDICES: 4, 6, 7 (index 4 leads)`) for the same function at
+draws below 1. No test exercises the 1.0 boundary, and the source has no
+clamp.
 
 ## 4. Commit the world
 

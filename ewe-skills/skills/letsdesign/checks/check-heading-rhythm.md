@@ -215,8 +215,9 @@ the block above ({n} headings on page)`.
 
 Should flag. The fixture
 `tests/fixtures/antipatterns/heading-rhythm.html` is browser-only, so the
-static golden file is empty. Two headings that each sit much closer to the
-block above than to their own content charge the page.
+static golden file has no heading-rhythm finding. Its only entry is one
+incidental cramped-padding finding. Two headings that each sit much closer to
+the block above than to their own content charge the page.
 
 ```html
 <style>
@@ -245,6 +246,8 @@ above than below, and a heading inside a short card.
 ```
 
 The space above exceeds the space below. It passes.
+
+Verified against: fixture `tests/fixtures/antipatterns/heading-rhythm.html`; its detect golden has no heading-rhythm finding because the rule is browser-only, and it reports one incidental cramped-padding finding.
 
 ## 7. Source fidelity
 

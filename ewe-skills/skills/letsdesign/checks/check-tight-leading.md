@@ -243,6 +243,8 @@ exemption.
 </p>
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/tight-leading.html`; golden `tests/oracle/golden/detect-fixture-json-tight-leading-html.json` (15 findings: 14 warnings and one advisory).
+
 ## 7. Source fidelity
 
 The pure law is the tight line height block of `check_quality` in

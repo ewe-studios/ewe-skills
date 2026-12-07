@@ -19,8 +19,8 @@ The live server injects the driver into the user's page with
 `<script src="http://localhost:PORT/live.js">`. The server prepends
 `window.__IMPECCABLE_TOKEN__` and `window.__IMPECCABLE_PORT__`, plus the
 command vocabulary (`__IMPECCABLE_VOCAB__`) and the chrome surface inventory.
-The driver runs entirely in the page. It talks to the live server over three
-channels:
+The driver runs entirely in the page. It talks to the live server over four
+endpoints:
 
 - `POST /events` — outbound events (generate, checkpoint, accept, discard).
 - `GET /events` — inbound Server-Sent Events (SSE) stream.
@@ -55,6 +55,84 @@ flowchart LR
 
 The driver exposes one live state for debugging: `window.__IMPECCABLE_LIVE_STATE__`.
 
+### The injected prelude and the page file identity
+
+The live server does not serve `live-browser.js` alone. It serves one script
+that starts with a prelude of global assignments, then the four script parts.
+The prelude sets these globals, in this order: `window.__IMPECCABLE_TOKEN__`,
+`window.__IMPECCABLE_PORT__`, `window.__IMPECCABLE_LIVE_BAR_HIDDEN__` (only
+when set), `window.__IMPECCABLE_APP_ROOT__`,
+`window.__IMPECCABLE_COMMAND_PREFIX__`, `window.__IMPECCABLE_VOCAB__`,
+`window.__IMPECCABLE_LIVE_UI_SURFACES__`,
+`window.__IMPECCABLE_LIVE_MOUNT_CONTRACT__`, and
+`window.__IMPECCABLE_PROJECT_IGNORES__`. The parts follow in the order
+`live-browser-session.js`, `live-browser-dom.js`, `live-browser-ignores.js`,
+`live-browser.js`.
+
+- `APP_ROOT` is `window.__IMPECCABLE_APP_ROOT__ || null`
+  (`live-browser.js:28`). The server sets it to the resolved application root
+  (the server's current working directory) as a JavaScript Object Notation
+  (JSON) string. `saveSession`
+  writes it as `appRoot`, and `loadSession` rejects and clears a saved session
+  whose `appRoot` differs from the current `APP_ROOT`, so two projects on one
+  localhost port do not resume each other's session.
+- `browserOwner` is `sessionState.owner` (`live-browser.js:230`). The session
+  helper creates the owner with the same id factory as session ids: an
+  8-character hexadecimal string from `randomUUID`, or from
+  `getRandomValues`, or from `Math.random` when crypto is absent
+  (`live-browser-session.js:43-88`). Every checkpoint carries it in `owner`,
+  so the server can tell which browser tab sent the checkpoint.
+- `currentSourceFile`, `currentPreviewFile`, and `currentPreviewMode` start as
+  `null` (`live-browser.js:204-206`). `rememberSessionFileMeta` assigns them
+  (`live-browser.js:9766-9782`). The driver calls it with each
+  `variant_progress` and `done` message (`rememberSessionFileMeta(msg)`), with
+  the saved session on restore, and with `{ file: filePath }` at the start of
+  `injectVariantsFromSource`. The function trims paths, converts backslashes
+  to slashes, and maps empty values to `null`. A framework component preview
+  mode forces `previewMode` to `svelte-component` and keeps the preview file.
+  `resetSessionFileMeta` clears all three (`live-browser.js:9757-9764`).
+- `filePath` is not a global. It is a function argument. Callers pass a source
+  or preview path into `injectVariantsFromSource(filePath, sessionId, opts)`.
+  The callers are the `done` message (`msg.file`), a Svelte manifest
+  (`currentPreviewFile`), and a restored session (`sourceFile`, `previewFile`,
+  or `currentSourceFile`). The function uses `filePath` twice: it records it
+  through `rememberSessionFileMeta({ file: filePath })`, which stores it as
+  `currentSourceFile` for a normal source file and as `currentPreviewFile` for
+  a Svelte manifest, and it puts it in the Uniform Resource Locator (URL) for
+  `GET /source` as `path`.
+
+The checkpoint payload and the `/source` read use these values:
+
+- `checkpointPayload(reason)` (`live-browser.js:8119-8145`) sends
+  `sourceFile: currentSourceFile || undefined`,
+  `previewFile: currentPreviewFile || undefined`,
+  `previewMode: currentPreviewMode || undefined`, and `paramValues`.
+  `saveSession` (`live-browser.js:9985-10012`) writes the same three fields,
+  plus `appRoot: APP_ROOT || undefined`.
+- `injectVariantsFromSource` builds
+  `http://localhost:PORT/source?token=<TOKEN>&path=<encodeURIComponent(filePath)>`
+  (`live-browser.js:6686`). The server route
+  (`crates/live/src/live_server.rs:886-926`) requires a valid token, rejects an
+  empty path or a path with `..` with status 400, resolves the path against
+  the server working directory, canonicalizes both sides, rejects a target
+  outside the root with status 403, and returns status 404 when the file is
+  missing. A success returns the raw file as `text/html; charset=utf-8`.
+
+The ignores global is one of the prelude values. The server builds it with
+`collect_project_detector_ignores` (`crates/live/src/project_ignores.rs:40-130`)
+from every configuration root the session spans, not only the application
+root. It unions `ignoreRules` and `ignoreFiles`, deduplicates `ignoreValues`
+by rule, value, and sorted files, and adds `roots` and `pageFiles` from the
+live inject configuration. Section 3 defines the entry schema and the
+resolution.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:28, 204-206, 230, 6686, 8119-8145,
+9757-9800, 9985-10023`; `skill/scripts/live-browser-session.js:43-88`;
+`crates/live/src/browser_assets.rs:77-124`;
+`crates/live/src/project_ignores.rs:40-130`;
+`crates/live/src/live_server.rs:701-708, 886-926`.
+
 ### The event shapes
 
 ```text
@@ -70,7 +148,7 @@ POST /events  { type: 'generate', id, action, freeformPrompt?, count,
 
 GET /events (SSE) messages: connected, live_bar, agent_polling,
   agent_target, agent_phase, variant_progress, steer_done, manual_edit_*,
-  done
+  done, complete, accept, agent_done, discarded, error
 ```
 
 The `generate` event carries `element`, which is the output of `extractContext`
@@ -190,7 +268,7 @@ The two payload fields are then:
 The browser's message switch is the authoritative list of what it consumes:
 
 ```js
-// skill/scripts/live-browser.js:7817-7887
+// skill/scripts/live-browser.js:7816-8004 (case labels)
       switch (msg.type) {
         case 'connected':
         case 'live_bar':
@@ -209,7 +287,33 @@ The browser's message switch is the authoritative list of what it consumes:
         case 'manual_edit_commit_done':
         case 'manual_edit_commit_failed':
         case 'done':
+        case 'complete':
+        case 'accept':
+        case 'agent_done':
+        case 'discarded':
+        case 'error':
+      }
 ```
+
+The switch has 22 case labels. The effects section below has an entry for
+every family, including the five terminal reply types.
+
+Each of the 22 types is read in the `EventSource.onmessage` callback, so each
+is an inbound `GET /events` SSE message. None is a local dispatch type. The
+browser has no local path that builds one of these objects. The agent posts a
+reply to the poll endpoint, and the server broadcasts that reply to every
+`EventSource` client. The broadcast
+(`crates/live/src/live_server.rs:1908-1938`) copies `type`, then each of `id`,
+`message`, `file`, `sourceFile`, `previewFile`, `previewMode`, and `data` when
+the reply has it. The broadcast adds no `seq`, no `ts`, and no
+`sourceEventType`; `sourceEventType` is written to the journal only.
+
+The poll flow chooses the completion type in
+`completion_type_for_accept_result` (`crates/live/src/live_poll.rs:440-461`).
+A handled discard returns `discarded`. A handled accept with carbonize returns
+`agent_done`. A handled accept without carbonize returns `complete`. A failed
+discard, a failed accept, or an unhandled accept with `previewMode` equal to
+`svelte-component` returns `error`.
 
 Each message is one JavaScript Object Notation (JSON) object. The shapes:
 
@@ -237,6 +341,31 @@ Each message is one JavaScript Object Notation (JSON) object. The shapes:
 - `done`: `{ type, id, message?, file?, sourceFile?, previewFile?,
   previewMode?, data? }`. A redelivered copy (for a tab that reconnected after
   the fact) adds `redelivered: true`.
+- `complete`: `{ type: 'complete', id, message?, file?, sourceFile?,
+  previewFile?, previewMode?, data? }`. `id` names the finished session. The
+  server returns this type for a handled accept without carbonize. The browser
+  treats it as the end of the foreground session.
+- `accept`: the same envelope as `complete`. The switch groups the two cases
+  because both close the awaited accept window and call
+  `maybeCompleteAcceptedSession`. The standard completion calculator does not
+  return `accept`. This case covers a harness or legacy reply that types the
+  accept completion `accept`; the source test calls it a harness accept reply.
+- `agent_done`: `{ type: 'agent_done', id, message?, file?, sourceFile?,
+  previewFile?, previewMode?, data? }`. `data` is normally
+  `{ carbonize: true }` for a carbonize accept. The handler acts only when
+  `msg.data.carbonize === true`, so a late generation `agent_done` for the same
+  id does not close the accept window.
+- `discarded`: `{ type: 'discarded', id, message?, file?, sourceFile?,
+  previewFile?, previewMode?, data? }`. The server returns this type for a
+  handled discard. The server also journals
+  `{ type: 'discarded', id, orphaned: true }` for an orphan discard
+  (`crates/live/src/live_server.rs:1312-1317`), but it does not broadcast that
+  journal entry. The journal entry is durable state only; the browser cleans up
+  locally after it sends the orphan discard.
+- `error`: `{ type: 'error', id, message?, file?, sourceFile?, previewFile?,
+  previewMode?, data? }`. `message` carries the failure text. `id` names the
+  failed session. The handler gives an accept failure, a generation failure,
+  and a steer failure different effects.
 
 Every manual-edit activity message shares one envelope: a monotonic `seq`, the
 `type`, and an ISO-8601 `ts`, then the caller's detail keys. The browser
@@ -253,6 +382,108 @@ consumes nine of these types:
 | `manual_edit_repair_rollback_done` | `action`, `pageUrl`, `rollback?`, `remainingCount`, `totalCount`, `perPage` |
 | `manual_edit_commit_done` | `pageUrl`, `provider?`, `reason?`, `repair?`, `appliedCount`, `failedCount`, `failed`, `files`, `warnings?`, `rolledBackFiles`, `rollbackFailures?`, `unreportedFiles?`, `noteCount`, `cleared`, `remainingCount`, `totalCount` |
 | `manual_edit_commit_failed` | `pageUrl`, `provider`, `error`, `message`, `transactionId?` |
+
+### What the browser does with each message
+
+The switch above names all 22 messages. This list gives the effect of each
+one on the state, the variant counters, the bar, the highlight, and the durable
+session (`live-browser.js:7813-8017`). The five terminal reply types appear
+here and in the switch list, so the two lists agree.
+
+- `connected`: applies `hideLiveBar` to the global bar; stores
+  `hasProjectContext` and shows a PRODUCT.md toast when it is false and the
+  helper did not hide the bar; updates the agent-polling indicator; starts the
+  status poll; calls `restoreFromActiveSessions` to adopt a durable server
+  session when the page URL matches and the phase is adoptable; calls
+  `recoverMissedGenerationCompletion` to pull finished variants from source
+  after a missed `done`; sets `PICKING` when the state is `IDLE` and pick or
+  insert is active; and syncs the cursor and chat focus. It can restore the
+  variant counters through `restoreFromActiveSessions`, but the handler does
+  not increment them.
+- `live_bar`: calls `applyLiveBarPreference(msg.hidden === true)`. It sets the
+  global bar display to `none` or restores the saved display value. It changes
+  no state, counter, highlight, or session.
+- `agent_polling`: calls `syncAgentPollingUi(!!msg.connected)`. It changes the
+  brand mark, dot, aria label, and tooltip. It changes no session.
+- `agent_target`: first claims a server lease. A hidden tab waits 150 ms so a
+  visible tab can win. If the claim fails it reports a decline and does
+  nothing. If the claim succeeds, it resolves the target element, sets
+  `selectedElement`, calls `beginNewLiveConfiguration` (revision increment and
+  `CONFIGURING`), shows the highlight, clears annotations, opens the
+  annotation overlay, shows the configure bar, suppresses the edit badge,
+  starts scroll tracking, and prefetches related context. It sets
+  `selectedAction`, `selectedCount`, and the prompt, then calls `handleGo`.
+  `handleGo` mints a new session id, sets `expectedVariants` to the count, sets
+  `arrivedVariants` and `visibleVariant` to 0, and enters `GENERATING`. It
+  then reports the result to the server. So this message is the only one that
+  starts a session from the server side.
+- `agent_phase`: for the current session in `GENERATING` or `CYCLING`, it
+  advances `generationPhase` only when `shouldAdvancePhase` allows it (a known
+  lower rank cannot replace a known higher rank), rebuilds the bar for
+  `cycling` or `generating`, and saves the session. It changes no variant
+  counter and no highlight.
+- `variant_progress`: for the current session, a `publicationKind` of `params`
+  sets `parameterGenerationState = 'loading'`; it calls
+  `rememberSessionFileMeta(msg)` to refresh the source and preview file
+  identities; for a framework component preview it injects the manifest to
+  mount the streamed variants. For a normal source page it deliberately does
+  not inject from source, because Hot Module Replacement (HMR) owns the DOM
+  during generation. The
+  variant MutationObserver, not this message, updates `arrivedVariants`.
+- `steer_done`: calls `maybeCompleteSteer`. It unlocks the steer chat with the
+  message and file, and for a Svelte file it shows a reload toast after
+  4500 ms. It changes no live variant state.
+- `manual_edit_*` (nine types): `handleManualEditActivity` updates the
+  pending-edit counter, the apply progress, the repair state, or the decision
+  card for the current page. It does not change the live session, bar,
+  highlight, or variant counters.
+- `done`: first tries `maybeCompleteSteer`. Then it calls
+  `rememberSessionFileMeta(msg)`. For a component preview with a current
+  preview file it injects the Svelte manifest and stops. When
+  `arrivedVariants >= expectedVariants > 0` it moves `GENERATING` to `CYCLING`,
+  hides the shader, shows the cycling bar, disables inline edit, refreshes the
+  parameter panel, and completes a pending parameter publication. When the
+  count is not complete and `msg.file` exists, it waits 750 ms and calls
+  `injectVariantsFromSource(msg.file, msg.id, { generationCompleted: true })`
+  if the session is still `GENERATING`. When there is no file, it waits
+  2000 ms and shows the "retrace the path" toast. It does not increment the
+  counters.
+- `complete` and `accept`: if either names the session awaiting an accept
+  result, they clear `awaitingAcceptResult`. They call
+  `maybeCompleteAcceptedSession`, which marks the session handled, commits a
+  Svelte accepted DOM when needed, sets `CONFIRMED`, updates the bar, and calls
+  `scheduleAcceptCleanup`. This ends the foreground session.
+- `agent_done`: acts only when `msg.data.carbonize === true`. It clears the
+  awaiting accept window and calls `maybeCompleteAcceptedSession`. A late
+  generation `agent_done` does not close the accept window.
+- `discarded`: when the id is the current session, it calls
+  `markSessionHandled` and `cleanup()`. The bar and highlight go away,
+  observers and the scroll lock stop, the saved session clears, and the state
+  returns to `PICKING`.
+- `error`: if the pending accept names the session, it clears the pending
+  accept, returns to `CYCLING`, hides the shader, updates the bar, and shows
+  "try Accept again". Else if an accepted session is still awaiting its
+  result, it clears the marker and shows a late-failure toast that the variant
+  may not be saved. Else it tries `maybeCompleteSteer`. It always logs the
+  error and shows a toast. When the id is the current session, it calls
+  `markSessionHandled` and `cleanup()`, which ends the session. When the id
+  matches only a stored session, it clears the stored session, hides the bar,
+  and sets `PICKING`.
+
+The stream has its own retry rule. `sseRetries` resets on `onopen` and on
+every message. On `onerror` it increments the count and lets `EventSource`
+reconnect while the count is 20 or less. Above 20 it closes the stream and
+calls `handleServerLost`, which hides the chrome, stops the observers and the
+scroll lock, keeps the local session and current state when a session exists,
+and otherwise sets `IDLE` (`live-browser.js:8017-8038`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:4531-4580, 7505-7535, 7686-7800, 7813-8038,
+9948-9982, 11541-11558, 11807-11830`;
+`crates/live/src/live_server.rs:1872-1938`;
+`crates/live/src/live_poll.rs:440-461, 495-570`;
+`tests/live-browser-source.test.mjs:427-456`;
+`tests/live-e2e/agent.mjs:2228-2312`.
 
 ## 3. How it works internally
 
@@ -352,12 +583,90 @@ Hover and click drive the pick:
     startScrollTracking();
 ```
 
+#### The highlight box
+
+`initHighlight` (`skill/scripts/live-browser.js:367-392`) builds two fixed
+elements and appends each with `uiAppend`, so both mount in the live chrome
+root: `<body>`, the top-layer host while a modal `<dialog>` is open, or an
+adapter shadow root (`live-browser-dom.js:237-244`):
+
+- `#impeccable-live-highlight`: the outline. It is a `div` with
+  `position: fixed`, initial `top: 0`, `left: 0`, `width: 0`, `height: 0`, a
+  2-pixel solid border in the brand colour `oklch(84% 0.19 80.46)` (kinpaku
+  gold), a 3-pixel border radius, `box-sizing: border-box`,
+  `pointer-events: none`, `z-index: 100001` (`Z.highlight`),
+  `display: none`, `opacity: 0`, and a transition on `top`, `left`, `width`,
+  and `height` at 140 milliseconds and on `opacity` at 150 milliseconds.
+- `#impeccable-live-tooltip`: the tag label. It is a `div` with
+  `position: fixed`, `pointer-events: none`, `z-index: 100002`
+  (`Z.highlight + 1`), `display: none`, a monospaced font at 10 pixels, and a
+  transition on `top`, `left`, and `opacity`.
+
+`showHighlight(el)` (`skill/scripts/live-browser.js:405-443`) returns early
+when `el` is null, when `highlightEl` is null, or when `el` has the attribute
+`data-impeccable-insert-placeholder`. It measures the element it was given
+with `el.getBoundingClientRect()`. It never calls `document.elementFromPoint`.
+It sets the fixed box to these values:
+
+- `top` = `r.top - 2` pixels.
+- `left` = `r.left - 2` pixels.
+- `width` = `r.width + 4` pixels.
+- `height` = `r.height + 4` pixels.
+
+The 2-pixel outset on each side puts the 2-pixel border outside the element
+border box, so the outline does not cover the content. On the first show, or
+after `hideHighlight`, the function disables the transition, snaps to the
+rectangle, forces a reflow with `void highlightEl.offsetWidth`, restores the
+transition, and then fades in. Later moves animate from the old rectangle to
+the new one.
+
+The tooltip goes above the element at `r.top - 20`. When that value is less
+than 4 pixels from the top of the viewport, the tooltip goes below at
+`r.bottom + 4`. Its left edge is `Math.max(4, r.left)`, clamped to the 4-pixel
+margin. Its text is `desc(el)`: the lower-cased tag name, then `#id`, or the
+first two classes. The tooltip is hidden in `CONFIGURING` and `EDITING`,
+because the bar selection pill already shows the tag.
+
+Both elements are non-hit-testable: each sets `pointer-events: none`. This is
+required, not cosmetic. The hover handler resolves the target with
+`document.elementFromPoint(e.clientX, e.clientY)`. A hit-testable highlight at
+`z-index: 100001` would be returned instead of the page element under the
+pointer. `own(target)` would then be true, and the handler would return
+without updating the hover. Because the outline sets `pointer-events: none`,
+the hit test ignores it, the point falls through to the page element, and a
+click also reaches the page. The tooltip is non-hit-testable for the same
+reason: it sits above the element and could cover a neighbouring pick target.
+
+`own(target)` is the separate guard for chrome that must accept input. It
+returns true when the node id starts with `impeccable-live`, or when the node
+is inside an ancestor whose id starts with that prefix
+(`el.closest('[id^="impeccable-live"]')`). `pickable` calls `own` as well. The
+hover walk `while (target && !pickable(target)) target = target.parentElement;`
+stops on the first pickable ancestor; `own` stops that walk from leaving page
+content and entering chrome. The click handler also returns on
+`own(e.target)`, so a click on chrome never selects the page element behind
+it. The bar, the action picker, and the panels set `pointer-events: auto`, so
+they are hit-testable; `own` is what keeps a pointer over them from selecting
+the page. The inline edit tree is the special case: `defangOutsideHandlers`
+(`live-browser-dom.js:272-290`) sets `pointer-events: auto` with the important
+flag on a parked chrome root and stops `pointerdown`, `mousedown`, and
+`focusin` from propagating.
+
+The source test `tests/live-browser-source.test.mjs:20-40` checks this
+contract: a small label resolves to its pickable ancestor, and a chrome hit
+returns no hover and no highlight.
+
 The document listens in capture so page handlers see the chrome first, and
 `defangOutsideHandlers` stops page events from bubbling into parked chrome
 (`live-browser-dom.js:272-290`). A modal `<dialog>` is handled by
 `watchModalDialogs` (`live-browser-dom.js:123-190`): the chrome parks inside a
 popover inside the topmost open dialog, because nodes outside a modal are
 inert and no z-index reaches them.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:367-448, 8175, 8202-8210, 8266-8285`;
+`skill/scripts/live-browser-dom.js:23-33, 202-244, 272-290`;
+`tests/live-browser-source.test.mjs:20-40`.
 
 ### Go: capture and the generate event
 
@@ -402,6 +711,64 @@ immediately, but waits to capture, upload, and attach a screenshot only when
 the user drew annotations, because an unannotated screenshot biases the model
 toward the current rendering. The capture feeds a WebGL shader overlay, the
 generating wait animation.
+
+#### Annotation capture and the screenshot upload
+
+The annotation overlay stores comments and strokes in element-local CSS
+pixels. `positionAnnotOverlay` puts the fixed overlay at the element's
+`getBoundingClientRect()` origin and size, and sets the stroke Scalable Vector
+Graphics (SVG) `viewBox` to `0 0 <width> <height>`
+(`live-browser.js:569-578`). `localCoords`
+subtracts the overlay rectangle origin from the pointer client coordinates
+(`live-browser.js:621-624`). A click adds
+`annotState.comments.push({ x, y, text: '' })`; a drag adds
+`annotState.strokes.push({ points: [[x, y], ...] })`
+(`live-browser.js:798-804`). The origin is the top-left of the element border
+box. The unit is one CSS pixel, so scroll and resize do not change a stored
+point.
+
+Capture uses the vendored `modern-screenshot` bundle. `captureElementToBlob`
+(`live-browser.js:8931-8999`) waits for `document.fonts.ready`, collects
+`@font-face` rules from every stylesheet, fetches cross-origin sheets, inlines
+font URLs as base64 data URIs, and passes the CSS as `font.cssText`. The
+capture scale is `Math.min(window.devicePixelRatio || 1, 2)`. When annotations
+exist, the function makes a static target `position: relative`, appends a
+detached annotation subtree sized to the element rectangle, and removes it
+after capture (`live-browser.js:939-980`). The subtree uses the same
+element-local coordinates and a `viewBox` of `0 0 <width> <height>`, so the
+scale factor changes the raster size, not the stored coordinate space. The
+output is a Portable Network Graphics (PNG) `Blob` from `domToBlob` or from
+`canvas.toBlob(..., 'image/png')`. A capture error is logged, and generation
+continues without a screenshot.
+
+`captureAndEmit` (`live-browser.js:9002-9058`) sends a plain generate event
+before capture when the user drew no annotations, because an unannotated
+screenshot would bias the model. When annotations exist, it captures, uploads,
+and then sends the generate event. The upload is:
+
+```text
+POST http://localhost:<PORT>/annotation?token=<encodeURIComponent(TOKEN)>&eventId=<encodeURIComponent(sessionId)>
+Content-Type: image/png
+Body: the raw PNG bytes (a Blob), not a data URL and not JSON
+```
+
+On success the server returns `{ "ok": true, "path": "<absolute path>" }`. The
+driver reads `path` into `screenshotPath` and adds it to the generate event.
+The server route (`crates/live/src/live_server.rs:994-1065`) enforces these
+rules: the token must be valid; `eventId` must be 1 to 64 characters of ASCII
+letters, digits, `_`, or `-`; `Content-Type` must be exactly `image/png`; and
+the body must not exceed 10 mebibytes (MiB)
+(`MAX_ANNOTATION_BYTES = 10 * 1024 * 1024`). The server writes
+`<sessionDir>/<eventId>.png` in
+`.impeccable/live/annotations/session-<random>/` and returns the absolute path.
+
+The same rule applies to insert mode: the overlay is placed on the placeholder
+element, and the stored coordinates are local to that placeholder.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:466-468, 569-578, 621-624, 798-804, 939-980,
+8931-9058`; `crates/live/src/live_server.rs:44, 994-1065`;
+`tests/live-e2e.test.mjs:1381-1439`, `tests/live-e2e/ui.mjs:360-371`.
 
 ### The variant loop
 
@@ -517,6 +884,78 @@ div when there are several. Per-variant coarse knobs are declared on the
 wrapper as `data-impeccable-params` and applied as CSS custom properties
 (`--p-<id>`) or `data-p-<id>` attributes by `variantParamDecls`.
 
+### The parameter declarations
+
+A variant can declare coarse knobs on its own wrapper. The manifest is a JSON
+array in the `data-impeccable-params` attribute of the
+`[data-impeccable-variant="N"]` element (`live-browser.js:3120-3140`):
+
+```html
+<div data-impeccable-variant="1" data-impeccable-params='[
+  {"id":"lightness","kind":"range","min":0.3,"max":0.7,"step":0.05,
+   "default":0.5,"label":"Lightness"}
+]'>...</div>
+```
+
+The entry schema is one object per knob:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The knob name. It becomes `--p-<id>` or `data-p-<id>`. |
+| `kind` | string | `range`, `steps`, or `toggle`. |
+| `default` | number, string, or boolean | The value on variant entry. A range value is a number, a steps value is one option value, and a toggle value is a boolean. |
+| `label` | string | The visible label. The code falls back to `id`. |
+| `min`, `max`, `step` | number, optional | Range bounds and increment. The defaults are `0`, `1`, and `0.05`. |
+| `options` | array, required for `steps` | Each item is a string or an object `{ value, label }`. |
+
+`parseVariantParams` reads the attribute as JSON and returns the array
+(`live-browser.js:3228-3248`). A missing attribute, invalid JSON, or a
+non-array value returns `[]`. For a Svelte component preview, the params come
+from the session's sidecar map `paramsByVariant`, keyed by the visible variant
+number, because a Svelte compiler cannot store JSON braces in an attribute.
+
+`paramsCurrentValues` is an object `{ paramId: value }`. It mirrors the live
+values of the visible variant during `CYCLING` (`live-browser.js:3139`).
+`applyParamDefaults` clears the object and sets each `default`
+(`live-browser.js:3275-3281`). `refreshParamsPanel` calls it on every variant
+change, then applies kept values for the same session and variant when they
+exist (`live-browser.js:5147-5172`). A saved value is used only when
+`isValidSavedParamValue` accepts it: a range value is a finite number within
+`min` and `max`, a toggle value is a boolean, and a steps value is one of the
+declared option values (`live-browser.js:3306-3324`). When the state leaves
+`CYCLING`, `paramsCurrentValues` becomes `{}`.
+
+The value mapping has two forms:
+
+- `variantParamDecls(values)` serializes numbers and booleans into CSS custom
+  property declarations (`live-browser.js:6947-6959`). A number becomes
+  ` --p-<id>: <number>;`. A boolean becomes ` --p-<id>: 1;` for true and
+  ` --p-<id>: 0;` for false. Every other value, including a steps string,
+  becomes an empty string and emits no declaration. The injected
+  variant-state stylesheet adds these declarations to the visible variant rule,
+  and `commitAcceptedVariantToDom` adds them to the accepted shell.
+- `applyParamValue(variantEl, param, value)` writes the attribute form
+  (`live-browser.js:3250-3273`). The attribute name is `data-p-<id>`. A
+  `toggle` sets `data-p-<id>="on"` when true and removes the attribute when
+  false. A `steps` sets `data-p-<id>="<value>"` with `String(value)`. A
+  `range` writes no attribute. For a Svelte component mount only, `range` and
+  `toggle` also set an inline `--p-<id>` value (`<number>` or `1`/`0`), because
+  that mount has no scaffolded variant div. On the normal source path, range
+  and toggle values reach the page only through the stylesheet, so a hydrated
+  server-rendered div is never mutated.
+
+In short: `range` uses `--p-<id>` only; `steps` uses `data-p-<id>` only; and
+`toggle` uses `data-p-<id>="on"` plus `--p-<id>: 1|0`.
+
+Every knob edit calls `noteParamEdited`, which saves the session and queues a
+`param_changed` checkpoint. The accept event includes the same object as
+`paramValues` when it is not empty (`live-browser.js:9489-9491`), and the
+checkpoint payload includes it always.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:3120-3140, 3228-3281, 3306-3324, 5147-5172,
+6947-6959, 9489-9491`; `docs/CLI-CONTRACT.md:1821-1826`.
+
 ### The DOM patch and the source read
 
 When HMR does not land the variants in this tab, the driver reads the source
@@ -559,6 +998,89 @@ class, then text. `completeSourceInjection` (`live-browser.js:6572-6632`)
 counts the variants, restores the visible one from the saved session, sets the
 state to `CYCLING`, and positions the bar. When the wrapper is not in source
 at all, the session is an orphan and self-discards after retries.
+
+#### Anchor recovery and the orphan retry budget
+
+`resolveLiveInjectionAnchor(originalMarkup)` (`live-browser.js:5430-5461`)
+parses the original markup into one element and tries three candidates in
+order: `selectedElement`, the element from `pickedAnchorSnapshot`, and a
+document-wide search for the original markup. It accepts the first candidate
+that `elementMatchesOriginalMarkup` accepts. If none passes, it applies a
+weaker fallback to `selectedElement` only: the tag must match, then a matching
+id returns it, then zero original classes returns it, and then at least one
+shared class returns it.
+
+`elementMatchesOriginalMarkup` (`live-browser.js:5346-5365`) applies these
+rules in order:
+
+1. The candidate must be usable: it has a parent, it is in the document body,
+   it is not chrome, and it is not inside a variants or carbonize wrapper.
+2. A non-empty original `id` is decisive. The candidate id must equal it.
+   Tag, class, and text are not checked.
+3. The tag name must be equal.
+4. If the original has identifier-safe classes, the candidate must contain
+   every one of them.
+5. If the original has no such classes and its trimmed text is at least 4 code
+   units, the texts must match in one direction: the live text contains the
+   first 40 code units of the original text, or the original text contains the
+   first 40 code units of the live text.
+
+The text-only search in `findLiveElementForOriginalMarkup`
+(`live-browser.js:5390-5428`) has a tie-break. It scans candidates in document
+order and keeps the candidate with the smallest trimmed text length. A later
+candidate replaces the current best only when its length is strictly smaller,
+so equal-length candidates keep the first one in document order.
+`findLiveElementFromAnchorSnapshot` (`live-browser.js:5367-5388`) tries the
+snapshot id first, then the tag candidates in document order, and returns the
+first one that passes the class and text tests.
+
+`enterRecoveryWaitingForAnchor` (`live-browser.js:5490-5502`) does not use a
+timer or a retry count. It sets `recoveryWaitingForAnchor = true`, sets
+`selectedElement = document.body`, sets the state to `GENERATING`, shows the
+generating bar, starts scroll tracking unless `trackScroll === false`, and
+saves the session. When it has `filePath`, `sessionId`, and `srcWrapper`, it
+calls `waitForVariantAnchorAndRetry`. Otherwise it queues the checkpoint
+reason when it has one.
+
+`waitForVariantAnchorAndRetry` (`live-browser.js:5466-5489`) arms one
+`MutationObserver` on `document.body` with `childList` and `subtree`. On each
+mutation it retries when either the session wrapper appears or
+`resolveLiveInjectionAnchor` returns an element with a parent. It then
+disconnects and calls `injectVariantsFromSource` again. There is no maximum
+count and no interval; it waits for the DOM to change.
+
+The bounded retry budget belongs to the source fallback and the orphan probe.
+Both use `COMPLETED_SOURCE_FALLBACK_RETRIES = 3` and
+`COMPLETED_SOURCE_FALLBACK_RETRY_MS = 1200` (`live-browser.js:6484-6485`). An
+attempt starts at 0. While `attempt < 3`, the code schedules the next read
+after 1200 ms with `attempt + 1`. At attempt 3 it stops retrying. That is the
+initial read plus three delayed retries.
+
+The self-discard trigger is the orphan path only:
+
+- A restored `CYCLING` session adds `orphanDiscard: true` unless it uses a
+  framework component preview (`live-browser.js:9936-9941`).
+- For a normal source file, a read that does not contain
+  `[data-impeccable-variants="<id>"]` retries three times, then calls
+  `discardOrphanedSession('variant wrapper missing from source')`
+  (`live-browser.js:6710-6721`).
+- For a JavaScript XML (JSX), TypeScript XML (TSX), Vue, or Svelte source
+  file, `probeJsxWrapperForOrphan` reads
+  the file as text. A read without the session marker retries three times, then
+  discards. A status 404 counts as missing and also retries before discard.
+  Any other read error keeps the session and shows a toast
+  (`live-browser.js:6527-6562`).
+- `discardOrphanedSession` sends `{ type: 'discard', id, orphaned: true }`,
+  calls `markSessionHandled`, runs `cleanup({ instantChrome: true })`, and
+  shows a toast (`live-browser.js:6489-6500`).
+
+A generation that is still `GENERATING` does not self-discard on an absent
+wrapper, because the wrapper may not be written yet.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:5346-5388, 5390-5428, 5430-5502, 6484-6500,
+6527-6562, 6710-6721, 9936-9941`;
+`tests/live-browser-source.test.mjs`.
 
 ### The session and checkpoints
 
@@ -746,6 +1268,76 @@ sequenceDiagram
     B->>B: scheduleAcceptCleanup, then cleanupAcceptedSession
 ```
 
+#### Accept cleanup and discard restoration
+
+`scheduleAcceptCleanup(accepted)` (`live-browser.js:9557-9588`) releases the
+foreground at once. It queues a microtask, so the delay is the end of the
+current task, effectively 0 ms. The microtask returns when
+`pendingAcceptedSession` no longer names the accepted session. For a Svelte
+component preview it calls `commitAcceptedSvelteComponentToDom`. For a normal
+page it finds the wrapper and calls `commitAcceptedVariantToDom` only when the
+wrapper is not framework-owned. It then calls `cleanupAcceptedSession`.
+
+For a non-Svelte page it also arms two delayed guards:
+
+- `watchForHandledRuntimeWrapper(id, revision)` watches for a runtime wrapper
+  for 12 seconds. A stale wrapper after 3 seconds causes one reload.
+  `scheduleHandledRuntimeWrapperReload` caps the reload at 2 attempts with the
+  `sessionStorage` key `impeccable-live-handled-wrapper-reload:<sessionId>`
+  (`live-browser.js:10239-10266, 10280-10313`).
+- After 1200 ms, `ensureAcceptedDomClean` checks that the accepted element is
+  no longer inside a variants or carbonize wrapper. It restores the accepted
+  HTML from the snapshot when the wrapper is gone, commits the accepted node
+  when a static wrapper remains, and reloads after another 2000 ms when a
+  framework-owned wrapper remains (`live-browser.js:9630-9680`).
+
+`cleanupAcceptedSession` (`live-browser.js:9682-9709`) does not change the
+accepted markup. It hides the bar and highlight, stops scroll tracking,
+disconnects the variant observer, stops the scroll lock, removes the
+variant-state stylesheet, clears the stored scroll position, clears the saved
+session, resets the file metadata, clears the selection and hover, resets the
+action and parameter state, and sets the state to `PICKING`.
+
+Discard uses `cleanup({ restoreOriginal: true, instantChrome: true })`
+(`live-browser.js:9735-9742, 10047-10131`). Its steps are:
+
+1. If the session is a Svelte component preview, tear the mount down and
+   restore its original child.
+2. Otherwise, collect every wrapper with `[data-impeccable-variants="<id>"]`.
+   With `restoreOriginal`, inject the discard stylesheet
+   `#impeccable-discard-state-<id>`. That stylesheet hides every non-original
+   variant and shows the original variant (`live-browser.js:6987-7005`).
+3. After 2000 ms, remove the discard stylesheet. On a static or missed-HMR
+   page, `releaseDiscardedStaticWrappers` replaces each wrapper with the first
+   child of its original variant, or removes the wrapper when there is no such
+   child (`live-browser.js:7016-7045`). On a framework-owned page, it removes
+   the stylesheet and reloads when a wrapper remains.
+4. Hide the bar and highlight, stop scroll tracking, disconnect the variant
+   observer and the anchor retry observer, stop the scroll lock, remove the
+   variant-state stylesheet, clear the stored scroll position, clear the saved
+   session, reset the file metadata, clear the selection, and set `PICKING`.
+
+So discard removes the wrapper, restores the original child, removes the
+discard and variant-state stylesheets, and stops the scroll lock. Accept does
+not restore the original; it keeps the accepted child.
+
+`markSessionHandled` (`live-browser.js:10034-10037`) calls
+`sessionState.markHandled(currentSessionId)`. The storage key is
+`impeccable-live-session-handled`, because the session key is
+`impeccable-live-session` and the handled key is the session key plus
+`-handled` (`live-browser-session.js:50-51`). The value is a JSON array of
+session ids. `markHandled` removes a duplicate, appends the new id, and keeps
+only the last 8 ids with `slice(-8)` (`live-browser-session.js:126-131`).
+Entries have no time expiry. They stay in `localStorage` until `clearHandled`
+removes one, or until more than 8 newer handled sessions push them out. The
+session storage reload stamp described above is separate: it has no time
+expiry either, but it lives in `sessionStorage`, so it ends with the tab.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:9557-9588, 9630-9709, 9735-9742, 10034-10131,
+10239-10313`; `skill/scripts/live-browser-session.js:50-51, 126-147`;
+`tests/live-e2e-accept-cleanup-regression.test.mjs`.
+
 ### The project ignore resolver
 
 When a detect scan starts, the driver resolves the project waivers for the
@@ -801,6 +1393,61 @@ the project-relative paths the page could be known as: the path itself, every
 slash suffix, the served-root prefix, and, when the server resolved a page
 file list and exactly one entry suffix-matches, that entry.
 
+#### The ignore entry schema and precedence
+
+`window.__IMPECCABLE_PROJECT_IGNORES__` is the object the server serializes.
+It has five keys (`crates/live/src/project_ignores.rs:40-130`):
+
+| Key | Type | Meaning |
+|---|---|---|
+| `ignoreRules` | array of strings | Rule names that are waived for the project. |
+| `ignoreValues` | array of objects | Value waivers. Each entry is `{ rule, value, files? }`. |
+| `ignoreFiles` | array of strings | Globs for whole files that are waived. |
+| `roots` | array of strings | Served-root prefixes from the live inject configuration. |
+| `pageFiles` | array of strings | Real page files from the inject configuration. The server omits the list when it has more than 500 entries. |
+
+The browser also accepts a `file` string on one value entry and the server's
+`files` array. It merges both into one file list.
+
+`resolveDetectIgnores({ ignores, pathname })` (`live-browser-ignores.js:199-240`)
+returns `{ disabledRules, disabledValues, skipScan }`. The precedence is:
+
+1. `ignoreFiles`: if at least one glob matches a page candidate, return
+   `{ disabledRules: [], disabledValues: [], skipScan: true }`. The scan does
+   not run, so the detector answers with zero findings. This is the whole-file
+   waiver.
+2. `ignoreRules`: every non-empty rule is normalized to lower case, trimmed,
+   and added to `disabledRules`. A rule suppresses every finding of that rule.
+3. `ignoreValues` with `value: "*"`: this entry adds its rule to
+   `disabledRules` only when it has at least one file glob and one glob matches
+   the page. It never applies without a scope, because the command-line
+   interface does not apply an unscoped wildcard.
+4. All other `ignoreValues`: when the entry has file globs and none matches,
+   the entry is skipped. Otherwise the code adds `{ rule, value }` to
+   `disabledValues`. The detector bundle applies these values at finding
+   assembly.
+5. `skipScan` is `false` for every path except step 1.
+
+Normalization is the same as the command-line interface
+(`live-browser-ignores.js:39-57`). A rule is trimmed and lower-cased. A value
+is trimmed, loses surrounding single or double quotes, changes `+` to a space,
+collapses white space, and is lower-cased. An entry with an empty rule or an
+empty value is ignored. A malformed config or a malformed global degrades to
+no filtering.
+
+Matching uses `pageCandidates` and `globToRegex`. A glob supports `**`, `*`,
+`?`, and `{a,b}`. A candidate list starts with the URL path, decoded when
+possible, with leading slashes removed and `index.html` added for a directory
+URL, and then adds every slash suffix. When exactly one `pageFiles` entry
+matches the path, that entry is the identity and its suffixes are added. When
+zero or several entries match, the common ancestor of `roots` is prefixed to
+the path. The ambiguity resolves toward showing the finding.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser-ignores.js:39-57, 59-96, 122-174, 199-240`;
+`crates/live/src/project_ignores.rs:40-130`;
+`tests/live-browser-ignores.test.mjs`.
+
 ## 4. Reproduce it
 
 The generation is server-side; this reproduces the page half. The variant
@@ -825,7 +1472,8 @@ A runnable variant-cycle loop:
 ```js
 // Reproduce the variant loop without the Impeccable server.
 function cycleVariants(wrapper, variants, visible) {
-  // Wrapper: <div data-impeccable-variants="s1" data-impeccable-variant-count="N">
+  // Wrapper: <div data-impeccable-variants="<sessionId>" data-impeccable-variant-count="N">
+  const sessionId = wrapper.dataset.impeccableVariants;
   const styleId = 'impeccable-variant-state';
   let styleEl = document.getElementById(styleId);
   if (!styleEl) {
@@ -833,19 +1481,20 @@ function cycleVariants(wrapper, variants, visible) {
     styleEl.id = styleId;
     document.head.appendChild(styleEl);
   }
-  const sel = (num) => '[data-impeccable-variants="s1"] > ' +
+  const sel = (num) => '[data-impeccable-variants="' + sessionId + '"] > ' +
     (num == null ? '[data-impeccable-variant]' : '[data-impeccable-variant="' + num + '"]');
-  styleEl.textContent =
-    sel(null) + ':not([data-impeccable-variant="' + visible + '"]) { display: none !important; }\n' +
-    sel(visible) + ' { display: block !important; }';
+  function render(num) {
+    if (!sessionId || num == null || num < 1) return;
+    if (num > variants.length) return;
+    styleEl.textContent =
+      sel(null) + ':not([data-impeccable-variant="' + num + '"]) { display: none !important; }\n' +
+      sel(num) + ' { display: block !important; }';
+    visible = num;
+  }
+  if (visible == null || visible < 1 || visible > variants.length) visible = 1;
+  render(visible);
   return {
-    show(n) {
-      if (n < 1 || n > variants.length) return;
-      styleEl.textContent =
-        sel(null) + ':not([data-impeccable-variant="' + n + '"]) { display: none !important; }\n' +
-        sel(n) + ' { display: block !important; }';
-      visible = n;
-    },
+    show: render,
     visible: () => visible,
   };
 }

@@ -195,6 +195,8 @@ The companion fixture `text-overflow-code-page-shell.html` covers code inside
 a page shell that scrolls. The static and regex engines report zero findings
 for both fixtures.
 
+Verified against: fixtures `tests/fixtures/antipatterns/text-overflow.html` and `text-overflow-code-page-shell.html`; their detect goldens have no text-overflow finding because the rule is browser-only.
+
 ## 7. Source fidelity
 
 The Rust law is `check_element_text_overflow_dom` in

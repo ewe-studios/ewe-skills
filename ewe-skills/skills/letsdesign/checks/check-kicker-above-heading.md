@@ -326,6 +326,8 @@ meta line does not flag.
 
 The label text names a year, so the meta-text gate drops it.
 
+Verified against: fixture `tests/fixtures/antipatterns/kicker-above-heading.html`; golden `tests/oracle/golden/detect-fixture-json-kicker-above-heading-html.json` (15 kicker-above-heading findings, plus incidental findings from other rules).
+
 ## 7. Source fidelity
 
 The pure law is `is_kicker_candidate` in

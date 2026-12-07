@@ -273,6 +273,8 @@ Fixture: `tests/fixtures/antipatterns/body-text-viewport-edge.html`. The
 phone fixture covers the 12 px floor, and the track, display, and truncated
 fixtures cover the exclusions.
 
+Verified against: fixture `tests/fixtures/antipatterns/body-text-viewport-edge.html` and its phone, track, display, and truncated variants; the detect goldens have no body-text-viewport-edge finding because the rule is browser-only.
+
 ## 7. Source fidelity
 
 The Rust law is the body-text block of `check_quality` and

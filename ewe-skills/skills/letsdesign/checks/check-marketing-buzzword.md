@@ -9,7 +9,7 @@ source:
   registry: crates/foundation/src/registry.rs
   logic: crates/detect/src/regex_matchers.rs
   adapters: crates/detect/src/regex_matchers.rs
-  fixtures: none
+  fixtures: tests/fixtures/antipatterns/icon-tile-stack.html
 license: "Apache-2.0. Extracted and adapted from Impeccable, https://github.com/pbakaus/impeccable, copyright Paul Bakaus."
 ---
 
@@ -182,7 +182,13 @@ Should pass.
 <p>The app keeps a copy on your machine and syncs the changes.</p>
 ```
 
-There is no fixture for this rule. The source has no golden case for it.
+Fixture: `tests/fixtures/antipatterns/icon-tile-stack.html`. The golden file
+`detect-fixture-json-icon-tile-stack-html.json` reports one marketing-buzzword
+finding, `1 buzzword phrase: "ure Storage Enterprise-grade security fo"`.
+The matched word is `Enterprise-grade` in "Enterprise-grade security for your
+peace of mind." The snippet window starts in the middle of the word `Secure`.
+
+Verified against: fixture `tests/fixtures/antipatterns/icon-tile-stack.html`; golden `tests/oracle/golden/detect-fixture-json-icon-tile-stack-html.json` (one marketing-buzzword finding, `1 buzzword phrase: "ure Storage Enterprise-grade security fo"`).
 
 ## 7. Source fidelity
 

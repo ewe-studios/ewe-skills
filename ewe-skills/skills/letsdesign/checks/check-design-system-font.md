@@ -187,6 +187,8 @@ body { font-family: "Public Sans", system-ui, sans-serif; }
 
 There is no fixture directory entry for this check.
 
+Verified against: no antipattern fixture and no detect golden; the source tests in `crates/detect/src/design_system.rs` and `crates/wasm/tests/detect_exports.rs` cover the rule.
+
 ## 7. Source fidelity
 
 The Rust law is `check_font_stack`, `primary_font`, `normalize_font_name`,

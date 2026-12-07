@@ -194,6 +194,8 @@ Should pass, in the browser: an ornament in motion.
 .pass-sheen::before { content: ""; animation: fixture-flow 4s linear infinite; }
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/marquee-ornament.html`; golden `tests/oracle/golden/detect-fixture-json-marquee-ornament-html.json` (six findings). The browser test in `crates/browser/tests/text_forms.rs` keeps three.
+
 ## 7. Source fidelity
 
 Rust logic: `scan_css_text_for_marquee` in

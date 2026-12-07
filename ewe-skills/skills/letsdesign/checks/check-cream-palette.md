@@ -198,6 +198,8 @@ flowchart LR
   C -->|no| E[pass]
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/cream-palette.html`; golden `tests/oracle/golden/detect-fixture-json-cream-palette-html.json` (one finding, `cream/beige page background rgb(245, 239, 226)`).
+
 ## 7. Source fidelity
 
 Rust: `is_cream_color` and `cream_from_class_list` live in

@@ -212,6 +212,8 @@ Fixture: `tests/fixtures/antipatterns/edge-flush-cards.html`. The table
 fixture `edge-flush-cards-table.html` shows that table parts are not cards
 and do not report.
 
+Verified against: fixtures `tests/fixtures/antipatterns/edge-flush-cards.html` and `edge-flush-cards-table.html`; their detect goldens have no edge-flush-cards finding because the rule is browser-only.
+
 ## 7. Source fidelity
 
 The Rust law is `check_edge_flush_cards_dom` in

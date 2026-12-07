@@ -74,8 +74,9 @@ components:
 - **Keep the YAML simple.** The runner parses a custom YAML subset. It accepts
   nested mappings and scalar values only. It does not accept sequence items
   (`- value`), flow collections (`[...]`, `{...}`), anchors, aliases, tags, or
-  block scalars (`|`, `>`). Put a list in the sidecar JSON. See "The parser
-  rule" below.
+  block scalars (`|`, `>`). A block scalar marker becomes a plain string; the
+  parser does not read the indented text as its value. Put a list in the
+  sidecar JSON. See "The parser rule" below.
 
 ### The parser rule
 
@@ -92,9 +93,13 @@ at a time. This table states what it supports.
 | A sequence item (`- value`) | No sequence syntax. A plain `- value` line has no top-level colon, so the parser skips it. A `- key: value` line becomes a mapping key `- key`. |
 | A flow sequence or mapping (`[a, b]`, `{a: b}`) | No. The text becomes one plain string. |
 | An anchor (`&`), an alias (`*`), or a tag (`!`) | No. |
-| A block scalar (`|`, `>`) | No. The marker becomes a plain string, and the indented lines are skipped. |
+| A block scalar (a vertical bar or a greater-than sign) | No. The marker and any indicator after it become a plain string value. The key does not open a mapping. The indented text is parsed as ordinary lines: the first later indented `name: value` line is read in the block-scalar key's parent mapping, and a later line with no top-level colon is skipped. |
 | A second `---` line inside the block | It ends the frontmatter at the first match after line 1. |
 | A tab for indentation | A tab counts as one UTF-16 code unit, the same as one space. YAML normally treats a tab differently. Use spaces. |
+
+The block-scalar key is not on the indentation stack, because it holds a
+scalar. A later indented line therefore starts in the key's parent mapping. If
+that line opens a mapping, deeper lines nest under it as usual.
 
 A key line has a colon outside quotes. The text before the colon is the key.
 Matching quote marks around the key are removed. The text after the colon is
@@ -170,6 +175,122 @@ token is used. It also declares class-selector exceptions, such as "no ALL CAPS
 outside the `.eyebrow` class". The parser reads backticked class selectors and
 their surrounding clauses to learn which classes the document sanctions.
 
+### The class-selector parser
+
+The function is `declared_component_selectors` at
+`crates/detect/src/design_system.rs:238-268`. It reads the whole `DESIGN.md`
+text, not only the body. The output is a list of strings. The browser payload
+carries the list as `declaredSelectors`. Each entry is one plain class
+selector, for example `".eyebrow"`. The list is in the order of first
+appearance, has no duplicates, and has at most 64 entries.
+
+The extraction has four stages.
+
+1. **Delimiter.** A code span is a backtick, 1 to 80 characters that are not a
+   backtick or a line feed (U+000A), and a backtick. The pattern is
+   `` `([^`\n]{1,80})` `` (`DESIGN_BACKTICKED`). The code trims the captured
+   text.
+2. **Class filter.** The trimmed text must match
+   `^\.[A-Za-z_][A-Za-z0-9_-]*$` (`DESIGN_CLASS_SELECTOR`). A dot, then an
+   ASCII (American Standard Code for Information Interchange) letter or
+   underscore, then ASCII letters, digits, underscores, or hyphens. A backticked file name, property, hex value, element selector,
+   identifier, pseudo-class, attribute selector, or a string with more than
+   one class is not a class selector and is ignored.
+3. **Clause read.** The parser masks every code span in a copy of the text.
+   It replaces the whole backticked span, including both backticks, with a run
+   of `a` of the same byte length. This keeps every byte offset valid and stops
+   the punctuation inside a code span from splitting the prose. It cuts the
+   masked text into clauses with this case-insensitive pattern
+   (`DESIGN_CLAUSE_SPLIT`):
+   `[.!?;:,()\[\]\n]`, an em dash (U+2014), an en dash (U+2013), `instead of`,
+   `rather than`, `as opposed to`, `outside`, `except`, `other than`,
+   `unless`, `besides`, `apart from`, and `beyond`. Each phrase needs a word
+   boundary.
+4. **Verdict.** A span is condemned when its heading chain condemns it, or
+   when its own clause condemns it. Otherwise the span is declared.
+
+The heading chain is the current ancestor chain at the span. The parser reads
+the text before the span, line by line, including the part of the span's own
+line before it. It keeps a stack of headings by level. A heading line is 1 to
+6 `#` characters, then the end of the line or one space, then the heading
+text. The parser keeps the current chain by level: when a
+heading has level `n`, it removes every heading in the chain with level `n` or
+higher, then adds the new heading. The parser does not know fenced code
+blocks. A line before the span that matches this shape counts as a heading. A
+span is condemned when any heading in the chain matches
+`DESIGN_NEGATIVE_HEADING` and the heading does not match
+`DESIGN_BOTH_SIDES_HEADING`.
+
+`DESIGN_NEGATIVE_HEADING` is case-insensitive:
+`\b(?:don'?ts?|do not|avoid|never|not to|anti-?patterns?|deprecat\w*|forbidden|banned|legacy|obsolete|retired|unsupported|removed|discourag\w*|disallow\w*|mistakes?|wrong|bad)\b`.
+
+A "Do's and Don'ts" heading names both sides. It does not condemn by itself.
+Its subsections decide. `DESIGN_BOTH_SIDES_HEADING` is case-insensitive. Its
+exact form is:
+
+```text
+DESIGN_BOTH_SIDES_HEADING =
+  (?: <affirmative> <joiner> <negative> | <negative> <joiner> <affirmative> )
+affirmative = \bdo'?s?\b
+negative    = \b(?:do ?n[o']?ts?|do not)\b
+joiner      = (?:<js-ws>*(?:and|or|&|/|\||\+|,|vs\.?|versus)){1,4}<js-ws>*
+```
+
+`<js-ws>` is the JavaScript whitespace set: tab, line feed, vertical tab, form
+feed, carriage return, space, no-break space, U+1680, U+2000 to U+200A,
+U+2028, U+2029, U+202F, U+205F, U+3000, and U+FEFF.
+
+The clause of a span starts after the last clause boundary before the span
+and ends at the first clause boundary after the span. A boundary is a match of
+`DESIGN_CLAUSE_SPLIT`. Only this clause counts. The clause before it and the
+clause after it do not count, with one exception: when the boundary that opens
+the clause is exactly `instead of`, `rather than`, or `as opposed to`
+(`DESIGN_NEGATING_BOUNDARY`, full match, case-insensitive), the span is
+condemned. The other boundary phrases, such as `outside` and `except`, only
+start a new clause. They do not condemn by themselves.
+
+Inside the clause, two negative word sets apply in different places. Both
+patterns are case-insensitive and use word boundaries.
+
+- The state set applies to the full clause, from its start to its end. A state
+  describes the class wherever the class sits. The pattern is
+  `\b(?:deprecat\w*|obsolete|legacy|forbidden|banned|disallow\w*|discourag\w*|retired|unsupported|wrong|bad|anti-?pattern\w*|no longer|not allowed|not permitted|not supported|not used)\b`.
+- The directive set applies only to the part before the span. A directive
+  governs what follows it. The pattern is
+  `\b(?:no|not|never|nor|none|avoid\w*|don'?t|do not|doesn'?t|does not|drop|remove\w*|stop|skip)\b`.
+
+The parser collects declared and condemned names in separate lists. It adds a
+name to a list only when the list does not hold it. It stops after 128 names
+in the two lists together. At the end it removes every condemned name from the
+declared list, then truncates the declared list to 64 names. The function
+returns the declared list. That returned list is the sanctioned-class output.
+
+The output shape is:
+
+```json
+[".eyebrow", ".btn-primary", ".btn-secondary", ".btn-ghost", ".btn-danger"]
+```
+
+The consumer stores the list as `declaredSelectors` in the design-system
+config. `is_declared_component` tests each selector against the DOM. A match
+means the element is the repository's own component, so the kicker rule stands
+down.
+
+Verified against: `declared_component_selectors_reads_the_document` and
+`a_negative_example_declares_nothing` in `crates/detect/src/design_system.rs`
+under `mod tests`. The first test covers the delimiter, the class filter,
+document order, and de-duplication. The second test covers the state set, the
+directive set, the negating boundary `instead of`, the heading chain, the
+both-sides heading, and "condemned once is condemned". The browser test
+`kicker_above_heading_collects_tracked_caps_label` in
+`crates/core/src/browser/text_collectors.rs` covers the consumer. No test names
+the 128-name collection stop, the 64-name truncation, the masking step, or the
+`rather than` and `as opposed to` boundaries. Those facts come from
+`declared_component_selectors` at
+`crates/detect/src/design_system.rs:238-268`, `mask_code_spans` at
+`274-282`, `under_negative_heading` at `293-313`, and `clause_condemns` at
+`325-341`.
+
 ### Section content
 
 - **Overview:** a named creative direction, two or three paragraphs, and a
@@ -207,11 +328,17 @@ The frontmatter cannot hold everything. The sidecar at
 not duplicate it.
 
 `<design root>` is the directory that the discovery walk returns. The runner
-looks for the sidecar in this order:
+looks for the sidecar in this order, and stops at the first file that exists:
 
 1. `<design root>/.impeccable/design.json`
 2. `<design root>/DESIGN.json`
 3. `<DESIGN.md directory>/DESIGN.json`
+
+The discovery walk and the sidecar order are stated once, with pseudo-code, in
+`validation.md`, under "Where the allowlists come from". That passage is the
+authoritative order. Verified against: `resolve_design_sidecar_path` at
+`crates/detect/src/design_system.rs:194-210`. No test names the sidecar order.
+It comes from that function.
 
 ### Schema version 2
 
@@ -408,7 +535,7 @@ const FONT_SIZE_TOLERANCE_PX: f64 = 0.5;
 ```
 
 ```rust
-// crates/detect/src/design_system.rs:1157-1176 — design_system_start_dir
+// crates/detect/src/design_system.rs:1158-1180 — design_system_start_dir
 pub fn design_system_start_dir(target_path: &str, cwd: &str) -> String {
     let abs = if jsp::is_absolute(target_path) {
         target_path.to_string()
@@ -433,7 +560,7 @@ pub fn design_system_start_dir(target_path: &str, cwd: &str) -> String {
     }
 }
 
-// crates/detect/src/design_system.rs:1439-1455 — home_dir_forms
+// crates/detect/src/design_system.rs:1444-1455 — home_dir_forms
 fn home_dir_forms(cwd: &str, home: &str) -> Vec<String> {
     let home_dir = jsp::resolve(cwd, &[home]);
     let mut forms = vec![home_dir.clone()];
@@ -774,20 +901,34 @@ the table above states.
    string. An integer must match `^-?[0-9]+$`. A decimal must match
    `^-?[0-9]*\.[0-9]+$`. A double-quoted string decodes the escape table
    above.
-7. Discover the file with an upward walk. Start at the target directory: the
-   target itself when it is a directory, its parent when it is a file, its
-   parent when it does not exist and has a file extension, or the path itself
-   when it does not exist and has no extension. At each directory
-   `D`, try `DESIGN.md`, `Design.md`, and `design.md` in `D`, then the same
-   three names in `D/.agents/context`, then the same three names in `D/docs`.
-   The first file found wins.
+7. Discover the file with an upward walk. The full order, with pseudo-code,
+   is stated once in `validation.md`, under "Where the allowlists come from".
+   That passage is authoritative. This step repeats the same order. Start at
+   the target directory: the target itself when it is a directory, its parent
+   when it is a file, its parent when it does not exist and has a file
+   extension, or the path itself when it does not exist and has no extension.
+   At each directory `D`, try `DESIGN.md`, `Design.md`, and `design.md` in
+   `D`, then the same three names in `D/.agents/context`, then the same three
+   names in `D/docs`. The first file found wins.
    A directory with `.git`, `package.json`, or `.impeccable` and no `DESIGN.md`
    is a boundary. The walk does not cross it, except when a monorepo root owns
    the path below the boundary. The walk stops at the home directory and at the
-   filesystem root. The exact pseudo-code is in `validation.md`, under "Where
-   the allowlists come from".
-   The sidecar is the first existing of `.impeccable/design.json` and
-   `DESIGN.json` in the design root, then `DESIGN.json` beside the `DESIGN.md`.
+   filesystem root.
+   The sidecar is the first existing of `<design root>/.impeccable/design.json`,
+   `<design root>/DESIGN.json`, and `<DESIGN.md directory>/DESIGN.json`, in
+   that order.
+   Verified against: the tests in `crates/detect/src/design_system.rs` under
+   `mod tests` (`workspace_owned_design_md_wins`,
+   `single_package_repo_and_docs_fallback_still_inherit`,
+   `home_directory_is_never_an_owning_root`, and
+   `symlinked_home_still_stops_the_walk`) and the oracle goldens
+   `detect-config-page-json.json`, `detect-config-dir-json.json`,
+   `detect-config-from-subdir.json`, and `detect-config-cross-project.json`.
+   No test names the start rule for a path that does not exist, or the order
+   of `Design.md` before `design.md`, or the order of `.agents/context` before
+   `docs`. Those facts come from `design_system_start_dir` at
+   `crates/detect/src/design_system.rs:1158-1180` and
+   `resolve_design_md_path` at `crates/detect/src/design_system.rs:174-191`.
 
 ## Attribution
 

@@ -210,6 +210,8 @@ Fixture: `tests/fixtures/antipatterns/organic-clip-path.html`. The golden
 file `detect-fixture-text-organic-clip-path-html.json` reports 6
 organic-clip-path findings.
 
+Verified against: fixture `tests/fixtures/antipatterns/organic-clip-path.html`; golden `tests/oracle/golden/detect-fixture-text-organic-clip-path-html.json` (six organic-clip-path findings and four incidental low-contrast findings).
+
 ## 7. Source fidelity
 
 The Rust law is `organic_polygon_vertices`, `polygon_is_rectilinear`,

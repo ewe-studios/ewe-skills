@@ -160,7 +160,12 @@ Should flag, from the fixture `tests/fixtures/antipatterns/gradient-text-one-col
 <h2 id="flag-ramp" style="background-image: linear-gradient(90deg, #db2777, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent">Other assistants guess. We verify.</h2>
 ```
 
-The expected finding count is 1.
+The fixture produces two gradient-text findings. The raw text engine matches
+both the `-webkit-background-clip: text` declaration and the
+`background-clip: text` declaration on the flag line, and the line names a
+gradient with two colours. The pass heading produces no gradient-text
+finding, because its gradient stops are all one colour. The golden reports
+three findings in all: two gradient-text and one ai-color-palette.
 
 Should pass, same fixture:
 
@@ -178,6 +183,8 @@ flowchart LR
   C -->|yes| D[fail]
   C -->|no| E[pass]
 ```
+
+Verified against: fixture `tests/fixtures/antipatterns/gradient-text-one-colour.html`; golden `tests/oracle/golden/detect-fixture-json-gradient-text-one-colour-html.json` (two gradient-text findings and one ai-color-palette finding). The states fixture golden adds six gradient-text findings.
 
 ## 7. Source fidelity
 

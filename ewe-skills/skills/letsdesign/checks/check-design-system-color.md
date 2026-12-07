@@ -212,6 +212,8 @@ Should pass. The declared primary color.
 
 There is no fixture directory entry for this check.
 
+Verified against: no antipattern fixture and no detect golden; the source tests in `crates/detect/src/design_system.rs` and `crates/browser/tests/design_system_palette.rs` cover the rule.
+
 ## 7. Source fidelity
 
 The Rust law is `is_allowed_color_raw`, `is_allowed_shadow_color_raw`,

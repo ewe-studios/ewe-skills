@@ -197,6 +197,8 @@ flag, and a hidden panel heading does not flag in the browser engine.
 
 Each step is one level deeper. It passes.
 
+Verified against: fixtures `tests/fixtures/antipatterns/skipped-heading-footer.html` (golden two findings) and `skipped-heading-sr-only.html` (golden one finding).
+
 ## 7. Source fidelity
 
 The pure law is `check_page_quality_from_doc` and its twin

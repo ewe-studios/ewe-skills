@@ -309,6 +309,8 @@ flowchart LR
   D --> E[fail or pass]
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/radial-spotlight-glow.html`; golden `tests/oracle/golden/detect-fixture-json-radial-spotlight-glow-html.json` (11 radial-spotlight-glow findings and one radial-halo finding).
+
 ## 7. Source fidelity
 
 Rust: `radial_spotlight_stops`, `radial_spotlight_fits`,

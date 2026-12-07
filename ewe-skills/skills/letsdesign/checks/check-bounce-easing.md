@@ -204,6 +204,8 @@ Should pass. A loader dot that swells in place only.
 The golden for `bounce-easing-unread-property.html` records one finding:
 `cubic-bezier(.2, 1.4, .4, 1)`.
 
+Verified against: fixtures `tests/fixtures/antipatterns/bounce-easing-pulse.html` (golden `tests/oracle/golden/detect-fixture-json-bounce-easing-pulse-html.json`, two findings) and `bounce-easing-unread-property.html` (golden `tests/oracle/golden/detect-fixture-json-bounce-easing-unread-property-html.json`, one finding).
+
 ## 7. Source fidelity
 
 Rust logic: `check_motion` in `crates/core/src/checks/rules.rs`

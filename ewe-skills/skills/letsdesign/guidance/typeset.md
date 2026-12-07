@@ -163,8 +163,15 @@ examples, and fallback scripts live in `../checks/`.
    body. Fail when the largest adjacent step `sizes[i] / sizes[i - 1]` of the
    settled ladder is under 1.25. Pass instead when the dropped heading roles
    hold more elements than the settled ones and adding any dropped size to the
-   ladder would reach a 1.25 step. Advisory when at least 80 percent of the
-   headings are 200 or more heavier than the most common body weight.
+   ladder would reach a 1.25 step. Advisory when
+   `type_roles_separated_by_weight` finds that weight, not size, carries the
+   hierarchy. That test keeps the samples in the same 8 to under 200 px range
+   with a finite weight. It takes the most common body weight, and a tie goes
+   to the lighter weight. It then needs at least 4 in 5 of the heading
+   samples to sit at least 200 heavier than that body weight. The weight
+   result changes only the note on the finding, which reads
+   `; weight separates headings from body text`, and the reported severity,
+   which becomes advisory.
 2. `overused-font` (warning). Fail the primary face when it is on the
    overused list and none of these pass conditions holds: it is a brand font
    on its own domain; it sets under 5 percent of the characters in boxed
@@ -212,23 +219,84 @@ examples, and fallback scripts live in `../checks/`.
      page's rendered faces did not draw it and that `document.fonts` held no
      face of that family at any status except `error`. Missing measurements
      keep the finding.
-3. `tiny-text` (warning). Fail body text drawn under 12 px. Stand down for
-   `sub`, `sup`, `code`, `kbd`, `samp`, `var`, `caption`, `figcaption`,
-   uppercase runs, code runs, and user-interface contexts.
+3. `tiny-text` (warning). Fail body text drawn under 12 px. An uppercase run
+   is a label, not body text: it stands down when `text-transform` is
+   `uppercase`, or when the markup types it in capitals. A user-interface
+   context stands down when the element is in `button, a, label, summary,
+   pre, [role="button"], [role="link"], [role="tab"], [role="menuitem"],
+   [role="option"], nav, footer, [aria-hidden="true"]`, or a class part names
+   `badge, caption, chip, code, console, diff, label, meta, mock, pill,
+   preview, tag, terminal, writes`. Also stand down for `sub`, `sup`, `code`,
+   `kbd`, `samp`, `var`, `caption`, `figcaption`, and code runs. The full
+   predicate is in [../checks/check-tiny-text.md](../checks/check-tiny-text.md).
+
+   Verified against: `crates/core/src/browser/quality.rs::check_quality` (the
+   tiny-body-text block, lines 2957-2996) and
+   `crates/core/src/browser/quality.rs::typed_caps_label` (lines 1847-1853);
+   the fixture `tests/fixtures/antipatterns/tiny-text-svg.html` and the
+   goldens `tests/oracle/golden/detect-fixture-json-tiny-text-svg-html.json`
+   and `tests/oracle/golden/detect-fixture-text-tiny-text-svg-html.json`;
+   `../checks/check-tiny-text.md`.
 4. `undersized-ui-text` (warning). Fail functional text under 11 px, or under
-   10 px for non-interactive smallprint. Report only when the size is 0.1 px
-   or more under the floor, so 10.9 px reports against 11 and 9.9 px against
-   10. Stand down for code, `option`, `sub`, and `sup`.
+   10 px for non-interactive smallprint. Functional text is interactive or
+   content-bearing interface text: links, buttons, navigation items, labels,
+   table cells, meta rows, and timecodes. The 11 px floor holds in a footer.
+   Non-interactive smallprint is text that is not interactive and sits in
+   `small`, `footer`, or a class part that names `legal, copyright, fineprint,
+   fine-print, smallprint, small-print, disclaimer, disclosure, footnote`.
+   Report only when the size is 0.1 px or more under the floor, so 10.9 px
+   reports against 11 and 9.9 px against 10. Stand down for code, `option`,
+   `sub`, and `sup`. The full predicate is in
+   [../checks/check-undersized-ui-text.md](../checks/check-undersized-ui-text.md).
+
+   Verified against: `crates/core/src/browser/quality.rs::check_quality` (the
+   undersized-functional-text block, lines 2998-3065),
+   `crates/foundation/src/rules/text.rs::is_under_ui_text_floor` (lines
+   163-184), the fixtures
+   `tests/fixtures/antipatterns/undersized-ui-text*.html` with their goldens;
+   `../checks/check-undersized-ui-text.md`.
 5. `oversized-h1` (warning). Fail an `h1` whose font size is 72 px or more and
    whose text is 40 or more Unicode Transformation Format 16-bit (UTF-16)
    units. In the browser, also fail when the
    height ratio `rect.height / viewportHeight` is 0.28 or more, or the area
    ratio `(rect.width * rect.height) / (viewportWidth * viewportHeight)` is
-   0.25 or more. Pass a shorter or smaller `h1`.
+   0.25 or more. Pass a shorter or smaller `h1`. The browser ratio path still
+   requires both the 72 px size and the 40 UTF-16 units. The two ratios add a
+   second gate and do not stand alone. The full predicate is in
+   [../checks/check-oversized-h1.md](../checks/check-oversized-h1.md).
+
+   Verified against: `crates/core/src/checks/measures.rs::check_oversized_h1`
+   (lines 442-475, the size and length gate wraps the ratio gate),
+   `crates/core/src/browser/element_checks.rs::check_element_oversized_h1_dom`
+   (lines 4594-4621), and `../checks/check-oversized-h1.md`.
 6. `line-length` (warning). Fail a reading block whose measured lines run
    long. A line is long when its estimated count is above `lineMax + 5` (85
    with the default 80). Charge only when 2 or more lines run long. Estimate
-   a line's characters as `renderedLen * w / totalWidth`.
+   a line's characters as `renderedLen * w / totalWidth`. A reading block is
+   a quality text tag (`p`, `li`, `td`, `th`, `dd`, `blockquote`,
+   `figcaption`) or a prose block. `has_direct_text` is true when a direct
+   text node holds more than 10 UTF-16 units after trim. `prose_in_phrasing`
+   is true when `has_direct_text` is false, the tag is `p`, `li`, `dd`, or
+   `blockquote`, and every child holds only phrasing. `prose_block` is true
+   when the tag is `div`, `section`, `article`, `aside`, or `main`, with
+   direct text, text longer than `lineMax`, font size under 24 px, `block` or
+   `flow-root` display, white
+   space that does not start with `pre`, only phrasing children, and no
+   control or link ancestor. `own_line_widths` drops the line boxes whose
+   centre falls inside a child `ul`, `ol`, `dl`, or `menu`, and then
+   subtracts that block's rendered text. The full predicate is in
+   [../checks/check-line-length.md](../checks/check-line-length.md).
+
+   Verified against: `crates/foundation/src/rules/text.rs::QUALITY_TEXT_TAGS`
+   (line 43), `crates/core/src/browser/quality.rs::quality_input` (lines
+   3169-3192, the `has_direct_text` gate at line 3171),
+   `crates/core/src/browser/quality.rs::is_prose_block` (lines 1800-1808),
+   `crates/core/src/browser/quality.rs::own_line_widths` (lines 1080-1105),
+   `crates/core/src/browser/text_geometry.rs::holds_only_phrasing` (line 71),
+   the line-length block at `crates/core/src/browser/quality.rs` (lines
+   2291-2322), the tests `line_length_reads_the_rendered_line_not_the_box`
+   and `line_length_leaves_a_nested_list_to_its_own_items`, and
+   `../checks/check-line-length.md`.
 7. `tight-leading` (warning). Fail body text whose ratio
    `linePitchPx / fontSize`, rounded to two decimals, is under 1.3. Require
    all of these base gates: the element has visible direct text; its own text
@@ -258,6 +326,19 @@ examples, and fallback scripts live in `../checks/`.
    - Heading. The element is a heading or has `role="heading"`, or it sits
      under one with no reading block (`p`, `li`, `td`, `th`, `dd`,
      `blockquote`, `figcaption`) between them.
+
+   The monospace family predicate reads only the first family in the computed
+   stack. It trims and unquotes that name and lowercases it. It passes when
+   the name is one of `andale mono`, `cascadia code`, `consolas`, `courier`,
+   `courier new`, `fira code`, `hack`, `inconsolata`, `lucida console`,
+   `menlo`, `monaco`, or `source code pro`, or when an alphanumeric word in
+   the name is `mono`, `monospace`, `monospaced`, or `sfmono`. The full check
+   is in [../checks/check-tight-leading.md](../checks/check-tight-leading.md).
+
+   Verified against: `crates/core/src/checks/text_rules.rs::is_monospace_family`
+   (lines 461-475) and `MONOSPACE_FACES` (lines 416-429); the test
+   `monospace_faces_advance_six_tenths_of_an_em` (lines 761-777);
+   `../checks/check-tight-leading.md`.
 8. `all-caps-body` (warning). Fail an element whose computed
    `text-transform` is `uppercase` and whose own text, trimmed and collapsed,
    is 80 or more UTF-16 units. A short uppercase kicker, button, or eyebrow
@@ -265,12 +346,45 @@ examples, and fallback scripts live in `../checks/`.
 9. `wide-tracking` (warning). Fail body text whose
    `letterSpacing / fontSize` is above 0.05 em. Stand down for caps labels
    under 80 characters, control labels, and Chinese, Japanese, or Korean text.
+   A control label is an element or ancestor that matches
+   `a[href], button, [role="button"], [role="link"], [role="tab"]`, whose
+   trimmed text holds at most 40 letters, and whose text box stays on one
+   line (height at most 1.5 line heights; an unmeasured box counts as one
+   line). The browser engine applies this stand-down. The static file engine
+   does not. The full check is in
+   [../checks/check-wide-tracking.md](../checks/check-wide-tracking.md).
+
+   Verified against: `crates/core/src/browser/quality.rs::TRACKED_CONTROL_LABEL`
+   (line 1822) and `::short_one_line_label` (lines 1833-1839);
+   `crates/core/src/checks/measures.rs::text_wraps_to_multiple_lines` (lines
+   1130-1135) and `TRACKED_LABEL_MAX_CHARS` (line 1109); the browser block at
+   lines 3085-3134; `../checks/check-wide-tracking.md`.
 10. `extreme-negative-tracking` (warning). Fail crushed negative tracking:
     `letterSpacing / fontSize` under -0.09 when the font size is 40 px or
     more, or under -0.07 otherwise. Pass Chinese, Japanese, or Korean text.
 11. `italic-serif-display` (warning). Fail an oversized italic serif display
-    headline (Fraunces, Recoleta, Playfair, Newsreader italic). Judge the
-    editorial register in context.
+    headline. Judge the editorial register in context. All four conditions
+    must hold. The computed `font-style` is exactly `italic`. The role is
+    `h1` or `h2`; the engine selector is `h1,h2`, and the static engine reads
+    no other tag. The font size is 48 px or more. The family resolves as
+    serif: its first non-generic face is on `KNOWN_SERIF_FONTS`, or the
+    declared stack contains the `serif` generic. The full list is:
+    `fraunces`, `recoleta`, `newsreader`, `playfair display`, `playfair`,
+    `cormorant`, `cormorant garamond`, `garamond`, `eb garamond`, `tiempos`,
+    `tiempos headline`, `tiempos text`, `lora`, `vollkorn`, `spectral`,
+    `source serif pro`, `source serif 4`, `source serif`, `ibm plex serif`,
+    `merriweather`, `libre caslon`, `libre baskerville`, `baskerville`,
+    `georgia`, `times new roman`, `times`, `dm serif display`,
+    `dm serif text`, `instrument serif`, `gt sectra`, `ogg`, `canela`,
+    `freight display`, and `freight text`. A 24 px italic serif heading
+    passes. So does a `clamp()` whose
+    computed size lands under 48 px. The browser reads the typography of the
+    element that owns the direct text, so `h1` with an italic child `em` is
+    checked on the `em`, and one finding is attributed to the heading. Roman
+    text inside an italic heading passes.
+
+    Verified against: `crates/foundation/src/constants.rs::KNOWN_SERIF_FONTS`
+    (lines 210-246); `crates/html/tests/italic_heading.rs`.
 12. `straggler` (advisory). Fail a paragraph whose last line holds one word.
     Keep it when the break is intended.
 13. `unbalanced-heading` (advisory). Fail a heading of two or three lines
@@ -288,8 +402,26 @@ examples, and fallback scripts live in `../checks/`.
     alphabetic letters in the first 400 characters belong to one of them.
 15. `skipped-heading` (warning). Fail a heading level that jumps, such as `h1`
     then `h3` with no `h2`.
-16. `heading-rhythm` (warning). Fail a heading whose space above is at or
-    under its space below, so it reads as a caption of the block above.
+16. `heading-rhythm` (warning). Fail an `h2`, `h3`, or `h4` whose space above
+    is clearly smaller than its space below, or even with it while the block
+    above ends in running prose. Measure above from the bottom of the nearest
+    laid-out block above to the heading cluster top. Measure below from the
+    heading bottom to the nearest laid-out block below. Step past empty
+    spacers. The gap below must be at least 6 px and at most 160 px
+    (`MAX_BELOW_PX`). A gap below 6 px or above 160 px skips the heading.
+    Skip a heading inside a card shorter than 200 px (`CARD_EXEMPT_HEIGHT`).
+    Crowded means `above < below * 0.75` and `below - above >= 12`
+    (`MIN_DEFICIT_PX`). Even under prose means not crowded,
+    `above <= below + 0.5` (`RHYTHM_EVEN_SLACK_PX`), and the block above ends
+    in running prose: at least 80 characters on at least 2 rendered lines,
+    set no larger than 1.25 times the body text size, spanning at least half
+    the heading width, and not a heading. Report only when at least 2 headings
+    qualify, and report one finding per qualifying heading. The full predicate
+    is in
+    [../checks/check-heading-rhythm.md](../checks/check-heading-rhythm.md).
+
+    Verified against: `crates/core/src/browser/page_checks.rs::check_heading_rhythm_dom`
+    (lines 2314-2318 and the matching test); `../checks/check-heading-rhythm.md`.
 17. `em-dash-overuse` (advisory). Fail body copy with at least 8 em dashes
     when its white-space-collapsed length is at most 500 UTF-16 units per
     dash: `length <= count * 500`. A long article with a few dashes passes.
@@ -298,10 +430,54 @@ examples, and fallback scripts live in `../checks/`.
     A run of exactly 2 hyphens counts once when no white space follows. A run
     of exactly 3 hyphens counts once when it sits between alphanumeric
     characters. A longer hyphen run is a rule and counts zero.
-18. `design-system-font` (warning). Fail a font family not declared in
-    `DESIGN.md` typography.
-19. `design-system-font-size` (advisory). Fail a literal font size off the
-    `DESIGN.md` type ramp.
+
+    The browser engine subtracts separator dashes before it applies the
+    floor. A dash is a separator when it follows a short leading term in a
+    list item and introduces that term's description, as a colon would. The
+    separator count is `list_separator_dashes`. Read up to 2000 `<li>`
+    elements that have a measured rectangle and no nested `<li>`. Take the
+    item's collapsed text after leading non-alphanumeric marks (a bullet or a
+    check glyph). Split at the first `—`. The leading term must be non-empty,
+    at most 60 characters and 6 words, with no sentence end (`.`, `!`, `?`,
+    `。`, `！`, `？`), and the rest must be non-empty. The dash separates only
+    when the rest opens with an alphabetic character that is not lowercase,
+    or the term is an element of its own (a descendant within 3 levels, at
+    most 32 nodes, whose collapsed text equals the term). The item must be
+    painted at capture, and the rendered text must contain `term —` or
+    `term—`. Group the accepted items by the list's own parent (the item's
+    grandparent). Keep only a group with at least 3 items, and sum the items
+    in the kept groups. That sum is the separator count. The static file
+    engine has no list structure and counts every em dash.
+18. `design-system-font` (warning). Fail a font family that is not declared
+    in `DESIGN.md` typography. The `typography` object holds one named role
+    per entry (`display`, `body`, and so on), and each role holds a
+    `fontFamily` stack. Build the allowed set from the primary family of each
+    stack: split the stack on commas outside parentheses, normalize each name
+    (trim it, strip `!important`, strip edge quotes, replace `+` with a
+    space, collapse whitespace, and lowercase it), drop generic families, and
+    take the first remaining name. The comparison is exact, with no
+    tolerance. An empty stack, a generic family, a `var(...)` stack, and a
+    target with no declared fonts pass. The rule is in
+    [../tokens/design-md.md](../tokens/design-md.md). The full check is in
+    [../checks/check-design-system-font.md](../checks/check-design-system-font.md).
+
+    Verified against: `crates/detect/src/design_system.rs::normalize_design_system`,
+    `check_font_stack`, and `is_allowed_font`;
+    `../checks/check-design-system-font.md`.
+19. `design-system-font-size` (advisory). Fail a literal `font-size`,
+    `fontSize`, or Tailwind `text-[...]` size that is off the `DESIGN.md` type
+    ramp. Build the ramp from every literal `typography.*.fontSize` value and
+    every `typography.scale` step, and resolve `rem` as 16 px at the root. A
+    size matches when its absolute difference from an allowed step is 0.5 px
+    or less (`FONT_SIZE_TOLERANCE_PX`). Judge both endpoints of a `clamp()`.
+    A value that is not a literal passes. This check is source-scan only and
+    does not run in a browser or static engine. The rule is in
+    [../tokens/design-md.md](../tokens/design-md.md). The full check is in
+    [../checks/check-design-system-font-size.md](../checks/check-design-system-font-size.md).
+
+    Verified against: `crates/detect/src/design_system.rs::check_font_size_value`
+    and `off_ramp_clamp_endpoints`;
+    `../checks/check-design-system-font-size.md`.
 
 ### Embedded source
 
@@ -608,6 +784,10 @@ let is_code_run = || {
 };
 ```
 
+`is_capitalized_run` is true when the text has at least one uppercase letter
+and no lowercase letter. Characters with no case, such as digits and
+punctuation, do not change the result.
+
 `typed_caps_text` is under 80 UTF-16 units, a capitalized run, and every
 alphabetic character uppercase:
 
@@ -620,6 +800,11 @@ fn typed_caps_text(dom: &dyn Dom, el: ElId) -> bool {
         && text.chars().filter(|c| c.is_alphabetic()).all(|c| c.is_uppercase())
 }
 ```
+
+Verified against: `crates/core/src/checks/measures.rs::is_capitalized_run`
+(lines 1111-1125) and `crates/core/src/browser/quality.rs::typed_caps_text`
+(lines 1859-1864); the `uppercase label` case in the leading test at
+`crates/core/src/browser/quality.rs` (around line 5891).
 
 ```rust
 // crates/foundation/src/constants.rs:136-162 (own domain)
@@ -647,6 +832,39 @@ pub fn is_brand_font_on_own_domain(font: &str, hostname: Option<&str>) -> bool {
 }
 ```
 
+The canonical key that merges spellings. `overused_font_name` lowercases both
+the face and each list entry, then removes spaces, hyphens, and underscores.
+The key is looked up in the overused list, and the list entry with spaces is
+the canonical name used for counting and for the own-domain lookup. Thus
+`geist-mono` and `Geist Mono` both yield the key `geistmono`, `GeistSans` and
+`Geist Sans` both yield the key `geistsans`, and the matching canonical entry
+is `geist sans`, which matches the `vercel.com` domain list. A key with extra
+words, such as `geistsans fallback`, matches nothing.
+
+```rust
+// crates/foundation/src/constants.rs:107-118, with lowercasing inside squash
+pub fn overused_font_name(face: &str) -> Option<&'static str> {
+    let squash = |s: &str| -> String {
+        s.to_lowercase()
+            .chars()
+            .filter(|c| !matches!(c, ' ' | '-' | '_'))
+            .collect()
+    };
+    let key = squash(face);
+    if key.is_empty() {
+        return None;
+    }
+    OVERUSED_FONTS.iter().copied().find(|f| squash(f) == key)
+}
+```
+
+Verified against: `crates/foundation/src/constants.rs::overused_font_name_merges_spellings`
+(`geistsans`, `geist sans`, `geist-mono`, `space_grotesk`, and
+`plusjakartasans`, plus the `intertight` and `geistsans fallback` rejects);
+and the fixture plus golden
+`tests/fixtures/antipatterns/overused-font-spellings.html` and
+`tests/oracle/golden/detect-fixture-text-overused-font-spellings-html.json`.
+
 ```rust
 // crates/core/src/browser/page_checks.rs:103-176 (boxed text and the CJK gate)
 pub const OVERUSED_FONT_MIN_CHAR_SHARE: f64 = 0.05;
@@ -667,6 +885,168 @@ fn latin_face_on_a_cjk_page(font: &str, tally: &LetterTally) -> bool {
     latin / tally.letters < OVERUSED_FONT_MIN_CHAR_SHARE
 }
 ```
+
+The `italic-serif-display` gate. `resolve_serif` reads the first non-generic
+face and the `serif` generic in the declared stack:
+
+```rust
+// crates/core/src/checks/rules.rs:1778-1840 (serif resolution and the gate)
+pub fn check_italic_serif(opts: &ItalicSerifOpts) -> Vec<RuleHit> {
+    if opts.font_style.as_deref() != Some("italic") {
+        return Vec::new();
+    }
+    let tag = opts.tag.as_str();
+    if tag != "h1" && !(tag == "h2" && opts.font_size >= 48.0) {
+        return Vec::new();
+    }
+    if opts.font_size < 48.0 {
+        return Vec::new();
+    }
+    let res = resolve_serif(opts.font_family.as_deref());
+    if !res.is_serif {
+        return Vec::new();
+    }
+    let text = slice_utf16_start(js::trim(opts.heading_text.as_deref().unwrap_or("")), 60);
+    vec![RuleHit::new(
+        "italic-serif-display",
+        format!(
+            "italic serif {} ({}) at {}px \"{}\"",
+            tag,
+            res.primary.as_deref().unwrap_or("serif"),
+            number_to_string(math_round(opts.font_size)),
+            text
+        ),
+    )]
+}
+```
+
+`resolve_serif` lowercases and strips the edge quotes from each comma token.
+It takes the first token that is not a CSS generic. That face is serif when it
+is in `KNOWN_SERIF_FONTS`, or when any token is exactly `serif`.
+
+Verified against: `crates/html/tests/italic_heading.rs` (72 px `Georgia,
+serif` reports once per heading; 24 px, `Arial, sans-serif`, roman, hidden,
+and `display: none` pass; `clamp(58px,5.55vw,88px)` reports and
+`clamp(20px,2vw,36px)` passes);
+`crates/core/src/browser/element_checks.rs::italic_serif_checks_visible_heading_text_including_inline_children`
+(inline `em` children, and the hidden and 24 px exemptions); and the vectors
+`tests/oracle/vectors/calls/rules.checks/checkItalicSerif.jsonl` and
+`resolveSerif.jsonl`.
+
+The `type_roles_separated_by_weight` helper:
+
+```rust
+// crates/core/src/checks/rules.rs:2399-2434
+pub fn type_roles_separated_by_weight(samples: &[TypeSample]) -> bool {
+    let mut body_weights: Vec<(f64, usize)> = Vec::new();
+    let mut heading_weights: Vec<f64> = Vec::new();
+    for sample in samples.iter().filter(|s| type_sample_in_range(s)) {
+        if !sample.weight.is_finite() {
+            continue;
+        }
+        if sample.role == "body" {
+            match body_weights.iter_mut().find(|(w, _)| *w == sample.weight) {
+                Some(slot) => slot.1 += 1,
+                None => body_weights.push((sample.weight, 1)),
+            }
+        } else {
+            heading_weights.push(sample.weight);
+        }
+    }
+    // The most common body weight; a tie goes to the lighter one.
+    let Some(body) = body_weights
+        .iter()
+        .max_by(|a, b| a.1.cmp(&b.1).then(b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal)))
+        .map(|(w, _)| *w)
+    else {
+        return false;
+    };
+    if heading_weights.is_empty() {
+        return false;
+    }
+    let heavier = heading_weights.iter().filter(|w| **w >= body + TYPE_HIERARCHY_WEIGHT_STEP).count();
+    heavier as f64 >= TYPE_HIERARCHY_WEIGHT_SHARE * heading_weights.len() as f64
+}
+```
+
+`TYPE_HIERARCHY_WEIGHT_STEP` is 200 and `TYPE_HIERARCHY_WEIGHT_SHARE` is 0.8.
+`type_sample_in_range` keeps a non-empty role with a finite size from 8 to
+under 200.
+
+Verified against: `crates/core/src/checks/rules.rs::flat_type_hierarchy_is_advisory_when_weight_separates_the_roles`
+(otto.de's bold headings report advisory with the weight note; co-trip.jp's
+500 and 400 headings do not).
+
+The em-dash separator count and its constants:
+
+```rust
+// crates/core/src/browser/text_collectors.rs:645-665,684-693,696-761
+const SEPARATOR_TERM_MAX_WORDS: usize = 6;
+const SEPARATOR_TERM_MAX_CHARS: usize = 60;
+const SEPARATOR_MIN_ITEMS: usize = 3;
+const SEPARATOR_MAX_ITEMS: usize = 2000;
+
+pub fn check_em_dash_overuse_dom(dom: &dyn Dom) -> Vec<RuleHit> {
+    // The rendered text the count reads, then the separator dashes to leave out.
+    hits(check_em_dash_overuse_less(Some(&text), list_separator_dashes(dom, &rendered)))
+}
+
+fn list_separator_dashes(dom: &dyn Dom, rendered: &str) -> usize {
+    let mut groups: Vec<(Option<ElId>, usize)> = Vec::new();
+    for li in dom.query_all(None, "li").unwrap_or_default().into_iter().take(SEPARATOR_MAX_ITEMS) {
+        let r = dom.rect(li);
+        if !(r.width >= 1.0 && r.height >= 1.0) {
+            continue;
+        }
+        if !dom.query_all(Some(li), "li").unwrap_or_default().is_empty() {
+            continue;
+        }
+        let text = collapsed_text_content(dom, li);
+        let text = text.trim_start_matches(|c: char| !c.is_alphanumeric());
+        let Some((term, rest)) = text.split_once('—') else { continue };
+        let (term, rest) = (term.trim(), rest.trim());
+        if term.is_empty()
+            || term.chars().count() > SEPARATOR_TERM_MAX_CHARS
+            || term.split_whitespace().count() > SEPARATOR_TERM_MAX_WORDS
+            || term.contains(['.', '!', '?', '。', '！', '？'])
+            || rest.is_empty()
+        {
+            continue;
+        }
+        let opens_description = rest.chars().next().is_some_and(|c| c.is_alphabetic() && !c.is_lowercase());
+        if !opens_description && !term_is_own_element(dom, li, term) {
+            continue;
+        }
+        if super::painted::unpainted_at_capture(dom, li, super::painted::OwnOpacity::Counts).is_some()
+            || !{
+                let term = term.to_lowercase();
+                rendered.contains(&format!("{term} —")) || rendered.contains(&format!("{term}—"))
+            }
+        {
+            continue;
+        }
+        let key = dom.parent(li).and_then(|list| dom.parent(list));
+        match groups.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, n)) => *n += 1,
+            None => groups.push((key, 1)),
+        }
+    }
+    groups.iter().filter(|(_, n)| *n >= SEPARATOR_MIN_ITEMS).map(|(_, n)| n).sum()
+}
+```
+
+`term_is_own_element` searches the item's descendants within 3 levels, at most
+32 nodes, for a collapsed text equal to the term. The count is subtracted with
+`saturating_sub`, so it never goes below zero.
+
+Verified against: `crates/core/src/browser/text_collectors.rs::em_dash_skips_list_separators`
+(a widget list and a docs index of one-item lists pass; the same lines as
+paragraphs report; prose items whose dash falls after a clause report; text
+that never reached the rendered text takes nothing off); the fixtures and
+goldens `tests/fixtures/antipatterns/em-dash-list-separators.html` and
+`tests/oracle/golden/detect-fixture-text-em-dash-list-separators-html.json`,
+plus `em-dash-prose-list.html`; and the vector
+`tests/oracle/vectors/calls/rules.checks/checkEmDashOveruse.jsonl`.
 
 ```rust
 // crates/foundation/src/rules/text.rs:263-267, crates/foundation/src/css/measures.rs:395-397

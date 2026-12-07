@@ -145,12 +145,12 @@ static PAINTED_NOTE: Lazy<Regex> = Lazy::new(|| {
 
 ### The painted reading
 
-A 64-pixel window reads pixels with a 2-by-2 box average. It ranks color bins,
-takes the most common as the ground, finds the first bin 48 or more away as the
-ink, counts the colors 24 or more away from the ground-ink segment, and
-measures the share of mid-tone pixels in busy 8-by-8 blocks. The window reads
-painted when any clause holds: (colors, soft) at least (18, 0.44) or (28,
-0.38), or 60 colors alone.
+A window of at most 64 pixels on each side reads pixels with a 2-by-2 box
+average. It ranks color bins, takes the most common as the ground, finds the
+first bin more than 48 away as the ink, counts the colors more than 24 away
+from the ground-ink segment, and measures the share of mid-tone pixels in busy
+8-by-8 blocks. The window reads painted when any clause holds: (colors, soft)
+at least (18, 0.44) or (28, 0.38), or 60 colors alone.
 
 ```rust
 // crates/comp-verbs/src/comp_spec.rs:438
@@ -160,6 +160,26 @@ pub const PAINTED_CLAUSES: [(usize, f64); 3] = [(18, 0.44), (28, 0.38), (60, 0.)
 ```rust
 // crates/comp-verbs/src/comp_spec.rs:451
 pub const PAINTED_WINDOW: usize = 64;
+```
+
+The outer placement and the inner sampling use two different strides. The
+half-window stride spaces the window origins. Inside one window, the 2-by-2
+box average steps two pixels in x and two pixels in y.
+
+```rust
+// crates/comp-verbs/src/comp_spec.rs:456-471
+pub fn painted_pixels_window(img: &Image, skip: &dyn Fn(usize, usize) -> bool, win: usize) -> Option<PaintedPixels> {
+    let starts = |n: usize| -> Vec<usize> { let w = win.min(n) & !1; if w == 0 { return vec![]; }
+        let mut v: Vec<usize> = (0..=(n - w)).step_by((w / 2).max(2) & !1).collect(); if *v.last().unwrap() != (n - w) & !1 { v.push((n - w) & !1); } v };
+    let (ww, wh) = (win.min(img.width) & !1, win.min(img.height) & !1);
+    let score = painted_score;
+    let mut best: Option<PaintedPixels> = None;
+    for &y in &starts(img.height) { for &x in &starts(img.width) {
+        let Some(p) = painted_window(img, skip, x, y, ww, wh) else { continue; };
+        if best.as_ref().map_or(true, |b| score(&p) > score(b)) { best = Some(p); }
+    }}
+    best
+}
 ```
 
 ```rust
@@ -238,24 +258,50 @@ pub fn reads_painted(p: &PaintedPixels) -> bool {
 Inputs: the comp crop pixels of one region, and a `skip` mask for pixels
 another raster region owns.
 
-1. Sample the window with a 2-by-2 box average, in a square window of side 64
-   pixels, at a half-window stride. A window with fewer than 64 samples, or
-   fewer than half its pixels kept, is not scored. The strongest window wins.
-2. Group samples into color bins by the top 4 bits of each channel. The
+1. Size the window. It is `min(64, crop width)` by `min(64, crop height)`,
+   each rounded down to an even number. A crop smaller than 64 pixels uses its
+   own size. A dimension below 2 pixels gives a window side of 0, and the crop
+   is not scored.
+2. Place the windows. The x origins are 0, then steps of half the window
+   width rounded down to even with a floor of 2, up to `crop width - window
+   width`. If the last start is not already the far edge, append a window
+   anchored at `(crop width - window width)` rounded down to even. Place the y
+   origins the same way. Score every window and keep the strongest by
+   `painted_score`.
+3. Sample inside one window with a 2-by-2 box average, at a stride of 2
+   pixels in x and y. If any of the four pixels in a cell is in the `skip`
+   mask, drop that cell. A window with fewer than 64 samples, or fewer than
+   half its pixels kept, is not scored.
+4. Group samples into color bins by the top 4 bits of each channel. The
    most frequent bin is the ground. The ink is the first bin at a red, green,
    blue channel distance greater than 48 from the ground, or the ground when
    none is.
-3. Count the off-segment colors: bins at distance greater than 24 from the
+5. Count the off-segment colors: bins at distance greater than 24 from the
    ground-ink segment, each with a count of at least `max(2, 0.002 * samples)`.
-4. Measure softness in 8-by-8 blocks. A block is busy when its luma range
+6. Measure softness in 8-by-8 blocks. A block is busy when its luma range
    (0.299 R + 0.587 G + 0.114 B) is at least 24. A pixel is mid-tone when its
    luma sits above 25 percent and below 75 percent of the block range. `soft`
    is the mid-tone count over the busy count.
-5. The window reads painted when `colors >= 18 and soft >= 0.44`, or
+7. The window reads painted when `colors >= 18 and soft >= 0.44`, or
    `colors >= 28 and soft >= 0.38`, or `colors >= 60`. The flag goes on the
    region when its crop reads painted.
-6. The flag never refuses the region. It marks `painted-pixels` and sends the
+8. The flag never refuses the region. It marks `painted-pixels` and sends the
    region to the plan and asset review.
+
+Verified against: `crates/comp-verbs/src/comp_spec.rs` tests
+`a_painted_patch_reads_the_same_in_a_tight_box_and_a_generous_one` (the same
+strongest window and the same reading at crop widths 120, 240, 400, and 640),
+`continuous_tone_crop_reads_painted_and_is_flagged_on_a_code_region`,
+`flat_type_on_grained_ground_does_not_read_painted`, and
+`containers_flag_on_unmapped_painted_material_between_their_raster_children`.
+`tests/oracle/golden/comp-spec-refuses-painted-chrome.json` pins the note
+refusal, and `tests/oracle/golden/comp-spec-regions.json` pins the region
+measurement path. `tests/fixtures/comp-fidelity/sample.png` and
+`crates/comp/tests/parity.rs` check the image pipeline parity, not the painted
+window. No test pins the final anchored window or the minimum stride of 2; the
+source defines them. The ink and off-segment tests are strict, `> 48` and
+`> 24`, at `crates/comp-verbs/src/comp_spec.rs:491` and
+`crates/comp-verbs/src/comp_spec.rs:493`. No test pins either boundary.
 
 ## Invariants
 

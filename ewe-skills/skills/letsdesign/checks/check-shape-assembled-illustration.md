@@ -181,6 +181,8 @@ Fixture: `tests/fixtures/antipatterns/shape-assembled-illustration.html`. The
 golden file `detect-fixture-text-shape-assembled-illustration-html.json`
 reports 2 advisory notes.
 
+Verified against: fixture `tests/fixtures/antipatterns/shape-assembled-illustration.html`; golden `tests/oracle/golden/detect-fixture-text-shape-assembled-illustration-html.json` (two advisory findings).
+
 ## 7. Source fidelity
 
 The Rust law is `scan_html_for_shape_assembled_illustration` in

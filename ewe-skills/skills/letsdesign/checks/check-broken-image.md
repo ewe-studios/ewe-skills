@@ -191,6 +191,8 @@ The source has no fixture for this rule. The matcher test in
 alt=x>")` returns the tag, and `run("broken-image", "<img src=\"a.png\">")`
 returns nothing.
 
+Verified against: no antipattern fixture and no detect golden; the source tests `crates/detect/tests/broken_image_source.rs` and `crates/html/tests/broken_image.rs` cover the rule.
+
 ## 7. Source fidelity
 
 Rust logic: `find_broken_images`, `image_source_is_missing`, and

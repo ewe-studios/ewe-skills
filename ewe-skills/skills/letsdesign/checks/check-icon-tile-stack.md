@@ -221,6 +221,8 @@ Fixture: `tests/fixtures/antipatterns/icon-tile-stack.html`. The golden file
 `detect-fixture-text-icon-tile-stack-html.json` reports 7 icon-tile-stack
 findings.
 
+Verified against: fixture `tests/fixtures/antipatterns/icon-tile-stack.html`; golden `tests/oracle/golden/detect-fixture-text-icon-tile-stack-html.json` (seven icon-tile-stack findings, plus incidental findings from other rules).
+
 ## 7. Source fidelity
 
 The Rust law is `check_icon_tile` in `crates/core/src/checks/rules.rs`. The

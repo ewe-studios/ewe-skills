@@ -267,6 +267,8 @@ flowchart LR
   C -->|no| E[pass]
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/gray-on-color.html`; golden `tests/oracle/golden/detect-fixture-json-gray-on-color-html.json` (six findings).
+
 ## 7. Source fidelity
 
 Rust: the computed form is `contrast_findings` in

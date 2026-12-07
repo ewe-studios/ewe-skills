@@ -178,6 +178,8 @@ Should pass.
 .pass-round-dot { width: 8px; height: 8px; border-radius: 50%; animation: blink-anim 2s steps(1) infinite; }
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/blinking-cursor.html`; the detect golden `tests/oracle/golden/detect-fixture-json-blinking-cursor-html.json` has no blinking-cursor finding because the rule is browser-only, and reports the pass round dot as one pulsing-dot finding. The fixture marks three FLAG cursors.
+
 ## 7. Source fidelity
 
 Rust logic: `check_element_blinking_cursor_dom` and

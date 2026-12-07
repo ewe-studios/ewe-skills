@@ -191,6 +191,8 @@ Should pass. A long article that uses a few dashes.
 </p>
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/em-dash-entities.html`; golden `tests/oracle/golden/detect-fixture-json-em-dash-entities-html.json` (one advisory finding, `8 em-dashes in body text`).
+
 ## 7. Source fidelity
 
 Rust logic: `count_em_dashes` and `check_em_dash_overuse_less` in

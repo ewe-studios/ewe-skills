@@ -244,6 +244,8 @@ Fixture: `tests/fixtures/antipatterns/gpt-thin-border-wide-shadow.html`. The
 golden file `detect-fixture-text-gpt-thin-border-wide-shadow-html.json`
 reports 18 advisory notes.
 
+Verified against: fixture `tests/fixtures/antipatterns/gpt-thin-border-wide-shadow.html`; golden `tests/oracle/golden/detect-fixture-text-gpt-thin-border-wide-shadow-html.json` (18 advisory findings).
+
 ## 7. Source fidelity
 
 The Rust law is `gpt_thin_border_wide_shadow_pair`,

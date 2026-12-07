@@ -191,6 +191,8 @@ Should pass.
 .nudge { width: 8px; height: 8px; border-radius: 50%; animation: pulse 0.6s ease-out 3; }
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/pulsing-dot.html`; golden `tests/oracle/golden/detect-fixture-json-pulsing-dot-html.json` (five findings: four warnings and one error). The floats-and-bars fixture golden adds ten warnings.
+
 ## 7. Source fidelity
 
 Rust logic: `scan_css_text_for_pulsing_dot` in

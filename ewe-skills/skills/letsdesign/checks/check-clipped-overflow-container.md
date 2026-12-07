@@ -313,7 +313,10 @@ Should pass. The same box is a carousel viewport, which clips on purpose.
 
 Fixture: `tests/fixtures/antipatterns/clipped-overflow-container.html`. The
 golden file `detect-fixture-text-clipped-overflow-container-html.json`
-reports 13 advisory notes.
+reports 13 clipped-overflow-container advisory notes. It also reports one
+incidental cramped-padding warning, 14 findings in all.
+
+Verified against: fixture `tests/fixtures/antipatterns/clipped-overflow-container.html`; golden `tests/oracle/golden/detect-fixture-text-clipped-overflow-container-html.json` (13 clipped-overflow-container advisory notes, plus one incidental cramped-padding warning).
 
 ## 7. Source fidelity
 

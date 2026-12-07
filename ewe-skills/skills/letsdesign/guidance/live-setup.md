@@ -231,6 +231,130 @@ pub fn detect_csp(cwd: &str) -> Value {
 }
 ```
 
+### The eight classification regexes
+
+`MONOREPO_PATH` and `CONFIG_PATH` match the relative path. The other six
+match the file body. `(?-u:\b)` is an American Standard Code for Information
+Interchange (ASCII) word boundary. A group that says "all" must match every
+pattern. A group that says "any" needs one.
+
+```rust
+// crates/context/src/detect_csp.rs:19-36
+static MONOREPO_HELPER: Lazy<Vec<Regex>> = Lazy::new(|| {
+    ["buildCSPConfig", "buildSecurityHeaders", "additionalScriptSrc", "additionalConnectSrc", "createBaseNextConfig"]
+        .iter()
+        .map(|w| Regex::new(&format!(r"(?-u:\b){}(?-u:\b)", w)).unwrap())
+        .collect()
+}); // any
+static SVELTEKIT: Lazy<Vec<Regex>> = Lazy::new(|| {
+    [r"(?-u:\b)kit\s*:", r"(?-u:\b)csp\s*:", r"(?-u:\b)directives\s*:"].iter().map(|r| Regex::new(r).unwrap()).collect()
+}); // all
+static NUXT_SECURITY: Lazy<Vec<Regex>> = Lazy::new(|| {
+    [r#"['"]nuxt-security['"]"#, r"(?-u:\b)contentSecurityPolicy(?-u:\b)"].iter().map(|r| Regex::new(r).unwrap()).collect()
+}); // all
+static INLINE_HEADER: Lazy<Vec<Regex>> = Lazy::new(|| {
+    [r#"(?i)["']Content-Security-Policy["']"#, r"(?-u:\b)script-src(?-u:\b)", r"(?-u:\b)connect-src(?-u:\b)"]
+        .iter()
+        .map(|r| Regex::new(r).unwrap())
+        .collect()
+}); // all
+static MIDDLEWARE_HINT: Lazy<Regex> = Lazy::new(|| Regex::new(r#"(?i)headers\.set\(\s*["']Content-Security-Policy["']"#).unwrap());
+static META_TAG_HINT: Lazy<Regex> = Lazy::new(|| Regex::new(r#"(?i)http-equiv\s*=\s*["']Content-Security-Policy["']"#).unwrap());
+static MONOREPO_PATH: Lazy<Regex> = Lazy::new(|| Regex::new(r"packages/[^/]+/src/.*(config|next-config|security)").unwrap());
+static CONFIG_PATH: Lazy<Regex> = Lazy::new(|| Regex::new(r"(^|/)(next|nuxt|vite|astro|svelte)\.config\.").unwrap());
+```
+
+Only `INLINE_HEADER`'s first pattern, `MIDDLEWARE_HINT`, and `META_TAG_HINT`
+are case-insensitive. `MONOREPO_PATH`, `CONFIG_PATH`, the helper names, the
+SvelteKit patterns, the Nuxt patterns, and `INLINE_HEADER`'s other two
+patterns are case-sensitive. `MONOREPO_PATH` is not anchored at the start, so
+a nested path matches. It needs one path segment between `packages/` and
+`/src/`. `CONFIG_PATH` has no end anchor, so every extension passes.
+
+Verified against: `tests/framework-fixtures/nextjs-turborepo/fixture.json`
+(`MONOREPO_PATH` and `MONOREPO_HELPER`, shape `append-arrays`),
+`tests/framework-fixtures/sveltekit-csp/fixture.json` (`SVELTEKIT`),
+`tests/framework-fixtures/nextjs-inline-csp/fixture.json` and
+`tests/framework-fixtures/nuxt-csp/fixture.json` (`CONFIG_PATH` and
+`INLINE_HEADER`), `tests/framework-fixtures/nextjs-proxy-csp/fixture.json`
+(`MIDDLEWARE_HINT`), `tests/framework-fixtures/vite8-react-csp-meta/fixture.json`
+(`META_TAG_HINT`), and `tests/oracle/golden/csp-nuxt-security.json`
+(`NUXT_SECURITY`). The harness runs `detect-csp` on each; the oracle goldens
+also pin the exact ordered signal list.
+
+### The walk order and symlink policy
+
+The walk is depth-first and sorted by name at every directory:
+
+- The scan root is depth 0. `walk` returns without reading a directory at
+  depth 7 and above, so it reads files in a directory at depth 6 and does not
+  enter a directory at depth 6.
+- `read_dir_entries` sorts every directory's entries by file name with the
+  Rust `String` byte order, then `walk` processes them in that order. A
+  directory is recursed at its place in the sorted order, before the next
+  sibling. The signals therefore come out sorted and depth-first.
+- A directory whose exact name is in `SKIP_DIRS` is not entered. The names
+  are case-sensitive.
+- An entry that is a symbolic link is neither a file nor a directory, so the
+  walk skips it. A symlinked file is not read. A symlinked directory is not
+  followed. This copies Node's `readdirSync` with `withFileTypes`: a
+  `Dirent` for a link reports `isSymbolicLink()`, and `isFile()` and
+  `isDirectory()` are false.
+- Other special entries are skipped the same way.
+
+```rust
+// crates/context/src/util.rs:154-175
+pub fn read_dir_entries(p: &str) -> Option<Vec<DirEntry>> {
+    let rd = std::fs::read_dir(p).ok()?;
+    let mut out: Vec<DirEntry> = rd
+        .filter_map(|e| e.ok())
+        .map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let ft = e.file_type().ok();
+            let (is_dir, is_file) = match ft {
+                Some(t) if t.is_symlink() => (false, false),
+                Some(t) => (t.is_dir(), t.is_file()),
+                None => (false, false),
+            };
+            DirEntry { name, is_dir, is_file }
+        })
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    Some(out)
+}
+```
+
+```rust
+// crates/context/src/detect_csp.rs:146-175
+fn walk(root: &str, dir: &str, depth: usize, hits: &mut Hits) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    let Some(entries) = read_dir_entries(dir) else { return };
+    for e in entries {
+        let abs = jsp::join(&[dir, &e.name]);
+        if e.is_dir {
+            if SKIP_DIRS.contains(&e.name.as_str()) {
+                continue;
+            }
+            walk(root, &abs, depth + 1, hits);
+            continue;
+        }
+        if !e.is_file {
+            continue;
+        }
+        // ... read the first 64 KiB and visit it ...
+    }
+}
+```
+
+Verified against: `tests/oracle/golden/csp-meta.json` (signals
+`public/index.html` then `src/layouts/Base.astro`) and
+`tests/oracle/golden/csp-append-arrays.json` (signals
+`packages/core/src/security.ts` then `svelte.config.js`) pin the sorted
+depth-first order. No test covers the symlink policy; the source in
+`crates/context/src/util.rs` defines it.
+
 ### The file-name tests
 
 `is_config` is true when the relative path matches `(^|/)<name>\.config\.`.
@@ -299,9 +423,13 @@ fn is_next_request_hook_file(root: &str, abs_path: &str, rel_path: &str, base: &
 
 ### Portable algorithm
 
-1. Walk the project tree to at most depth 6. Skip `node_modules`, `.git`,
-   `.next`, `.turbo`, `.svelte-kit`, `.nuxt`, `.astro`, `dist`, `build`, `out`,
-   and `.vercel`.
+1. Walk the project tree depth-first to at most depth 6. Sort each
+   directory's entries by file name with the Rust `String` byte order, and
+   recurse a directory at its place in that order. Skip a directory whose
+   exact name is `node_modules`, `.git`, `.next`, `.turbo`, `.svelte-kit`,
+   `.nuxt`, `.astro`, `dist`, `build`, `out`, or `.vercel`. Skip every
+   symbolic link and every other special entry. Do not follow a symlinked
+   directory and do not read a symlinked file.
 2. Read the first 64 kilobytes of each file whose extension is a scan
    extension (`.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.tsx`, `.jsx`) or
    a layout extension (`.tsx`, `.jsx`, `.astro`, `.vue`, `.svelte`, `.html`).

@@ -605,13 +605,21 @@ Should pass. The headline sits above the layer.
 Fixture: `tests/fixtures/antipatterns/text-occlusion.html`. The shape and
 buried variants cover the other two forms.
 
+Verified against: fixtures `tests/fixtures/antipatterns/text-occlusion.html`, `text-occlusion-buried.html`, `text-occlusion-scaled-1px.html`, and `text-occlusion-shapes.html`; the detect goldens have no text-occlusion finding because the rule is browser-only, and the browser tests `crates/browser/tests/covered_text.rs` and `crates/browser/tests/measured_boxes.rs` cover the shapes.
+
 ## 7. Source fidelity
 
 The Rust law is `check_text_occlusion_dom` in
 `crates/core/src/browser/page_checks.rs`, with `occlusion_probe_points`,
 `occlusion_grid`, `is_opaque_decorated_box`, `covering_layer`, and the
-inline-leak block. The opaque-box helper also lives in
-`crates/core/src/checks/measures.rs`. The JavaScript original is
+inline-leak block. The same file holds `occlusion_probe_rect`,
+`glyph_ink_band`, and `draws_inside_latin_band`. The opaque-box helper also
+lives in `crates/core/src/checks/measures.rs`. The mockup advisory predicates
+`covered_text_in_mockup_dom` and `box_in_mockup_dom` live in
+`crates/core/src/browser/decorative_text.rs`. The framed-demo decisions
+`in_framed_demo` and `is_demo_frame` live in
+`crates/core/src/checks/text_context.rs`, and `crates/core/src/browser/text_context.rs`
+adapts the `Dom` probe for them. The JavaScript original is
 `checks.mjs#checkTextOcclusionDOM`. No `JS-PARITY` note exists. The code is
 embedded in section 10.
 
@@ -2234,4 +2242,7 @@ const SAMPLE_CAPTION_MAX_WORDS: usize = 16;
 Extracted and adapted from Impeccable,
 https://github.com/pbakaus/impeccable, Apache-2.0, copyright Paul Bakaus.
 Source files: `crates/core/src/browser/page_checks.rs`,
-`crates/core/src/checks/measures.rs`.
+`crates/core/src/checks/measures.rs`,
+`crates/core/src/browser/decorative_text.rs`,
+`crates/core/src/browser/text_context.rs`, and
+`crates/core/src/checks/text_context.rs`.

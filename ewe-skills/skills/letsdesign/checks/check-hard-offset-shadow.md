@@ -165,6 +165,8 @@ Fixture: `tests/fixtures/antipatterns/hard-offset-shadow.html`. The golden
 file `detect-fixture-text-hard-offset-shadow-html.json` reports 4 advisory
 notes.
 
+Verified against: fixture `tests/fixtures/antipatterns/hard-offset-shadow.html`; golden `tests/oracle/golden/detect-fixture-text-hard-offset-shadow-html.json` (four advisory findings).
+
 ## 7. Source fidelity
 
 The Rust law is `check_hard_offset_shadow` in

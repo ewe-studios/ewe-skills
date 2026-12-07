@@ -212,7 +212,10 @@ at least one counted error, severity error.
 ## 6. Examples
 
 Should flag. Fixture: `tests/fixtures/antipatterns/script-error.html`, which
-is browser-only and expects 2 counted errors.
+is browser-only and expects 3 counted errors: the thrown object, the
+anonymous script's reference error, and the syntax error. The source test
+`script_errors_name_the_thrown_value_and_where_it_was_thrown` in
+`crates/browser/tests/evidence_findings.rs` asserts all three.
 
 ```html
 <script>
@@ -239,6 +242,8 @@ A recoverable React hydration error reports as advisory.
 ```text
 Uncaught Error: Minified React error #418: Hydration failed because the initial UI does not match what was rendered on the server.
 ```
+
+Verified against: fixture `tests/fixtures/antipatterns/script-error.html`; the browser-only rule has no detect golden, and the source test `crates/browser/tests/evidence_findings.rs` names the three counted errors.
 
 ## 7. Source fidelity
 

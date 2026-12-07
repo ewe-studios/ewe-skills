@@ -261,6 +261,8 @@ Should pass. A label that is too large, or not styled, does not qualify.
 The label is 16px, above the ceiling for a 28px heading
 (max(13, min(12.6, 16)) is 13). It does not qualify.
 
+Verified against: fixture `tests/fixtures/antipatterns/numbered-section-labels.html`; golden `tests/oracle/golden/detect-fixture-json-numbered-section-labels-html.json` (five advisory findings).
+
 ## 7. Source fidelity
 
 The pure law is `is_numbered_section_label_candidate` and

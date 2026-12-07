@@ -193,6 +193,8 @@ text.
 Fixture `tests/fixtures/antipatterns/extreme-negative-tracking.html` produces
 three findings: `-0.08em at 16px`, `-0.10em at 14px`, and `-0.10em at 48px`.
 
+Verified against: fixture `tests/fixtures/antipatterns/extreme-negative-tracking.html`; golden `tests/oracle/golden/detect-fixture-json-extreme-negative-tracking-html.json` (three findings: -0.08em at 16px, -0.10em at 14px, and -0.10em at 48px).
+
 ## 7. Source fidelity
 
 The Rust law is `tracking_is_crushed` in

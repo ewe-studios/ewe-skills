@@ -247,6 +247,8 @@ Fixture: `tests/fixtures/antipatterns/side-tab-far-corners.html`. The golden
 file `detect-fixture-text-side-tab-far-corners-html.json` reports 5 side-tab
 findings and 2 border-accent findings, 7 in all.
 
+Verified against: fixture `tests/fixtures/antipatterns/side-tab-far-corners.html`; golden `tests/oracle/golden/detect-fixture-text-side-tab-far-corners-html.json` (five side-tab findings and two border-accent findings, seven in all).
+
 ## 7. Source fidelity
 
 The Rust law is `check_borders` in `crates/core/src/checks/rules.rs`. The

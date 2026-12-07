@@ -151,6 +151,8 @@ the run is 80 characters or longer.
 Fixture `tests/fixtures/antipatterns/all-caps-body.html` produces three
 findings: 162 characters, 140 characters, and 159 characters.
 
+Verified against: fixture `tests/fixtures/antipatterns/all-caps-body.html`; golden `tests/oracle/golden/detect-fixture-json-all-caps-body-html.json` (three findings: 162, 140, and 159 characters).
+
 ## 7. Source fidelity
 
 The threshold is `ALL_CAPS_LONG_RUN` in

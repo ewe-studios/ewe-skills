@@ -9,7 +9,7 @@ source:
   registry: crates/foundation/src/registry.rs
   logic: crates/core/src/checks/html_patterns.rs
   adapters: crates/core/src/browser/driver.rs, crates/core/src/checks/html_patterns.rs
-  fixtures: none
+  fixtures: tests/fixtures/antipatterns/gpt-tells.html
 license: "Apache-2.0. Extracted and adapted from Impeccable, https://github.com/pbakaus/impeccable, copyright Paul Bakaus."
 ---
 
@@ -218,6 +218,12 @@ flowchart LR
   C -->|yes| D[advisory]
   C -->|no| E[pass]
 ```
+
+Fixture: `tests/fixtures/antipatterns/gpt-tells.html`. The golden file
+`detect-fixture-json-gpt-tells-html.json` reports one advisory finding,
+`repeating-gradient decorative stripes`.
+
+Verified against: fixture `tests/fixtures/antipatterns/gpt-tells.html`; golden `tests/oracle/golden/detect-fixture-json-gpt-tells-html.json` (one advisory finding, `repeating-gradient decorative stripes`).
 
 ## 7. Source fidelity
 

@@ -9,7 +9,7 @@ source:
   registry: crates/foundation/src/registry.rs
   logic: crates/core/src/checks/css_scan.rs
   adapters: crates/core/src/browser/driver.rs, crates/core/src/checks/html_patterns.rs
-  fixtures: none
+  fixtures: tests/fixtures/antipatterns/page-level-forms.html, tests/fixtures/antipatterns/radial-spotlight-glow.html
 license: "Apache-2.0. Extracted and adapted from Impeccable, https://github.com/pbakaus/impeccable, copyright Paul Bakaus."
 ---
 
@@ -217,6 +217,13 @@ flowchart LR
   C -->|yes| D[fail]
   C -->|no| E[pass]
 ```
+
+Fixture: `tests/fixtures/antipatterns/page-level-forms.html`. The golden file
+`detect-fixture-json-page-level-forms-html.json` reports one radial-halo
+finding, `radial-gradient halo (#8fd8f2 → transparent) on dark page`. The
+`radial-spotlight-glow.html` golden adds one more.
+
+Verified against: fixture `tests/fixtures/antipatterns/page-level-forms.html`; golden `tests/oracle/golden/detect-fixture-json-page-level-forms-html.json` (one radial-halo finding). The `radial-spotlight-glow.html` golden adds one.
 
 ## 7. Source fidelity
 

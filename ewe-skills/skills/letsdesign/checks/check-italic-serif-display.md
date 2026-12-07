@@ -170,6 +170,8 @@ italic-serif-display findings: Fraunces 88px, Recoleta 64px, Playfair Display
 generic `serif` fallback. The static engine also reports the overused fonts
 Fraunces, Recoleta, and Inter.
 
+Verified against: fixture `tests/fixtures/antipatterns/italic-serif-display.html`; golden `tests/oracle/golden/detect-fixture-json-italic-serif-display-html.json` (five italic-serif-display findings and three overused-font findings).
+
 ## 7. Source fidelity
 
 The Rust law is `check_italic_serif` in `crates/core/src/checks/rules.rs`.

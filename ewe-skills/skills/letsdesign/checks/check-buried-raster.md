@@ -206,7 +206,10 @@ Should pass. A tint under 0.9 alpha lets the texture show.
 ```
 
 Fixture: `tests/fixtures/antipatterns/buried-raster.html`. The golden file
-`detect-fixture-text-buried-raster-html.json` reports 9 findings.
+`detect-fixture-text-buried-raster-html.json` reports eight buried-raster
+findings and one incidental low-contrast finding, nine findings in all.
+
+Verified against: fixture `tests/fixtures/antipatterns/buried-raster.html`; golden `tests/oracle/golden/detect-fixture-text-buried-raster-html.json` (nine findings: eight buried-raster and one incidental low-contrast). The tracking-pixel fixture adds two buried-raster findings in its golden.
 
 ## 7. Source fidelity
 

@@ -262,6 +262,8 @@ Should pass. The same test module pins these pass cases:
 </p>
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/line-length.html`; its detect golden has no line-length finding because the rule is browser-only.
+
 ## 7. Source fidelity
 
 The pure law is the line-length block of `check_quality` in

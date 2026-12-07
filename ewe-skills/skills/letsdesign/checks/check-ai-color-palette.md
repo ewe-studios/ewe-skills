@@ -377,6 +377,8 @@ flowchart LR
   D -->|no| F[pass]
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/ai-color-palette-muted-violet.html`; golden `tests/oracle/golden/detect-fixture-json-ai-color-palette-muted-violet-html.json` (three findings: two heading hits and one declared accent).
+
 ## 7. Source fidelity
 
 Rust: `check_colors` in `crates/core/src/checks/rules.rs` builds the text and

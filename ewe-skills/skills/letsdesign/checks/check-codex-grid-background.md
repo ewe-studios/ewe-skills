@@ -9,7 +9,7 @@ source:
   registry: crates/foundation/src/registry.rs
   logic: crates/core/src/checks/css_scan.rs
   adapters: crates/core/src/browser/driver.rs, crates/core/src/checks/html_patterns.rs
-  fixtures: tests/fixtures/antipatterns/codex-grid-1d-pass.html
+  fixtures: tests/fixtures/antipatterns/gpt-tells.html, tests/fixtures/antipatterns/codex-grid-1d-pass.html
 license: "Apache-2.0. Extracted and adapted from Impeccable, https://github.com/pbakaus/impeccable, copyright Paul Bakaus."
 ---
 
@@ -177,7 +177,9 @@ Should pass, a single hairline, from the fixture
 ```
 
 The golden case is `detect-fixture-json-codex-grid-1d-pass-html.json`, which
-has no finding.
+has no finding. Fixture `tests/fixtures/antipatterns/gpt-tells.html` is the
+flag case: its golden `detect-fixture-json-gpt-tells-html.json` reports one
+advisory finding, `two-axis grid-line gradient background`.
 
 ```mermaid
 flowchart LR
@@ -186,6 +188,8 @@ flowchart LR
   C -->|yes| D[advisory]
   C -->|no| E[pass]
 ```
+
+Verified against: fixtures `tests/fixtures/antipatterns/gpt-tells.html` (golden one advisory finding) and `codex-grid-1d-pass.html` (golden no finding).
 
 ## 7. Source fidelity
 

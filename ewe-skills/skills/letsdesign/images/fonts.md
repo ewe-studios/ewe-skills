@@ -34,7 +34,12 @@ flowchart LR
 
 ## Binarize
 
-1. Convert the crop to gray (see `metrics.md`).
+1. Convert the crop to gray. The conversion is in [metrics.md](metrics.md),
+   section Gray. Let `a = alpha / 255`. For each channel `c`, composite over
+   white first: `c' = c * a + 255 * (1 - a)`. Then apply the Rec. 709 luma:
+   `gray = 0.2126 * r' + 0.7152 * g' + 0.0722 * b'`. Store the result as a
+   32-bit float. The alpha channel does not enter the sum after the
+   composite.
 2. Build a 256-bin histogram. Each gray value rounds to the nearest bin, then
    clamps to 0 through 255.
 3. Find the Otsu threshold: choose the bin that maximizes
@@ -51,6 +56,11 @@ flowchart LR
 8. Set `den = ground_level - ink_level`. When `den` is 0, use `1`.
 9. Store per-pixel coverage as a 32-bit float:
    `coverage = clamp((ground_level - gray) / den, 0, 1)`.
+
+Verified against: `crates/comp/src/metrics.rs:21-34`,
+`crates/comp/tests/parity.rs::metrics_score_parity` (the
+`gray.comp_toGray` CRC in `crates/comp/tests/golden/parity.json`), and
+[metrics.md](metrics.md) section Gray.
 
 ## Lines and line metrics
 
@@ -69,8 +79,10 @@ flowchart LR
    The tail after the last split is kept when it is at least 4 rows.
 5. Sum each piece's row ink into `mass`. Let `mass_max` be the largest mass.
    A piece is real when `mass >= mass_max * 0.05`.
-6. When there are at least 3 real pieces, take the median real height. A piece
-   taller than `3 * median_height` is tall. Tall pieces are dropped.
+6. When there are at least 3 real pieces, take the median real height. For an
+   even count, this median is the upper middle height, `hs[hs.len() / 2]`; it
+   does not average the two middle values. A piece taller than
+   `3 * median_height` is tall. Tall pieces are dropped.
 7. Let `max_mass` be the largest mass among non-tall pieces. A non-tall piece
    with `mass >= max_mass * 0.3` survives. A weaker piece merges into the next
    piece when the next piece is in the same run, its mass is at least
@@ -100,6 +112,11 @@ flowchart LR
    `top < base_f - 0.3 * cap`. When at least 4 such columns exist,
    `desc_ratio` is the 90th percentile of `(bottom - base_f) / cap`.
 
+Verified against: `crates/comp/src/font_fingerprint.rs:386-390` (the
+tall-piece median uses the upper middle) and
+`crates/comp/src/font_fingerprint.rs:119-127` (the feature `med` helper
+averages the two middle values). No unit test names this even-count rule.
+
 ### The mode helper
 
 `mode_of(vals, tol) -> Mode` is custom. It finds the densest cluster of values
@@ -122,13 +139,30 @@ The source is `crates/comp/src/font_fingerprint.rs:152-169`.
 ## Segmentation
 
 Set the band top to `max(line.y0, round(base - xh))`. When `xh` is absent, use
-`0.6 * cap` in place of `xh`. The band runs from that top to `base`. Count the
-ink in each column inside the band. A glyph run is a set of adjacent columns
-whose band count is at least 1.
+`0.6 * cap` in place of `xh`. The band runs from that top to `base`, end
+exclusive. Count the ink in each column inside the band. A glyph run is a set
+of adjacent columns whose band count is at least 1. Runs stay inside the line's
+`x_l` through `x_r` range, and `x_r` is exclusive.
 
-For each run, measure the top and bottom over the full line. The ink area is
-the sum of coverage. `measure` keeps a glyph as big when its width is at least
-`0.12 * cap` and `base - top` is at least `0.3 * cap`.
+For each run, the conventions are:
+
+- `x0` is the first run column and `x1` is one past the last run column.
+  `w = x1 - x0`.
+- `top` is the first row of the full line, `ln.y0` through `ln.y1`, that holds
+  any ink in the run columns.
+- `bot` is one past the last such row. Thus the bottom is exclusive, and
+  `h = bot - top`.
+- `area` is the sum of the coverage values over the full line rows and the run
+  columns. It is not limited to the band or to the `top` through `bot` rows,
+  so antialiasing above and below the glyph counts.
+
+`measure` keeps a glyph as big when its width is at least `0.12 * cap` and
+`base - top` is at least `0.3 * cap`. The glyph count is the number of big
+glyphs.
+
+Verified against: `crates/comp/tests/parity.rs::fingerprint_parity` (the
+`glyphs` count and every segment-derived feature for the five fixtures) and
+`crates/comp/tests/golden/parity.json`.
 
 ## The feature vector
 
@@ -179,7 +213,7 @@ cap`. A glyph is "x-height" when `xh` exists and
 | `advance` | Median of `width / cap` over all on-base glyphs. |
 | `advTall` | Median of `width / cap` over cap glyphs. |
 | `advX` | Median of `width / cap` over x-height glyphs. |
-| `advCV` | When there are more than 3 on-base glyphs: the population standard deviation of `advance` divided by its mean. The deviation divides by the glyph count, not `n - 1`. |
+| `advCV` | Coefficient of variation of the advance. When there are more than 3 on-base glyphs: take the population standard deviation of the per-glyph advance samples around the median `advance`. Divide the result by the same median. `advance` is a median. The deviation divides by the glyph count, not `n - 1`. The divisor is the median, not the mean. |
 | `gap` | Median of the gap between adjacent big glyphs over `cap`. A gap counts only when `0 <= gap < 0.6 * cap`. With no gap, the value is `0`. |
 | `xRatio` | Median of `xh / cap` per line. When at least 2 lines exist and at most half of them have an x-height, every `xh` is cleared first. |
 | `descRatio` | Median of the per-line `desc_ratio`. |
@@ -246,7 +280,15 @@ pixel on each side of a run. This 1-pixel halo is part of every run length.
 The feature is the median of the per-line values.
 
 A percentile uses the sorted list index `floor(p * n)`, capped at `n - 1`.
-The median averages the two middle values for an even count.
+The `med` helper averages the two middle values for an even count. The one
+exception is the tall-piece median in `find_lines`: it uses the upper middle
+value, `hs[hs.len() / 2]`, as stated in "Lines and line metrics".
+
+Verified against: `crates/comp/src/font_fingerprint.rs:824-830` and `:851-860`
+(the standard deviation is measured around the median `advance`, and the
+`advCV` divisor is that same median). `crates/comp/tests/parity.rs::fingerprint_parity`
+checks `advCV` in `crates/comp/tests/golden/parity.json` (for example,
+`0.1558` for `text_s6`).
 
 ## Fingerprint
 
@@ -260,17 +302,63 @@ fingerprint(img, { min_cap=24.0, min_glyphs=3, isolate=true }) -> Fingerprint
    cap down. A line joins a cluster when
    `|cap - cluster.cap| <= cluster.cap * 0.28`. Rank clusters by: multi-line
    (at least 3 lines) first, then mass descending, then cap descending. Keep
-   the first cluster. Its x-range comes from columns with a longest vertical
-   ink run of at least `0.5 * cap`, inside the band from `base - 0.75 * cap` to
-   `base`. Pad the x-range by `round(0.5 * cap_max)` and clamp it to the image.
-   Apply the isolation when it drops at least one line, or when the kept
-   x-range is under 90 percent of the image width.
+   the first cluster. Each kept line supplies its own `base` and `cap` from its
+   `line_metrics`. For that line the band is `round(base - 0.75 * cap)` through
+   `base`, end exclusive. A column qualifies when the band holds at least one
+   ink pixel AND the column's longest vertical ink run over the line rows
+   `ln.y0` through `ln.y1` is at least `0.5 * cap`. The x-range unions the
+   qualifying columns of every kept line: `x0` is the smallest qualifying
+   column and `x1` is one past the largest. When no column qualifies, there is
+   no x-range and the isolation is skipped. Pad the x-range by
+   `round(0.5 * cap_max)` and clamp it to the image: `x0` saturates at 0, and
+   `x1` becomes `min(image_width, x1 + pad)`. Apply the isolation when it drops
+   at least one line, or when the kept x-range is under 90 percent of the image
+   width.
+
+   Verified against: `crates/comp/tests/parity.rs::fingerprint_parity`
+   (`text_multi` in `crates/comp/tests/golden/parity.json` has
+   `isolatedFrom: 1`). The per-line `base` and `cap` source and the union rule
+   come from `crates/comp/src/font_fingerprint.rs:947-999`; no test isolates
+   that sub-step.
 3. Measure. A result with fewer than `min_glyphs` glyphs is no lettering.
 4. When the cap height is below `min_cap` but at least 4 pixels, upscale by
    `min(4, ceil(min_cap / cap))` and re-measure. Repeat binarize, line finding,
-   and isolation at the new scale. When the re-measure fails, keep the first
+   and isolation at the new scale. The upscale calls
+   `resize(img, width * scale, height * scale)` from [raster.md](raster.md).
+   Both target axes grow, so the resampler is bilinear; the shrink path does
+   not run. The target size rounds with `Math.round` and clamps to at least 1.
+   For output pixel `(x, y)`, `sx = src_w / dst_w` and `sy = src_h / dst_h`;
+   `fx = min(src_w - 1, (x + 0.5) * sx - 0.5)` and
+   `fy = min(src_h - 1, (y + 0.5) * sy - 0.5)`; `x0 = max(0, floor(fx))`,
+   `x1 = min(src_w - 1, x0 + 1)`, and `y0` and `y1` likewise;
+   `wx = fx - x0` and `wy = fy - y0`. For each channel, including alpha,
+   `v = (p00*(1-wx) + p10*wx)*(1-wy) + (p01*(1-wx) + p11*wx)*wy`.
+   Coordinates outside the image clamp to the nearest edge pixel. Each channel
+   stores with `u8w`: truncate toward zero, then wrap modulo 256. It does not
+   round and it does not saturate. When the re-measure fails, keep the first
    measurement and set the scale back to 1. The reported cap height is
-   `round(mean_cap / scale, 1)`.
+   `round(mean_cap / scale, 1)`. `mean_cap` is `cap_sum / cap_n`: the
+   arithmetic mean of the `cap` of every measured line in the final
+   measurement, where a line's `cap`
+   is the median of its top cluster from `line_metrics` (the value also called
+   `R`). `cap_n` counts only lines that pass `line_metrics`. A measurement with
+   no measured line is no lettering, so `cap_n` is never 0.
+
+   `upsampled` is true exactly when the final `scale > 1.0`. A failed
+   re-measure sets `scale = 1.0`, so `upsampled` is false. A cap below 4
+   pixels never enters the upscale path, so `upsampled` is false. The flag
+   describes this run only.
+
+   Verified against: `crates/comp/tests/parity.rs::fingerprint_parity` (the
+   `capHeightPx` value for each fixture in
+   `crates/comp/tests/golden/parity.json`) and
+   `crates/comp/src/font_fingerprint.rs:631-646, 880-882`.
+
+   Verified against: `crates/comp/src/raster.rs:71-132`,
+   `crates/comp/src/font_fingerprint.rs:1080-1115`, and
+   `crates/comp/tests/parity.rs::fingerprint_parity` (it checks `upsampled`;
+   all four non-null fingerprints in `crates/comp/tests/golden/parity.json`
+   have `upsampled: false`, so no fixture enters the upscale path).
 
 ### The isolation mask
 
@@ -315,11 +403,79 @@ The result records:
 }
 ```
 
-`weight` is the median ink density (`densTall`, then `densX`), rounded to 4
-decimals. Feature values round to 4 decimals. The compact form serializes only
-these 16 keys: `lines`, `glyphs`, `capHeightPx`, `inkIsDark`, `allCaps`,
-`advance`, `advTall`, `advX`, `gap`, `xRatio`, `stemW`, `contrast`, `serif`,
-`densTall`, `densX`, `weight`.
+`weight` is the median ink density (`densTall` when it exists, else `densX`),
+rounded to 4 decimals. When both `densTall` and `densX` are absent, `weight`
+is `null`. It is not `0`, and it is not omitted. Feature values round to 4
+decimals. The compact form serializes only these 16 keys: `lines`, `glyphs`,
+`capHeightPx`, `inkIsDark`, `allCaps`, `advance`, `advTall`, `advX`, `gap`,
+`xRatio`, `stemW`, `contrast`, `serif`, `densTall`, `densX`, `weight`.
+
+### Absent feature values
+
+The full fingerprint keeps all 36 feature names in fingerprint order. When it
+is written as the `feats` object, an absent feature value is `null`. The key is
+not omitted, and the value is not `0`. A `null` means the value is missing, not
+that the measure read zero. Most features are `null` when they have no samples.
+Two groups are not: `gap` writes `0` when there is no gap, and `vprof0`
+through `vprof9` write `0` in a bin that holds no ink. Those zeros are measured
+values, not missing markers.
+
+The compact JSON keeps all 16 keys. An absent feature value in the compact JSON
+is also `null`. The token `___` belongs only to a packed font-index string. It
+is never used in `feats` or in the compact JSON.
+
+Verified against: `crates/comp/src/font_fingerprint.rs:23-44` (`FEATURES`),
+`:54-69` (`FeatureVec`, where `None` is the JavaScript `null` or missing
+value), `:1101-1119` (the `weight` fallback and the per-feature copy), and
+`crates/comp-verbs/src/font_match.rs:310-330` (the compact writer writes
+`Value::Null` for an absent feature and for an absent `weight`).
+`crates/comp/tests/golden/parity.json` `fingerprint.s6` keeps every one of the
+36 feature names and writes `advX`, `descRatio`, and `densX` as `null`.
+`tests/oracle/golden/font-match-measure.json` shows `"contrast": null` in the
+compact `type.comp`. No oracle golden nests the features under `feats`; the
+parity golden records the same 36 names at the top level.
+
+### The `lines` output count
+
+`lines` is the first field of the fingerprint. It is the number of text lines
+that the final measurement kept. It is not `cap_n`, the local count of lines
+that produced line metrics. It is not always the raw detected line count.
+
+The kept count comes from three steps:
+
+1. `find_lines` detects the text lines.
+2. When `isolate` is true and more than one line exists, `isolate_dominant` can
+   keep one cluster and drop the rest.
+3. When the measured cap height is below `min_cap` and at least 4 pixels, the
+   image is enlarged, the lines are detected again, isolation runs again, and
+   the fingerprint is measured again.
+
+`cap_n` is a local counter in `measure`. It counts the lines that produced line
+metrics, and it is used only for the cap-height average. It is not a field of the
+fingerprint, and it is not serialized.
+
+`compact_fp` copies `lines` into the spec as `region.type.comp.lines`. The
+measure command prints it as "over N lines". The output contract is
+`lines = lines.len()` for the final `lines` vector. When isolation is not
+accepted, `lines` is the detected count. When isolation is accepted, `lines` is
+`iso.lines.len()`, which counts the measured lines in the kept cluster. The
+acceptance test can pass with `dropped == 0` when the kept width is under 90
+percent of the binary width, so a zero drop count does not always mean the
+detected count was kept.
+
+The Rust `Fingerprint` also carries `isolated_from`, the largest `dropped`
+value seen. The compact JSON writer does not serialize `isolated_from`, so the
+serialized `type.comp` shows only the kept count.
+
+The oracle golden for the measure command shows a three-line body region. The
+printed line reports the same count that the written `type.comp` records:
+
+```text
+MEASURE body: capHeight 24px, width wide (advX 11.5417), weight black (densTall 0.9899), tracking 0 over 3 lines, 6 glyphs.
+```
+
+Verified against: `crates/comp/src/font_fingerprint.rs:890-1000`,
+`:1053-1121`, `:631-646`, `tests/oracle/golden/font-match-measure.json`.
 
 ## Distance
 
@@ -339,9 +495,33 @@ measure in order `densTall`, `densX`, `stemW`. The gap is:
 gap = |ln(b / a)|,   when both sides are positive
 ```
 
-Each gross gap contributes `1.5 * min(3.0, gap / 0.12)` to the distance and to
-the total weight. The width standard is `0.12` and the weight standard is
-`0.12`. The gross weight constant is `1.5`.
+The gross layer adds the scaled term only to the numerator `d`. The denominator
+`wsum` receives the constant `1.5` for each present gross gap. The denominator
+does not scale with the gap. The width standard is `0.12`, the weight standard
+is `0.12`, and the gross weight constant is `1.5`.
+
+`gross_gap` picks the first width key that the comp has, then it reads the same
+key from the candidate. It does the same for the weight key. When the candidate
+lacks that same key, the gap is `None`. The code does not try the next key. The
+comparison is same-key only; it does not compare `advX` with `advTall`. The gap
+is `|ln(candidate / comp)|`. When the comp value and the candidate value are not
+both positive, the gap is `None`, and that layer adds nothing.
+
+The constant denominator matters. A large gross gap makes the numerator large
+while the denominator grows by only `1.5`. The gross term keeps its full
+numerator influence. A dramatic width or weight mismatch can therefore raise
+the distance even when many fine features match.
+
+The gross keys and the fine keys overlap. `advX`, `densTall`, and `stemW` have a
+nonzero fine weight, so each is counted twice when it is the selected gross key:
+once by the gross layer and once by the fine layer. `advTall`, `advance`, and
+`densX` have a fine weight of 0, so they appear only in the gross layer when
+they are selected.
+
+A feature with a missing value on either side is skipped. Every standard
+deviation in the table below is positive, so the code never divides by zero for
+a listed feature. A key outside the table returns `None` from `stats` and is
+skipped.
 
 ### Feature z-scores
 
@@ -354,6 +534,18 @@ wsum += weight
 ```
 
 The distance is `d / wsum`. No comparable features means infinite distance.
+
+A worked example shows the arithmetic. Suppose the only feature present on both
+sides is `advX`, with `10.0` in the comp and `12.0` in the candidate. The gross
+width gap is `ln(12 / 10) = 0.18232`. The gross z is
+`min(3, 0.18232 / 0.12) = 1.5193`. The gross layer adds
+`1.5 * 1.5193 = 2.2789` to `d` and `1.5` to `wsum`. The fine `advX` term is
+`|10 - 12| / 0.05144 = 38.88`, clipped to 3, so it adds `1.5 * 3 = 4.5` to `d`
+and `1.5` to `wsum`. The distance is `(2.2789 + 4.5) / (1.5 + 1.5) = 2.2596`.
+This example is for teaching. The `candidates_s6` distances come from the golden
+file.
+
+Verified against: `crates/comp/src/font_fingerprint.rs:17-20`, `:1130-1190`.
 
 ### The fitted statistics
 
@@ -384,28 +576,44 @@ do not enter the z-score sum. The values are:
 
 ## Width and weight classes
 
-A face falls into a class for quick description.
+A face falls into a class for quick description. The code picks the first
+present measure. The lower bound is inclusive and the upper bound is
+exclusive, so a value `v` maps to the first class whose upper threshold is
+above `v`.
 
-Width measure order: `advX`, `advTall`, `advance`.
+Width measure order: `advX`, `advTall`, `advance`. When none is present, the
+class is `normal`.
 
-| Class | Thresholds, `advTall` | Thresholds, other |
+| Class | `advTall` | Other width measures |
 |---|---|---|
-| `compressed` | below 0.45 | below 0.42 |
-| `condensed` | 0.45 to 0.61 | 0.42 to 0.585 |
-| `normal` | 0.61 to 0.78 | 0.585 to 0.72 |
-| `wide` | above 0.78 | above 0.72 |
+| `compressed` | `v < 0.45` | `v < 0.42` |
+| `condensed` | `0.45 <= v < 0.61` | `0.42 <= v < 0.585` |
+| `normal` | `0.61 <= v < 0.78` | `0.585 <= v < 0.72` |
+| `wide` | `v >= 0.78` | `v >= 0.72` |
 
-Weight measure order: `densTall`, `densX`, `stemW`, `weight`.
+Weight measure order: `densTall`, `densX`, `stemW`, `weight`. When none is
+present, the class is `regular`. The `stemW` column applies only when the
+chosen measure is `stemW`. Every other measure uses the `other` column.
 
-| Class | Thresholds, `stemW` | Thresholds, other |
+| Class | `stemW` | Other weight measures |
 |---|---|---|
-| `light` | below 0.105 | below 0.34 |
-| `regular` | 0.105 to 0.165 | 0.34 to 0.48 |
-| `medium` | 0.165 to 0.195 | 0.48 to 0.56 |
-| `bold` | 0.195 to 0.24 | 0.56 to 0.66 |
-| `black` | above 0.24 | above 0.66 |
+| `light` | `v < 0.105` | `v < 0.34` |
+| `regular` | `0.105 <= v < 0.165` | `0.34 <= v < 0.48` |
+| `medium` | `0.165 <= v < 0.195` | `0.48 <= v < 0.56` |
+| `bold` | `0.195 <= v < 0.24` | `0.56 <= v < 0.66` |
+| `black` | `v >= 0.24` | `v >= 0.66` |
+
+Thus `densTall` 0.42 is `regular`, because 0.42 is at or above 0.34 and below
+0.48. It is not `medium`; `medium` starts at 0.48. The report example below
+uses this value.
 
 The estimated font size is `round(cap_height_px / 0.70)`.
+
+Verified against: `crates/comp-verbs/src/font_match.rs:104-154` is the
+authority. `tests/oracle/golden/font-match-measure.json` (case
+`font-match-measure` in `tests/oracle/cases/comp.mjs`) verifies the measure
+path: `advX` 11.5417 gives `wide`, and `densTall` 0.9899 gives `black`. No
+test pins an exact boundary value; the endpoint rule is read from the source.
 
 ## The font index
 
@@ -417,6 +625,59 @@ is the all-caps 48 bucket. `route_size` picks:
   `22.0` (the route cap), and the `sizes` array has a caps bucket;
 - the smallest numeric size when the cap height is below `22.0`;
 - the largest numeric size otherwise.
+
+`candidates_from_index` does not try every bucket. It chooses one bucket from
+the comp fingerprint with `route_size`, then it reads only that bucket from each
+catalog entry.
+
+The numeric buckets are sorted first. The code does not assume the index order.
+When the index has only one numeric size, both numeric cases return that size.
+`SizeKey` is the enum `Num(f64)` or `Caps`. `SizeKey::key()` turns a numeric key
+into its fixed integer text, such as `48` or `14`, and turns `Caps` into the
+string `48c`. The name `48c` is the map key for the all-caps bucket. It is not a
+limit on the cap height.
+
+The default index always has at least one numeric bucket. A custom index with no
+numeric bucket calls `numeric[0]` on an empty vector and panics. The loader does
+not reject that index, so an index must keep at least one numeric size.
+
+The routing contract is:
+
+| Condition | Routed bucket |
+|---|---|
+| `allCaps` is true, `capHeightPx >= 22.0`, and the index has an all-caps bucket | `48c` |
+| `capHeightPx < 22.0` | The smallest numeric bucket (14 by default) |
+| `capHeightPx >= 22.0` and the first rule does not apply | The largest numeric bucket (48 by default) |
+
+The default index stores three separate buckets, not one catalog with
+interpolation. A custom index can have a different set. Every scored face comes
+from the same routed bucket, so their distances are comparable. The comp
+fingerprint is measured from the comp crop, not from the bucket. The
+size-invariant features make the comparison meaningful across sizes.
+
+### The missing-bucket rule skips the entry
+
+An entry can have no fingerprint for the routed bucket. The rule is: skip that
+entry. Do not substitute another bucket.
+
+The loader fills the entry's `fp` map for every size in the index. An empty
+packed string, or a missing packed field, stores `None`. `candidates_from_index`
+reads `entry.fp[bucket]`. A `None` value runs `continue`. The entry is not
+scored. There is no fallback to the 48-pixel bucket, to the 14-pixel bucket, or
+to a computed fingerprint. The candidate count can therefore be smaller than
+the number of entries.
+
+Two filters run before the bucket read. The category filter removes entries
+whose category is not in the requested list. The non-text family filter removes
+barcode, dingbat, and effect faces unless `include_non_text` is true. The filter
+is a regular-expression match on the family name, not a category or a flag.
+After the bucket read, the code computes the distance and removes an entry when
+the distance is not finite. The category and non-text filters skip before the
+bucket read. The bucket rule skips before the distance. The infinity rule skips
+after the distance.
+
+Verified against: `crates/comp/src/font_index.rs:13`, `:19-25`, `:184-191`,
+`:199-212`, `:237-269`, and `crates/comp/tests/parity.rs:270-275`.
 
 ### Catalog shape
 
@@ -457,6 +718,13 @@ An entry array has these positions:
 The fingerprint map key is the size key. A numeric size uses its integer
 decimal form, for example `48` or `14`. The all-caps bucket uses `48c`.
 
+The variable-font flag does not change the distance. The ranker reads it only
+when it prints weight advice. When the best face is too heavy or too light and
+the face is variable, the ranker suggests a weight change of 200 within 100
+through 900. A missing category index defaults to 0, so the first category name
+applies. An out-of-range index falls back to the number text. Neither case
+removes the entry.
+
 ### Packing and unpacking
 
 Each feature packs into 3 base-36 characters:
@@ -475,8 +743,30 @@ A missing feature, or a non-finite value, stores as the token `___`.
 - An invalid base-36 token is also missing.
 
 `INDEX_FEATURES` is the default feature list when the file has no `features`
-array. It holds the weighted features plus the six gross features `advance`,
-`advTall`, `advX`, `densTall`, `densX`, and `stemW`.
+array. It scans `FEATURES` in fingerprint order and keeps a name when its
+fitted weight is above 0 OR it is one of the six gross features `advance`,
+`advTall`, `advX`, `densTall`, `densX`, and `stemW`. Every one of the 36
+names passes one of those tests. The list is therefore the whole fingerprint
+order:
+
+```text
+advance, advTall, advX, advCV, gap, xRatio, descRatio, stemW, contrast,
+serif, roundFrac, densTall, densX, runDensity,
+vprof0, vprof1, vprof2, vprof3, vprof4,
+vprof5, vprof6, vprof7, vprof8, vprof9,
+hrun25, hrun50, hrun75, hrun90,
+vrun25, vrun50, vrun75, vrun90,
+colq25, colq75, wq25, wq75
+```
+
+The builder does not remove duplicates. The list has no duplicates because
+`FEATURES` has unique names.
+
+Verified against: `crates/comp/tests/parity.rs::font_index_parity` compares
+the exact list against `index.features` in
+`crates/comp/tests/golden/parity.json`, and
+`crates/comp/tests/record.mjs:150` records that value from the JavaScript
+implementation.
 
 ### The non-text filter
 
@@ -500,6 +790,142 @@ Sort the index faces by distance to the comp fingerprint, keep at most
 `10.0` (the minimum rank cap) is refused, because a face fingerprint means
 nothing at that size.
 
+Equal distances keep the font-index entry order. The sort uses the distance
+alone and is stable, so there is no second key. At the `per_family` cutoff,
+the first `per_family` entries of a family in that order survive. A later
+entry of the same family is skipped, even when its distance equals a kept
+entry. At the `n` cutoff, the scan stops after the `n`th surviving entry. A
+later entry with an equal distance is dropped. The earlier row in `entries`
+wins every tie.
+
+Verified against: `crates/comp/src/font_index.rs:271-285` (the stable sort,
+the `per_family` counter, and the `n` break) and
+`crates/comp/tests/parity.rs::font_index_parity` (the `candidates_s6` order in
+`crates/comp/tests/golden/parity.json`).
+
+## Candidate sources and the shortlist
+
+Two inputs can supply candidate families: the `--candidates` flag and the
+catalog index. The `--candidates` flag is additive. It always adds its families
+to the list. The catalog index and the built-in fallback list are alternatives.
+The ranker uses the index when it resolves. It uses the built-in list only when
+the index does not resolve. A `RankCandidate` is one family name and one weight.
+
+### The `--candidates` flag
+
+The flag takes one comma-separated string. Each item has the form `Family` or
+`Family:WWW`. `WWW` must be exactly three decimal digits. The parser splits at
+the last colon. When the suffix is exactly three digits, the prefix is the
+family and the suffix is the weight. In every other case, the whole item is the
+family and the weight is `400`.
+
+| Part | Rule |
+|---|---|
+| Separator | A comma (`,`) |
+| Item | `Family` or `Family:WWW` |
+| Weight suffix | Exactly three decimal digits, for example `700` |
+| Default weight | `400` when the suffix is absent or not three digits |
+| Whitespace | Trimmed around each item and around the family |
+| Empty items | Dropped |
+
+The parser does not check the weight range. `Family:000` and `Family:999` are
+accepted. A colon whose suffix is not exactly three digits stays in the family
+name, so `Family:70` becomes a family named `Family:70` with weight `400`.
+
+Example: `--candidates "Inter:700, Source Sans 3:400,Archivo"`.
+
+These candidates are added before the catalog or fallback candidates. The
+combined list is de-duplicated by `family:weight`, where the weight is formatted
+with `fmt_num`. `fmt_num` uses the JSON number form: an integral float becomes
+an integer, so `700.0` and `700` both form `700`. The flag does not add weight
+variants.
+
+### The font-index catalog location
+
+The catalog file is named `font-index.json`. The resolver tries two locations in
+this order:
+
+1. `IMPECCABLE_CATALOG_DIR/font-index.json` when the variable is set and the
+   file exists.
+2. `IMPECCABLE_SKILL_DIR/scripts/data/font-index.json` when the variable is set
+   and the file exists.
+
+If neither file exists, the resolver returns `None`, and the built-in fallback
+shortlist is used. Each variable value is treated as a directory. The code joins
+`font-index.json` to it. The code does not accept a path to the file itself. The
+loader records `schema` but does not reject an unknown value; the parity test
+compares it with the golden value when the golden has one.
+
+### The built-in fallback shortlist
+
+When no catalog index is resolvable, the source is the string `shortlist`. The
+code picks a static list from the comp width class. `width_measure` returns the
+first value present in the order `advX`, `advTall`, `advance`. If none is
+present, `width_class` returns `normal`. The class is `compressed`, `condensed`,
+`wide`, or `normal`. The thresholds are in "Width and weight classes" above.
+The weight class uses a similar rule but does not select the shortlist.
+
+The static list has this format:
+
+| Width class | Families and weights |
+|---|---|
+| `compressed` | League Gothic:400, Bebas Neue:400, Anton:400, Six Caps:400, Big Shoulders Display:900, Antonio:700, Saira Extra Condensed:800, Oswald:700 |
+| `condensed` | League Gothic:400, Fjalla One:400, Anton:400, Bebas Neue:400, Oswald:600, Barlow Condensed:700, Roboto Condensed:800, Archivo Narrow:700, Pathway Gothic One:400, Big Shoulders Display:800, Teko:600, Sofia Sans Condensed:800 |
+| `wide` | Archivo Black:400, Syne:800, Space Grotesk:700, Unbounded:700, Bricolage Grotesque:800, Sora:800, Outfit:800, Lexend:800 |
+| `normal` | Inter:700, Work Sans:700, IBM Plex Sans:700, Archivo:800, Public Sans:700, Source Sans 3:700, Roboto:900, Barlow:800, Manrope:800, Rubik:800 |
+
+Each fallback item is expanded with two weight variants. The code adds
+`weight - 200` and `weight + 200` when the result is in the range 100 through
+900. It keeps the original first and removes duplicates. The step is a fixed
+200, and the range 100 through 900 is the standard font-weight range.
+
+The `source` tag for this list is `shortlist`. The three tags are `catalog` for
+the no-browser catalog path, `index` for the catalog-driven ranking, and
+`shortlist` for this built-in list. The built-in list is compiled into the
+binary. It is not a file. The fallback is used only when the catalog index is
+`None`.
+
+Verified against: `crates/comp-verbs/src/font_match.rs:89-118`, `:103-118`,
+`:157-197`, `:215-221`, `:387-401`.
+
+## The `candidates_s6` order is a fixed contract
+
+The parity test fixes the candidate order for the `text_s6.png` fixture. `s6` is
+the `Fingerprint` that `fingerprint` measures from that image with
+`FpOpts::default()`. The call uses `CandOpts { n: 10, ..Default::default() }`.
+The defaults are `per_family = 2`, no category filter, and
+`include_non_text = false`.
+
+The selection order is fixed. `candidates_from_index` sorts all scored entries
+by distance, nearest first. It then walks the sorted list. It keeps at most
+`per_family` entries for each family and stops when it reaches `n`. This is why
+Martian Mono 400 and Martian Mono 300 both appear: the limit is per family, and
+the two faces are different weights. All ten results route to the 48-pixel
+bucket.
+
+| Rank | Family | Weight | Category | Distance | Size |
+|---|---|---|---|---|---|
+| 1 | Phudu | 400 | display | 0.58365384 | 48 |
+| 2 | Graduate | 400 | serif | 0.73985839 | 48 |
+| 3 | Victor Mono | 700 | mono | 0.74850832 | 48 |
+| 4 | Barrio | 400 | display | 0.76109383 | 48 |
+| 5 | Delius Unicase | 400 | handwriting | 0.80374254 | 48 |
+| 6 | Martian Mono | 400 | mono | 0.81274438 | 48 |
+| 7 | Geist Mono | 400 | mono | 0.82140268 | 48 |
+| 8 | Geist | 400 | sans | 0.82981721 | 48 |
+| 9 | Blinker | 400 | sans | 0.84228352 | 48 |
+| 10 | Martian Mono | 300 | mono | 0.87154057 | 48 |
+
+The contract is: for this fingerprint and these options, the output is exactly
+these ten candidates, in this order, with these families, weights, categories,
+and distances. A change in any of those fields is a parity failure. A change in
+the row order is a parity failure. The test compares the distance with a
+tolerance of `1e-6` and the weight with a tolerance of `1e-9`. The golden also
+records `size: 48` for every row; the test does not compare `size`.
+
+Verified against: `crates/comp/tests/parity.rs:251-305`,
+`crates/comp/tests/golden/parity.json:768-839`.
+
 ## Measure and rank
 
 The `font-match` verb has two modes.
@@ -507,16 +933,47 @@ The `font-match` verb has two modes.
 1. `--measure <id>` fingerprints the region crop and writes `type.comp`,
    `widthClass`, and `weightClass` into the spec. No lettering means the region
    sizes by its box.
-2. `--rank <id>` renders each candidate at a size whose measured cap height
-   matches the comp, fingerprints each specimen, and ranks by distance. When no
-   browser renders specimens, the catalog order stands as the ranking.
+2. `--rank <id>` renders each candidate and ranks the specimens by distance.
+   When no browser renders specimens, the catalog order stands as the ranking.
+   The browser solver starts every face at
+   `size0 = max(12, round(target_cap_px * 1.4))`. It renders the specimen,
+   takes a screenshot, and fingerprints it. When the fingerprint is absent, it
+   stops. Otherwise it makes one correction and renders again:
+   `size = max(8, round(size * (target_cap_px / cap)))`. The second capture is
+   final; the loop stops at `pass == 1`. There is no numeric tolerance. The
+   stored `fontSizePx` is the integer `size as i64`.
+
+`target_cap_px` is the comp region's reported cap height. The source is
+`fp.capHeightPx` from the region fingerprint, which is
+`round(mean_cap / scale, 1)`. `mean_cap` is the arithmetic mean of the
+measured line caps. `scale` is the upscale factor from the upscale step.
+Thus the value is the cap height before upscale, reported in original comp
+pixels. It is not the cap height of the upscaled image. The size solver uses
+this value as its target.
+
+Verified against: `crates/comp-verbs/src/font_match.rs:554` (the call passes
+`fp.cap_height_px`), `crates/comp/src/font_fingerprint.rs:1113` (the reported
+value is `round_fixed(cap_height_px / scale, 1)`), and
+`crates/cli/src/font_render.rs:120, 166` (the size solver).
 
 The choice writes into the spec `type.chosen` with `family`, `weight`,
-`fontSizePx`, `source`, and a `stamp`. The stamp is the first 12 hex characters
-of the SHA-1 (Secure Hash Algorithm 1) of
-`font-match:<region>:<family>:<weight>:<fontSizePx>:<source>`. The spec gate
-refuses a `chosen` object whose stamp does not match, because a face typed by
-hand is the guess the gate exists to refuse.
+`fontSizePx`, `source`, and a `stamp`. The stamp is the first 12 lowercase hex
+characters of the SHA-1 (Secure Hash Algorithm 1) of
+`font-match:<region>:<family>:<weight>:<fontSizePx>:<source>`. `<region>` is
+the text region identifier passed to `--measure` or `--rank`, which is the
+region `id` in the spec. It is never the crop path. `<weight>` and
+`<fontSizePx>` are the decimal text of their JSON numbers. `<source>` is
+`index` when the catalog index supplies the candidates, `shortlist` when no
+index exists, and `catalog` in the no-browser fallback. The spec gate refuses
+a `chosen` object whose stamp does not match, because a face typed by hand is
+the guess the gate exists to refuse. In the rendered path, the `chosen` object
+also carries a compact fingerprint at `chosen.fp`.
+
+Verified against: `crates/comp-verbs/src/font_match.rs:277-284` (stamp),
+`crates/cli/src/font_render.rs:120, 131-167, 172` (size solver), and
+`crates/comp-verbs/src/font_match.rs:238-272` (source values). The rank path
+is browser-dependent and has no oracle golden; the measure path is pinned by
+`tests/oracle/golden/font-match-measure.json`.
 
 ## Invariants
 
@@ -554,7 +1011,7 @@ The spec's `type` object is the result:
     "densTall": 0.42
   },
   "widthClass": "normal",
-  "weightClass": "medium",
+  "weightClass": "regular",
   "chosen": {
     "family": "Inter",
     "weight": 500,
@@ -660,6 +1117,88 @@ let v_len = |x: usize, y0: usize, y1: usize| -> f64 {
 ```
 
 ```rust
+// crates/comp/src/font_fingerprint.rs:517-585 — segment (bottom and area)
+struct Glyph {
+    x0: usize,
+    x1: usize,
+    w: usize,
+    top: i64,
+    bot: i64,
+    h: i64,
+    area: f64,
+}
+
+fn segment(bin: &Bin, ln: &Line, m: &LMetrics) -> Vec<Glyph> {
+    let (w, ink) = (bin.w, &bin.ink);
+    let band_top = (ln.y0 as f64)
+        .max(round(m.base - m.xh.unwrap_or(m.cap * 0.6))) as usize;
+    let base_u = m.base as usize;
+    let mut col_band = vec![0u32; w];
+    for yy in band_top..base_u {
+        let o = yy * w;
+        for x in m.x_l..m.x_r {
+            col_band[x] += ink[o + x] as u32;
+        }
+    }
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    let mut x = m.x_l;
+    while x < m.x_r {
+        if col_band[x] >= 1 {
+            let x0 = x;
+            while x < m.x_r && col_band[x] >= 1 {
+                x += 1;
+            }
+            runs.push((x0, x));
+        } else {
+            x += 1;
+        }
+    }
+    let mut out = Vec::new();
+    for (rx0, rx1) in runs {
+        let (mut top, mut bot, mut area) = (-1i64, -1i64, 0f64);
+        for yy in ln.y0..ln.y1 {
+            let mut c = 0u32;
+            let mut cv = 0f64;
+            let o = yy * w;
+            for xx in rx0..rx1 {
+                c += ink[o + xx] as u32;
+                cv += bin.cov_a[o + xx] as f64;
+            }
+            if c > 0 {
+                if top < 0 {
+                    top = yy as i64;
+                }
+                bot = yy as i64 + 1;
+            }
+            area += cv;
+        }
+        if top >= 0 {
+            out.push(Glyph {
+                x0: rx0,
+                x1: rx1,
+                w: rx1 - rx0,
+                top,
+                bot,
+                h: bot - top,
+                area,
+            });
+        }
+    }
+    out
+}
+```
+
+```rust
+// crates/comp/src/font_fingerprint.rs:631-646, 880-882 — mean_cap
+let (mut cap_sum, mut cap_n) = (0f64, 0i64);
+// ... inside the per-line loop, after `line_metrics` succeeds:
+cap_sum += cap;
+cap_n += 1;
+// ... when the measurement is assembled:
+cap_height_px: cap_sum / cap_n as f64,
+```
+
+```rust
 // crates/comp/src/font_fingerprint.rs:687-704 — vertical runs and thinW
 for x in x_l..x_r {
     let mut yy = ln.y0;
@@ -762,10 +1301,25 @@ while x < x_r {
 ```
 
 ```rust
-// crates/comp/src/font_fingerprint.rs:822-873 — the feature assignments
+// crates/comp/src/font_fingerprint.rs:822-860 — the feature assignments
 let stem_w = med(&stems);
 let thin_w = med(&thins);
-// ... advance, advTall, advX, advCV, gap, xRatio, and descRatio ...
+let adv_m = med(&adv_all);
+let adv_sd = if adv_all.len() > 3 {
+    let am = adv_m.unwrap();
+    Some((adv_all.iter().map(|v| (v - am).powi(2)).sum::<f64>() / adv_all.len() as f64).sqrt())
+} else {
+    None
+};
+// ... advTall, advX, gap, xRatio, descRatio, vprof, hruns, and vruns ...
+feats.set("advance", adv_m);
+feats.set(
+    "advCV",
+    match (adv_sd, adv_m) {
+        (Some(sd), Some(am)) if am != 0.0 => Some(sd / am),
+        _ => None,
+    },
+);
 feats.set("runDensity", med(&per_run_density));
 feats.set("stemW", stem_w);
 feats.set(
@@ -1165,12 +1719,57 @@ fn isolate_dominant(bin: &Bin, lines: &[Line], tol: f64) -> Option<Iso> {
     });
     let keep_idxs = &clusters[0].idxs;
     let cap_max = keep_idxs.iter().map(|&i| ms[i].cap).fold(f64::NEG_INFINITY, f64::max);
-    // ... x-range from columns with a longest vertical ink run >= cap * 0.5 ...
+    let (w, ink) = (bin.w, &bin.ink);
+    let mut x0 = w;
+    let mut x1 = 0usize;
+    for &ii in keep_idxs {
+        let it = &ms[ii];
+        // Each kept line supplies its own base and cap.
+        let top = round(it.base - it.cap * 0.75) as usize;
+        let base_u = it.base as usize;
+        for x in it.x_l..it.x_r {
+            let mut tall = false;
+            let mut y = top;
+            while y < base_u && !tall {
+                if ink[y * w + x] == 1 {
+                    tall = true;
+                }
+                y += 1;
+            }
+            if !tall {
+                continue;
+            }
+            let mut run = 0f64;
+            let mut best = 0f64;
+            for yy in it.ln.y0..it.ln.y1 {
+                if ink[yy * w + x] == 1 {
+                    run += 1.0;
+                    if run > best {
+                        best = run;
+                    }
+                } else {
+                    run = 0.0;
+                }
+            }
+            if best >= it.cap * 0.5 {
+                // Union across all kept lines: min start, max exclusive end.
+                if x < x0 {
+                    x0 = x;
+                }
+                if x + 1 > x1 {
+                    x1 = x + 1;
+                }
+            }
+        }
+    }
+    if x1 <= x0 {
+        return None;
+    }
     let pad = round(cap_max * 0.5) as usize;
     Some(Iso {
         lines: keep_idxs.iter().map(|&i| ms[i].ln.clone()).collect(),
         x0: x0.saturating_sub(pad),
-        x1: (x1 + pad).min(bin.w),
+        x1: (x1 + pad).min(w),
         dropped: (ms.len() - keep_idxs.len()) as i64,
     })
 }
@@ -1200,6 +1799,11 @@ for i in 0..big.len().saturating_sub(1) {
     if gap >= 0.0 && gap < cap * 0.6 { gaps.push(gap / cap); }
 }
 // vprof, hruns, vruns, stems, runDensity, serif, colq, wq, advCV, contrast ...
+let adv_m = med(&adv_all);
+let adv_sd = if adv_all.len() > 3 {
+    let am = adv_m.unwrap();
+    Some((adv_all.iter().map(|v| (v - am).powi(2)).sum::<f64>() / adv_all.len() as f64).sqrt())
+} else { None };
 feats.set("advance", adv_m);
 feats.set("advTall", if adv_tall.is_empty() { None } else { med(&adv_tall) });
 feats.set("advX", if adv_x.is_empty() { None } else { med(&adv_x) });

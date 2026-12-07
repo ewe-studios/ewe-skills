@@ -191,6 +191,8 @@ Should pass. A documented radius.
 
 There is no fixture directory entry for this check.
 
+Verified against: no antipattern fixture and no detect golden; the source tests in `crates/detect/src/design_system.rs` cover the rule.
+
 ## 7. Source fidelity
 
 The Rust law is `is_allowed_radius_raw`, `extract_radius_tokens`, and

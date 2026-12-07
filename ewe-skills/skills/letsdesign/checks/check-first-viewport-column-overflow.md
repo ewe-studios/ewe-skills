@@ -220,6 +220,8 @@ Should pass. Both columns fit inside one viewport.
 Fixture: `tests/fixtures/antipatterns/first-viewport-column-overflow.html`.
 The stacked, menu, clipped, outline, and tabs variants cover the exclusions.
 
+Verified against: fixture `tests/fixtures/antipatterns/first-viewport-column-overflow.html` and its stacked, menu, clipped, outline, and tabs variants; the detect goldens have no first-viewport-column-overflow finding because the rule is browser-only.
+
 ## 7. Source fidelity
 
 The Rust law is `check_first_viewport_column_overflow_dom` in

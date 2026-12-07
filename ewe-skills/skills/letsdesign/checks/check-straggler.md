@@ -197,6 +197,8 @@ flag.
 
 `text-wrap: pretty` stands the check down.
 
+Verified against: fixture `tests/fixtures/antipatterns/straggler.html`; its detect golden has no straggler finding because the rule is browser-only.
+
 ## 7. Source fidelity
 
 The pure law is `check_straggler` in

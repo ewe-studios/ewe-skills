@@ -187,6 +187,13 @@ Fixture: `tests/fixtures/antipatterns/side-tab-far-corners.html` holds two
 should-flag panels with `border-top: 3px` and a 4 px radius. The golden file
 `detect-fixture-text-side-tab-far-corners-html.json` reports them.
 
+The declared fixture `tests/fixtures/antipatterns/border-accent-blank-lines.css`
+proves that blank lines do not change the answer. Its golden file
+`detect-fixture-json-border-accent-blank-lines-css.json` reports five
+findings, one for each FLAG case, and none for the PASS cases.
+
+Verified against: fixture `tests/fixtures/antipatterns/border-accent-blank-lines.css`; golden `tests/oracle/golden/detect-fixture-json-border-accent-blank-lines-css.json` (five findings). The example fixture `side-tab-far-corners.html` adds two findings in `tests/oracle/golden/detect-fixture-text-side-tab-far-corners-html.json`.
+
 ## 7. Source fidelity
 
 The Rust law is `check_borders` in `crates/core/src/checks/rules.rs`, the

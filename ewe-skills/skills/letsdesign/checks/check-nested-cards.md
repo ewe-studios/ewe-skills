@@ -415,6 +415,8 @@ Fixture: `tests/fixtures/antipatterns/nested-cards.html`. The golden file
 `detect-fixture-text-nested-cards-html.json` reports 16 failures and 1
 advisory.
 
+Verified against: fixture `tests/fixtures/antipatterns/nested-cards.html`; golden `tests/oracle/golden/detect-fixture-text-nested-cards-html.json` (16 warning failures and one advisory finding, 17 in all). The mockups fixture golden reports 15 nested-cards findings.
+
 ## 7. Source fidelity
 
 The Rust law is `check_layout` in `crates/core/src/browser/page_checks.rs`

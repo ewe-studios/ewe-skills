@@ -9,7 +9,7 @@ source:
   registry: crates/foundation/src/registry.rs
   logic: crates/core/src/browser/quality.rs, crates/html/src/quality.rs
   adapters: crates/core/src/browser/painted.rs
-  fixtures: tests/fixtures/antipatterns/tiny-text-svg.html
+  fixtures: tests/fixtures/antipatterns/tiny-text-svg.html, tests/fixtures/antipatterns/small-text-labels.html
 license: "Apache-2.0. Extracted and adapted from Impeccable, https://github.com/pbakaus/impeccable, copyright Paul Bakaus."
 ---
 
@@ -170,7 +170,12 @@ nothing. The message names the size: `{n}px body text`.
 Fixture `tests/fixtures/antipatterns/tiny-text-svg.html` covers the browser
 SVG scaling. The static engine reports zero findings for that fixture,
 because it cannot scale SVG text. The finding in the browser engine is a
-plain `<p>` at a small size, which the static engine does catch.
+plain `<p>` at a small size, which the static engine does catch. Fixture
+`tests/fixtures/antipatterns/small-text-labels.html` is that plain-`<p>`
+case: its golden `detect-fixture-json-small-text-labels-html.json` reports
+two tiny-text findings, `10px body text` and `11px body text`.
+
+Verified against: fixtures `tests/fixtures/antipatterns/tiny-text-svg.html` (detect golden no tiny-text finding, because the static engine cannot scale SVG text) and `small-text-labels.html` (golden two tiny-text findings); the browser tests in `crates/core/src/browser/quality.rs` cover the rule.
 
 ## 7. Source fidelity
 

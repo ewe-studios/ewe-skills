@@ -242,6 +242,8 @@ where the same text appears in fewer than three distinct spots does not flag.
 
 The text does not repeat. It passes.
 
+Verified against: fixture `tests/fixtures/antipatterns/repeated-container-text.html`; golden `tests/oracle/golden/detect-fixture-json-repeated-container-text-html.json` (two findings).
+
 ## 7. Source fidelity
 
 The pure law is `collect_repeated_container_text_findings` in

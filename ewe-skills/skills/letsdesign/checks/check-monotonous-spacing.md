@@ -175,6 +175,8 @@ Fixture: `tests/fixtures/antipatterns/monotonous-spacing-resets.html`. It is
 the pass case. The golden file
 `detect-fixture-json-monotonous-spacing-resets-html.json` reports no findings.
 
+Verified against: fixture `tests/fixtures/antipatterns/monotonous-spacing-resets.html`; golden `tests/oracle/golden/detect-fixture-json-monotonous-spacing-resets-html.json` (no finding, because this fixture is the pass case). The source test `monotonous_spacing_ignores_zero_resets` in `crates/core/src/checks/html_patterns.rs` covers the flag case.
+
 ## 7. Source fidelity
 
 The Rust law is the layout block of `check_html_patterns_picking` in

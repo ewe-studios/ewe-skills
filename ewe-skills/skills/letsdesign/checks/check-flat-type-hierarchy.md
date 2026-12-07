@@ -170,6 +170,8 @@ finding, the `body 16px, h2 16px, h1 18px` ladder above. The companion
 fixtures cover dropped roles, dropped flat ladders, the h1 label, the h1 tie,
 the near tie, and the weight-separated advisory.
 
+Verified against: fixture `tests/fixtures/antipatterns/flat-type-hierarchy.html`; golden `tests/oracle/golden/detect-fixture-json-flat-type-hierarchy-html.json` (one finding: body 16px, h2 16px, h1 18px).
+
 ## 7. Source fidelity
 
 The Rust logic is `check_flat_type_hierarchy_samples` in

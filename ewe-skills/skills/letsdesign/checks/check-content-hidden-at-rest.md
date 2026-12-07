@@ -268,6 +268,8 @@ Should pass. The same text is visible by default and enhanced by script.
 Fixture: `tests/fixtures/antipatterns/content-hidden-at-rest.html`. The
 detect golden reports no findings, because this check is browser-only.
 
+Verified against: fixture `tests/fixtures/antipatterns/content-hidden-at-rest.html`; golden `tests/oracle/golden/detect-fixture-json-content-hidden-at-rest-html.json` (no finding, because the rule is browser-only).
+
 ## 7. Source fidelity
 
 The Rust threshold is `content_hidden_reports` and

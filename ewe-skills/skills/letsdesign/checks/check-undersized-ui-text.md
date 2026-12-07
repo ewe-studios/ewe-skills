@@ -326,6 +326,8 @@ functional text "Flag Photo Credit"`, including one smallprint finding at
 `9.9px ... (below 10px floor)`. The companion fixtures cover button classes,
 class parts, focus and code, and micro-labels.
 
+Verified against: fixture `tests/fixtures/antipatterns/undersized-ui-text.html`; golden `tests/oracle/golden/detect-fixture-json-undersized-ui-text-html.json` (ten findings).
+
 ## 7. Source fidelity
 
 The floors live in `crates/foundation/src/rules/text.rs`. The browser law is

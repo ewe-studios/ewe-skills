@@ -62,7 +62,29 @@ the first file that exists:
 5. `D/docs/DESIGN.md`, `D/docs/Design.md`, and `D/docs/design.md`
 
 The directory that holds the file is the context directory. The walk stops
-when it finds the file.
+when it finds the file. This section is the authoritative discovery order.
+`design-md.md` refers here.
+
+Verified against: the tests in `crates/detect/src/design_system.rs` under
+`mod tests`: `monorepo_pnpm_workspace_inherits_root_design`,
+`workspace_owned_design_md_wins`,
+`negated_workspace_package_does_not_inherit`,
+`stray_nested_package_outside_globs_does_not_inherit`,
+`nested_separate_repo_inherits_nothing`,
+`single_package_repo_and_docs_fallback_still_inherit`,
+`globstar_negation_spares_sibling_workspaces`,
+`star_owns_direct_children_and_their_nested_packages_only`,
+`impeccable_project_roots_beat_package_manager_negation`,
+`home_directory_is_never_an_owning_root`, and
+`symlinked_home_still_stops_the_walk`. The oracle goldens
+`detect-config-page-json.json` (a file target), `detect-config-dir-json.json`
+(a directory target), `detect-config-from-subdir.json` (a relative target from
+a subdirectory), and `detect-config-cross-project.json` (a target in another
+project) also cover the walk. No test names the start rule for a path that does not
+exist, the order of `Design.md` before `design.md`, or the order of
+`.agents/context` before `docs`. Those facts come from
+`design_system_start_dir` at `crates/detect/src/design_system.rs:1158-1180`
+and `resolve_design_md_path` at `crates/detect/src/design_system.rs:174-191`.
 
 A directory with `.git`, `package.json`, or `.impeccable` and no `DESIGN.md` is
 a project boundary. The walk does not cross a boundary. The one exception is a
@@ -130,6 +152,106 @@ is owned only when its first segment is `apps` or `packages`. A later
 `DESIGN.md`. A separate repository (`.git` with no workspace declaration) does
 not inherit it.
 
+#### Monorepo configuration sources
+
+The detection code reads five files, in two groups. It reads each file at the
+monorepo root `D`. A missing, unreadable, or unparseable file is an empty list.
+The data shapes are exact.
+
+| Source | Field | Data shape |
+|---|---|---|
+| `.impeccable/config.json` | `projectRoots` | An array. Only string entries are read. Each entry is trimmed. An empty entry is dropped. An object, or any value that is not an array, is ignored. |
+| `.impeccable/config.local.json` | `projectRoots` | The same shape and the same rules. |
+| `package.json` | `workspaces` | An array, or an object with a `packages` array. An array is read directly. Else a `packages` array is read. Else the file supplies nothing. A non-string entry is converted with JavaScript `String(x)`: `null` becomes `"null"`, a number becomes its decimal text, an object becomes `"[object Object]"`, and an array becomes its comma-joined text. |
+| `lerna.json` | `packages` | An array. Any other type supplies nothing. A non-string entry is converted with JavaScript `String(x)`. |
+| `pnpm-workspace.yaml` | `packages` | A block list `packages:` with `- value` items, or a flow list `packages: [value, value]`. The exact rules follow. |
+
+The code joins the files into two groups. It tests group 1 first.
+
+1. Impeccable group: the `projectRoots` entries of `.impeccable/config.json`,
+   then the entries of `.impeccable/config.local.json`. The list is a
+   concatenation, not a merge by key. `config.local.json` does not replace
+   `config.json`. Every entry of both files stays, and duplicate entries stay.
+2. Package-manager group: the `workspaces` entries of `package.json`, then the
+   `packages` entries of `lerna.json`, then the `packages` entries of
+   `pnpm-workspace.yaml`. This is the order in `read_workspace_pattern_groups`.
+   The list is a concatenation, and duplicate entries stay.
+3. The package-manager side has four ownership sources: `package.json`,
+   `lerna.json`, `pnpm-workspace.yaml`, and the `apps/` or `packages/` fallback.
+   The first three concatenate. The fallback applies only after both groups
+   have no positive pattern. A path is owned by the fallback only when it has
+   at least two segments and its first segment is `apps` or `packages`.
+
+Within one group a negation wins over a positive match. A group is decisive
+when at least one pattern matches, positively or negatively. If group 1 is
+decisive, the code returns its answer and does not read group 2. If group 1 is
+not decisive and group 2 is decisive, the code returns the group 2 answer.
+If neither group is decisive and any normalized pattern that does not start
+with `!` exists in either group, the answer is false. An empty normalized
+pattern counts here, because this test reads only the `!` prefix. The fallback
+applies only when no such pattern exists in either group. The read order
+inside one group does not change the result. Any matching negation wins, and
+one matching positive is enough.
+
+The exact `pnpm-workspace.yaml` rules are:
+
+- The key is `packages`. The code reads the file one line at a time. It
+  removes a `\r` at the end of the line. It removes an inline comment when the
+  `#` is outside a quote and the character before it is JavaScript whitespace.
+  It trims the line.
+- A blank line or a line that starts with `#` is skipped.
+- A line that matches `^packages:<js-ws>*\[(.*)\]<js-ws>*$` is a flow list.
+  The code splits the text between the brackets on `,`, trims each item,
+  removes one leading and one trailing quote, and keeps each non-empty item.
+  The flow form ends the read of this file.
+- A line that matches `^packages:<js-ws>*$` starts a block list.
+- In a block list, a line that matches `^-<js-ws>*(.+)$` is one item. The code
+  trims the item and removes one leading and one trailing quote.
+- In a block list, a line that matches `^[A-Za-z0-9_-]+:<js-ws>*` is a new
+  top-level key. The block list ends.
+- Any other line is ignored.
+
+`<js-ws>` is the JavaScript whitespace set: tab, line feed, vertical tab, form
+feed, carriage return, space, no-break space, U+1680, U+2000 to U+200A,
+U+2028, U+2029, U+202F, U+205F, U+3000, and U+FEFF.
+
+A pattern is normalized before matching. The code trims it, removes one
+leading and one trailing quote, removes one leading `./`, and removes each
+trailing `/`. An empty pattern is dropped. A leading `!` marks a negation.
+
+`is_monorepo_root(D)` is true when the two groups hold at least one entry
+whose trimmed text does not start with `!`, or when a marker file exists and
+`apps` or `packages` holds a directory. An empty entry also counts here,
+because this test reads only the `!` prefix. The marker files are
+`pnpm-workspace.yaml`, `turbo.json`, `nx.json`, and `lerna.json`. A marker file
+alone, with no such entry and no such directory, is not a monorepo root.
+
+The reader in `crates/context/src/context.rs` (`read_project_pattern_groups`)
+uses this order: `package.json`, `pnpm-workspace.yaml`, `lerna.json`. This
+section states the `crates/detect/src/design_system.rs` order, because
+`find_design_root` uses it.
+
+Verified against: the tests in `crates/detect/src/design_system.rs` under
+`mod tests`: `monorepo_pnpm_workspace_inherits_root_design` (block list),
+`monorepo_npm_workspaces_and_yarn_object_form` (`workspaces` array and object
+form), `monorepo_lerna_and_impeccable_project_roots` (`lerna.json` and
+`projectRoots`), `pnpm_flow_list_with_inline_comment` (flow list and inline
+comment), `impeccable_project_roots_beat_package_manager_negation` (group
+order and negation), `negated_workspace_package_does_not_inherit` (negation),
+`monorepo_marker_roots_own_apps_and_packages` (marker fallback), and
+`star_owns_direct_children_and_their_nested_packages_only` (positive ancestor
+rule). The oracle goldens `detect-config-cross-project.json`,
+`detect-config-dir-json.json`, `detect-config-from-subdir.json`, and
+`detect-config-page-json.json` also cover the walk and its inheritance. No
+test names the `config.json` then `config.local.json` concatenation order, the
+rejection of an object `projectRoots`, the order among the three package-manager
+files, the conversion of a non-string `workspaces` or `packages` entry, or the
+CRLF and flow-list end rules. Those facts come from
+`read_workspace_pattern_groups` at
+`crates/detect/src/design_system.rs:1192-1254`, `is_monorepo_root` at
+`1272-1288`, normalizing at `1291-1300`, and `monorepo_owns_path` at
+`1343-1437`.
+
 The sidecar is read from the first existing file of:
 
 1. `<design root>/.impeccable/design.json`
@@ -138,6 +260,10 @@ The sidecar is read from the first existing file of:
 
 `<design root>` is the `dir` that the walk returns. It is not always the
 original target directory.
+
+Verified against: `resolve_design_sidecar_path` at
+`crates/detect/src/design_system.rs:194-210`. No test names the sidecar order.
+It comes from that function.
 
 ## Tolerance table
 
@@ -227,11 +353,11 @@ design-system check calls it through `parse_design_color` in
 | `rgb()`, `rgba()` | Three numeric channels. Space or comma separated. An optional alpha comes after `/` or `,`. The parser rounds each channel with `math_round(string_to_number(...))` and does not clamp it. |
 | Hex `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa` | 3, 4, 6, or 8 hexadecimal digits. A 4- or 8-digit form reads the last digit or byte as alpha, divided by 255. |
 | Hex with 5 or 7 digits | The hex pattern matches, but no length branch reads it. The value falls through and is not a color. |
-| `oklch()` | Lightness, chroma, hue. A `%` on lightness divides by 100. The hue takes an optional `deg`. An optional alpha comes after `/`, with an optional `%`. |
+| `oklch()` | Lightness, chroma, hue. A `%` on lightness divides by 100. A `%` on chroma does not match `ANY_OKLCH`, so the value is not a color here. The hue takes an optional `deg`. An optional alpha comes after `/`, with an optional `%`. |
 | `oklab()` | Lightness, a, b. A `%` on lightness divides by 100. A `%` on a or b multiplies by 0.004. An optional alpha. |
-| `lch()` | Lightness, chroma, hue. `none` gives 0 for lightness and chroma. A `%` scales lightness by 100 and chroma by 150. The hue takes an optional `deg`. An optional alpha. |
-| `lab()` | Lightness, a, b. A `%` scales lightness by 100 and a and b by 125. An optional alpha. |
-| `color(space c1 c2 c3 [/ alpha])` | Space separated. Each channel is a number with an optional `%`, or `none`. The space name selects the conversion. An optional alpha. |
+| `lch()` | Lightness, chroma, hue. `none` gives 0 for lightness and chroma. A `%` on lightness divides by 100 and multiplies by 100, so `50%` is `50`. A `%` on chroma divides by 100 and multiplies by 150. The hue takes an optional `deg`. An optional alpha. |
+| `lab()` | Lightness, a, b. A `%` on lightness divides by 100 and multiplies by 100. A `%` on a or b divides by 100 and multiplies by 125. An optional alpha. |
+| `color(space c1 c2 c3 [/ alpha])` | Space separated. Each channel is a number with an optional `%`, or `none`. A `%` channel divides by 100. The space name selects the conversion. An optional alpha. |
 | `hsl()`, `hsla()` | Hue, saturation `%`, lightness `%`. The hue takes an optional `deg`. Comma or space separated. An optional alpha. |
 | `hwb()` | Hue, whiteness `%`, blackness `%`. The hue takes an optional `deg`. An optional alpha. |
 | `color-mix()` | A separate function. |
@@ -353,7 +479,7 @@ Rules:
 
 - The head `color-mix(` is case-insensitive. The function must close.
 - The first top-level argument must start with `in` and one whitespace
-  character. The space name is read but not used.
+  character. The parser does not read the space name and does not use it.
 - There must be exactly three top-level arguments. A comma inside parentheses
   does not split.
 - A component percentage can come before or after the color. The parser tries
@@ -373,6 +499,224 @@ Rules:
 The mix uses the stored sRGB channels. It does not convert the colors to the
 space named after `in`. The mix is premultiplied by alpha.
 
+Verified against:
+
+- `oklch()` and `oklab()`: the test `node_recorded_edges` in
+  `crates/foundation/src/color.rs` (`oklch(0.5 0.1 -50deg / 20%)` gives
+  `rgb(117, 82, 142)` with alpha 0.2), the test
+  `computed_channels_with_exponents_parse`, and the vectors
+  `tests/oracle/vectors/calls/shared.color/oklchToRgb.jsonl` and
+  `oklabToRgb.jsonl`. The browser test
+  `crates/browser/tests/design_system_palette.rs`
+  (`ai_palette_respects_a_documented_oklch_palette`) confirms that Chrome and
+  this parser agree on `oklch()`.
+- `lch()` and `lab()`: the test `node_recorded_edges`
+  (`lab(50% 20% -30%)` gives `rgb(135, 105, 183)`) and the vectors
+  `tests/oracle/vectors/calls/shared.color/lchToRgb.jsonl` and
+  `labToRgb.jsonl`.
+- `color(space ...)`: the test `node_recorded_edges`
+  (`color(display-p3 1 0.5 0)` gives `rgb(255, 118, 0)`) and the vector
+  `tests/oracle/vectors/calls/shared.color/colorFunctionToRgb.jsonl`. The same
+  vector holds `srgb` and `display-p3` calls, and a `rec2020` call that
+  returns `null`.
+- `hsl()` and `hwb()`: the test `node_recorded_edges`
+  (`hsl(400deg, 50%, 50%)` gives `rgb(191, 149, 64)` and
+  `hwb(200 20% 30% / 0.5)` gives `rgb(51, 136, 179)` with alpha 0.5) and the
+  vector `tests/oracle/vectors/calls/shared.color/hslToRgb.jsonl`.
+- `color-mix()`: the test `node_recorded_edges`
+  (`color-mix(in srgb, red 30%, blue 30%)` gives `rgb(128, 0, 128)` with
+  alpha 0.6) and the vector
+  `tests/oracle/vectors/calls/shared.color/parseColorMix.jsonl`.
+- The dispatch and the accepted-form patterns: the vector
+  `tests/oracle/vectors/calls/shared.color/parseAnyColor.jsonl` (503 recorded
+  calls) and the test `basics` in `crates/foundation/src/color.rs`.
+
+No test names the `%` scale on `lch()` lightness or chroma, the `%` scale on
+`oklab()` a and b, the `srgb-linear` space, the `%` channel scale in
+`color()`, or the `oklch()` chroma `%` rejection. Those facts come from
+`parse_color_component` at `crates/foundation/src/color.rs:830-844`, the
+`parse_any_color` dispatch at `crates/foundation/src/color.rs:999-1096`, and
+`color_function_to_rgb` at `crates/foundation/src/color.rs:584-607`.
+
+#### The color-literal gate
+
+`CSS_COLOR_RE` finds candidate spans. A candidate is a color literal only when
+`is_probably_color_literal` returns true. The function does not parse Cascading
+Style Sheets (CSS), JavaScript, HyperText Markup Language (HTML), comments,
+strings, or Uniform Resource Locators (URLs). It reads the text before the
+match, applies three guards, and tests three context patterns. It holds for
+every candidate form: a hex value, `rgb()` or `rgba()`, `oklch()`, or `hsl()`
+or `hsla()`.
+
+`CSS_COLOR_RE` is a hex value of 3 to 8 digits and an ASCII (American Standard
+Code for Information Interchange) word boundary, an `rgb()` or `rgba()`
+function, an `oklch()` function, or an `hsl()` or `hsla()` function. A function match runs to the first `)`. The pattern does not match
+`hwb()`, `oklab()`, `lab()`, `lch()`, `color()`, or a named color.
+
+The function is exact:
+
+```rust
+// crates/detect/src/design_system.rs:1730-1753
+fn is_probably_color_literal(line: &str, start: usize, raw: &str) -> bool {
+    if is_inside_css_attribute_selector(line, start) {
+        return false;
+    }
+    let before = &line[..start];
+    let after = &line[start + raw.len()..];
+    if raw.starts_with('#') {
+        if before.ends_with('&') {
+            return false;
+        }
+        let prev_non_space = before.trim_end_matches(js::is_js_whitespace).chars().last();
+        let next_non_space = after
+            .trim_start_matches(js::is_js_whitespace)
+            .chars()
+            .next();
+        if prev_non_space == Some('>') && next_non_space == Some('<') {
+            return false;
+        }
+    }
+    STYLE_CONTEXT_RE.is_match(before)
+        || CSS_FUNCTION_CONTEXT_RE.is_match(before)
+        || JS_COLOR_KEY_CONTEXT_RE.is_match(before)
+}
+```
+
+`before` is the text from the start of the line to the match. `after` is the
+text from the end of the match to the end of the line. `is_js_whitespace` is
+the JavaScript whitespace set: tab, line feed, vertical tab, form feed,
+carriage return, space, no-break space, U+1680, U+2000 to U+200A, U+2028,
+U+2029, U+202F, U+205F, U+3000, and U+FEFF.
+
+The three context patterns are these. Each one is case-insensitive.
+
+```text
+STYLE_CONTEXT_RE =
+  (?:^|[{<js-ws>;"'`(,])
+  (?: color
+    | background(?:-color|-image)?
+    | border(?:-(?:top|right|bottom|left))?(?:-color)?
+    | outline(?:-color)?
+    | box-shadow | text-shadow | fill | stroke )
+  <js-ws>* : <js-ws>* [^;{}"'`]*
+
+CSS_FUNCTION_CONTEXT_RE =
+  (?:linear-gradient|radial-gradient|conic-gradient|color-mix)\([^)]*$
+
+JS_COLOR_KEY_CONTEXT_RE =
+  (?:^|[,{]<js-ws>*)
+  (?:color|background|backgroundColor|borderColor|outlineColor|fill|stroke|boxShadow|textShadow)
+  <js-ws>* [:]=] <js-ws>* ["'`]? [^"'`,}]*
+```
+
+`STYLE_CONTEXT_RE` and `JS_COLOR_KEY_CONTEXT_RE` use `is_match` on `before`.
+They are not anchored to the end. A style declaration or a JavaScript color
+key anywhere before the match is sufficient. The pattern does not have to
+reach the match. `CSS_FUNCTION_CONTEXT_RE` is anchored to the end. It is true
+only when `before` ends inside an open gradient or `color-mix()` argument.
+
+The attribute selector guard is also exact:
+
+```rust
+// crates/detect/src/design_system.rs:1789-1806
+fn is_inside_css_attribute_selector(line: &str, index: usize) -> bool {
+    let before = &line[..index];
+    let Some(last_open) = before.rfind('[') else {
+        return false;
+    };
+    if let Some(last_close) = before.rfind(']') {
+        if last_close > last_open {
+            return false;
+        }
+    }
+    let after = &line[index..];
+    let close = after.find(']');
+    let block = after.find('{');
+    match close {
+        None => false,
+        Some(c) => block.map(|b| c < b).unwrap_or(true),
+    }
+}
+```
+
+The guard is true when an unclosed `[` is before the match, a `]` is after the
+match, and either there is no `{` after the match or the `]` comes before the
+`{`. A match inside `<selector>[ ... ]` before the declaration block is not a
+color literal.
+
+The caller also skips a whole line before it reads any match. `line_looks_commented`
+trims the line. It is true when the trimmed line starts with `//`, `/*`, `*`,
+or `<!--`. The color branch does not run on that line. A line whose trimmed
+start is not one of those four markers is scanned, even when a comment comes
+later on the line. A `#` comment line is not skipped. A continuation line
+inside a block comment is skipped only when it starts with `*`.
+
+These examples use a style or JavaScript color context before the span unless
+the row states a different case. In this table, Accept means the gate returns
+true. It does not mean the allowlist accepts the color. Reject means the gate
+returns false, so the span is not a candidate.
+
+| Text | Gate result | Reason |
+|---|---|---|
+| `color: #abc` | Accept | `STYLE_CONTEXT_RE` matches `color:` in `before`. |
+| `background-image: url(#abc)` | Accept | `background-image` is a style context. |
+| `{ color: "#abc" }` | Accept | `JS_COLOR_KEY_CONTEXT_RE` matches `{ color:`. |
+| `linear-gradient(#abc, #def)` | Accept | `CSS_FUNCTION_CONTEXT_RE` matches the open call. |
+| `const label = "#abc"` | Reject | No context pattern matches `before`. |
+| `src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='#abc'>"` | Reject | `src` is not a color key, and the space before `fill=` is not the start, a comma, or a `{`. |
+| `background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='#abc'>")` | Accept | `background:` earlier in the line matches. The function does not parse the quoted URL. |
+| `fill: url(#abc)` | Accept | `fill:` is a style context. |
+| `content: url(#abc)` | Reject | `content` is not a context. |
+| `%23abc` inside a data URI | Not a candidate | `CSS_COLOR_RE` finds no `#`. |
+| `color: red; content: "#abc"` | Accept | The function does not parse the string. `color:` earlier in the line matches. |
+| `const msg = "use color: #abc"` | Accept | The function does not parse the string. `color:` inside the string matches. |
+| `[data-color="#abc"]` | Reject | `is_inside_css_attribute_selector` is true. |
+| `&#abc` | Reject | The character directly before `#` is `&`. |
+| `>#abc<` | Reject | The last non-space before is `>`, and the first non-space after is `<`. |
+| `# color: #abc` | Accept | `#` is not a comment marker for this scan. |
+| `color: #abc` on a line inside `/* ... */` that does not start with a comment marker | Accept | The trimmed line does not start with a comment marker, and `color:` matches. |
+| `call(); /* color: #abc */` | Accept | The trimmed line does not start with a comment marker, and `color:` matches. |
+| `// color: #abc` at the start of the trimmed line | Not scanned | `line_looks_commented` skips the line. |
+| `/* color: #abc */` at the start of the trimmed line | Not scanned | `line_looks_commented` skips the line. |
+| `* color: #abc` at the start of the trimmed line | Not scanned | `line_looks_commented` skips the line. |
+| `<!-- color: #abc -->` at the start of the trimmed line | Not scanned | `line_looks_commented` skips the line. |
+| `call(); // color: #abc` | Accept | The trimmed line does not start with a comment marker, and `color:` matches. |
+| `call(); // #abc` | Reject | The trimmed line does not start with a comment marker, and no context pattern matches. |
+| `#abc` | Accept | 3 hex digits, then an ASCII word boundary. |
+| `#abcd` | Accept | 4 hex digits, then an ASCII word boundary. |
+| `#abcde` | Accept by the gate; no finding | 5 hex digits. The parser cannot read it. |
+| `#abcdef1` | Accept by the gate; no finding | 7 hex digits. The parser cannot read it. |
+| `#123456789` | Reject | 9 hex digits. No length from 3 to 8 leaves an ASCII word boundary. |
+| `#abcg` | Reject | `g` is an ASCII word character. No 3-to-8-digit prefix leaves a boundary. |
+| `#abc_` | Reject | `_` is an ASCII word character. |
+| `#abc-def` | Accept, as the partial token `#abc` | The match stops at the hyphen, a non-word character. |
+| `#abcé` | Accept, as the partial token `#abc` | The ASCII word boundary treats `é` as a non-word character. |
+| `#ab` | Reject | Fewer than 3 hex digits. |
+
+The gate accepts a 5- or 7-digit hex span because `CSS_COLOR_RE` reads 3 to 8
+digits. The parser rejects it. The hex branch reads only 3, 4, 6, or 8 digits
+(see the color grammar table). `is_allowed_color_raw` returns true for a value
+the parser cannot read. The check does not report the value. The same rule
+applies to the shadow path.
+
+Verified against: the color branch of `check_source_design_system` at
+`crates/detect/src/design_system.rs:1997-2018`, and the test
+`frontmatter_and_fonts` in `crates/detect/src/design_system.rs` under
+`mod tests` (a `color: #ff0000` declaration gives a `design-system-color`
+finding). The oracle goldens `detect-config-cross-project.json`
+(`background: #33d17a` and `border: 2px solid #999`) and
+`detect-config-css-json.json` (`box-shadow: ... rgba(99, 102, 241, 0.6)`) show
+accepted style declarations and accepted hex and function forms. The test
+`node_recorded_edges` at
+`crates/foundation/src/color.rs:1193` proves that `parse_any_color("#12345")`
+returns None. The test `is_accent_color_cases` at
+`crates/core/src/checks/text_rules.rs:657` also rejects `#12345`. No test
+covers a color inside a comment, a quoted string, a URL or data-URI, a CSS
+attribute selector, an `&` entity, a `>#...<` span, or the exact
+partial-token boundary. Those facts come from `line_looks_commented` at
+`crates/detect/src/design_system.rs:1679-1682`, `is_probably_color_literal`
+at `1730-1753`, and `is_inside_css_attribute_selector` at `1789-1806`.
+
 #### Shadow colors
 
 The design-system check gets shadow colors from two places: the sidecar
@@ -387,22 +731,38 @@ It does not match `hwb()`, `oklab()`, `lab()`, `lch()`, `color()`, or a named
 color.
 
 The source scan supplies the candidate. For each line, find every
-`CSS_COLOR_RE` match. A match is a shadow color when the text before it matches
-`SHADOW_CSS_CONTEXT_RE` or `SHADOW_JS_CONTEXT_RE`. The Cascading Style Sheets
-(CSS) form is a `box-shadow` or `text-shadow` declaration. The JavaScript form
-is a `boxShadow` or `textShadow` assignment. The color can come before or after
-the lengths and `inset`. For example, in `0 4px 24px rgba(20, 33, 43, 0.12)`,
-the match is `rgba(20, 33, 43, 0.12)`.
+`CSS_COLOR_RE` match. A match must first pass `is_probably_color_literal`. It
+must also sit in a color context: a style declaration, a gradient or
+`color-mix()` argument, or a JavaScript color key. A match is a shadow color
+when the text before it matches `SHADOW_CSS_CONTEXT_RE` or
+`SHADOW_JS_CONTEXT_RE`. The Cascading Style Sheets (CSS) form is a
+`box-shadow` or `text-shadow` declaration. The JavaScript form is a
+`boxShadow` or `textShadow` assignment. The color can come before or after the
+lengths and `inset`. For example, in `0 4px 24px rgba(20, 33, 43, 0.12)`, the
+match is `rgba(20, 33, 43, 0.12)`. The lengths and `inset` do not affect the
+match. `css_color_label` trims the match and collapses each whitespace run to
+one space. Then `parse_design_color` reads it.
 
 A multi-shadow list is not split into layers by the design-system check. The
 scan finds every color literal in the list. Each literal is a candidate. A
-comma inside a color function does not split the list, because the pattern
-matches the whole function.
+comma inside a color function does not split the list, because `CSS_COLOR_RE`
+matches the whole function. The shadow context pattern accepts commas, so a
+color in a later layer still sees its `box-shadow` or `boxShadow` keyword.
 
 The comparison uses the 6.0 channel tolerance and the 0.02 alpha tolerance.
 `is_allowed_shadow_color_raw` returns false when the shadow allowlist is empty.
 A color that the general `colors` or `colorMeta` allowlist accepts passes
 before the shadow test runs.
+
+Verified against: the helper test
+`crates/core/src/checks/rules.rs::shadow_helpers_match_node` (a function
+color, a hex color, a named color, a `var()` that yields no color, and a
+`color(display-p3 ...)` span) and the `split_helpers` test at
+`crates/foundation/src/js_ext_a.rs:221-233`. No test names the design-system
+shadow-allowlist branch. It comes from `add_sidecar_shadows` at
+`crates/detect/src/design_system.rs:1079-1096`, `is_allowed_shadow_color_raw`
+at `crates/detect/src/design_system.rs:1584-1595`, and the shadow branch at
+`crates/detect/src/design_system.rs:1997-2018`.
 
 To extract one color from one layer, use the general helper
 `find_shadow_color`. It searches by kind, not by position:
@@ -416,7 +776,9 @@ To extract one color from one layer, use the general helper
 A function match or a hex match goes through `parse_any_color`. The helper
 returns the byte span of the color, so `extract_shadow_lengths` can ignore it.
 To split a multi-shadow value into layers, use `split_commas_outside_parens`.
-It splits at a comma only when no `)` comes before the next `(`.
+It does not split at a comma when the next parenthesis after the comma is `)`.
+It splits at a comma when the next parenthesis is `(` or when no parenthesis
+follows.
 
 `parse_design_color` first calls `parse_any_color`. When that returns None, it
 uses one fallback: `hsl()` or `hsla()` with a hue, saturation percent,
@@ -708,6 +1070,11 @@ re!(VAR_RE, format!("{}\\(", ci("var")));
 re!(
     IMPORTANT_TAIL_RE,
     format!("{WS}*{}{WS}*$", ci("!important"))
+);
+// The case-sensitive twin, used after the value is lowercased.
+re!(
+    IMPORTANT_TAIL_CS_RE,
+    format!("{WS}*!important{WS}*$")
 );
 ```
 
@@ -1319,7 +1686,7 @@ pub fn is_allowed_shadow_color_raw(raw: &str, ds: Option<&DesignSystem>) -> bool
 ```
 
 ```rust
-// crates/detect/src/design_system.rs:94-101 — CSS_COLOR_RE
+// crates/detect/src/design_system.rs:97-105 — CSS_COLOR_RE
 re!(
     CSS_COLOR_RE,
     format!(
@@ -1734,6 +2101,15 @@ one character, including `)` and a line break. So `{ANY}+` can capture a nested
 function such as `calc(...)`, and the final literal `\)` matches the last
 closing parenthesis. The capture is greedy.
 
+The exact pattern is
+`^clamp\({WS}*({ANY}+){WS}*\)$`. The `clamp` head is case-insensitive. The
+greedy `{ANY}+` takes the inner argument text, and the final `{WS}*\)` takes
+the last closing parenthesis.
+
+Verified against: no test names `CLAMP_RE` or `ANY`. Both come from
+`crates/detect/src/util.rs:15` and
+`crates/detect/src/design_system.rs:900-921`.
+
 ```rust
 // crates/detect/src/util.rs:15 — ANY
 pub const ANY: &str = "(?s:.)";
@@ -1849,14 +2225,19 @@ the Font section above.
 
 1. For the sidecar, take each `extensions.shadows[].value` string. Add every
    `CSS_COLOR_RE` match that `parse_design_color` can parse.
-2. For a source line, take each `CSS_COLOR_RE` match. Treat it as a shadow
-   color when the text before it is a `box-shadow` or `text-shadow`
-   declaration, or a `boxShadow` or `textShadow` assignment.
+2. For a source line, take each `CSS_COLOR_RE` match that passes
+   `is_probably_color_literal`. Treat it as a shadow color when the text
+   before it is a `box-shadow` or `text-shadow` declaration, or a
+   `boxShadow` or `textShadow` assignment.
 3. Do not split a multi-shadow list for the design-system check. Each color
    literal in the list is a candidate.
 4. To parse one layer, split the value with `split_commas_outside_parens`.
-   Then take the first color function, else the first hex value, else the
-   first named color with `find_shadow_color`.
+   It does not split at a comma when the next parenthesis is `)`. Then take
+   the first color function, else the first hex value, else the first named
+   color with `find_shadow_color`.
+
+Verified against: `crates/core/src/checks/rules.rs::shadow_helpers_match_node`
+and `crates/foundation/src/js_ext_a.rs` `split_helpers`.
 
 **Radius.**
 

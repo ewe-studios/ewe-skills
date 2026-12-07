@@ -261,6 +261,8 @@ Should pass. The same fixture holds pass cases.
 
 The label is uppercase but not tracked. It does not flag.
 
+Verified against: fixture `tests/fixtures/antipatterns/hero-eyebrow-chip.html`; golden `tests/oracle/golden/detect-fixture-json-hero-eyebrow-chip-html.json` (five hero-eyebrow-chip findings, plus incidental findings from other rules).
+
 ## 7. Source fidelity
 
 The pure law is `check_hero_eyebrow` in

@@ -160,6 +160,8 @@ Should pass.
 
 There is no fixture for this rule. The source has no golden case for it.
 
+Verified against: no antipattern fixture and no detect golden; the rule is read from `analyze_aphoristic_cadence` and the analyzer list in `crates/detect/src/regex_matchers.rs`.
+
 ## 7. Source fidelity
 
 Rust logic: `analyze_aphoristic_cadence`, `NOT_A_RE`, and `SHORT_REBUTTAL_RE`

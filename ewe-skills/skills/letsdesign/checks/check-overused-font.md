@@ -217,6 +217,8 @@ findings: `inter`, `geist`, `montserrat`, `lato`. The companion fixtures
 `overused-font-spellings.html`, and `overused-font-never-loaded.html` cover
 the share, spelling, and never-loaded gates.
 
+Verified against: fixture `tests/fixtures/antipatterns/overused-font.html`; golden `tests/oracle/golden/detect-fixture-json-overused-font-html.json` (four findings: inter, geist, montserrat, and lato).
+
 ## 7. Source fidelity
 
 The Rust browser function is `check_typography` in

@@ -182,6 +182,8 @@ Should pass. The same fixture holds pass cases.
 `text-wrap: balance` stands the check down. A heading whose last line is at
 least 35 percent as wide as the line above also passes.
 
+Verified against: fixture `tests/fixtures/antipatterns/unbalanced-heading.html`; its detect golden has no unbalanced-heading finding because the rule is browser-only.
+
 ## 7. Source fidelity
 
 The pure law is `check_unbalanced_heading` in

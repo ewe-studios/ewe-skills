@@ -292,6 +292,8 @@ flowchart LR
   D -->|no| F[pass]
 ```
 
+Verified against: fixture `tests/fixtures/antipatterns/low-contrast-paint-grounds.html`; golden `tests/oracle/golden/detect-fixture-json-low-contrast-paint-grounds-html.json` (eight low-contrast findings and two gradient-text findings).
+
 ## 7. Source fidelity
 
 Rust: the score is `contrast_findings` in `crates/core/src/checks/rules.rs`.

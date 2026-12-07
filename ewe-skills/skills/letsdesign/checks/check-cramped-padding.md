@@ -320,6 +320,8 @@ Should pass. The same chip gives the text 8 px on each side.
 Fixture: `tests/fixtures/antipatterns/cramped-padding.html`. The measured,
 edges, dividers, and shell variants cover the two shapes and the exclusions.
 
+Verified against: the `cramped-padding*.html` fixtures in `tests/fixtures/antipatterns/`; their `tests/oracle/golden/detect-fixture-json-*-html.json` goldens report 5, 6, 8, 4, and 9 cramped-padding findings.
+
 ## 7. Source fidelity
 
 The Rust browser law is the cramped-padding block of `check_quality` in

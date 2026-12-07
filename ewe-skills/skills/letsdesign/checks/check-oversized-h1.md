@@ -165,6 +165,8 @@ Fixture `tests/fixtures/antipatterns/oversized-h1.html` produces two
 findings: `96px h1, 73 chars` and `80px h1, 76 chars`. The browser companion
 fixtures are `oversized-h1-browser.html` and `oversized-h1-rendered.html`.
 
+Verified against: fixture `tests/fixtures/antipatterns/oversized-h1.html`; golden `tests/oracle/golden/detect-fixture-json-oversized-h1-html.json` (two findings: 96px h1 with 73 characters and 80px h1 with 76 characters).
+
 ## 7. Source fidelity
 
 The Rust law is `check_oversized_h1` in
