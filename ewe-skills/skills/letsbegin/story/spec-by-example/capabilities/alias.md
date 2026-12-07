@@ -62,6 +62,50 @@ assert_eq!(secret, other.secret("owner"));
 assert_ne!(owner, aliases.alias("other"));
 ```
 
+## Alias with a context
+
+`foundation_context` gives a second alias type for tests that own a `Ctx`.
+The type is `ContextualAlias`. The test never constructs it. The `Ctx` holds the values.
+
+```rust
+use foundation_context::Ctx;
+
+let ctx = Ctx::host();
+let owner = ctx.alias("owner");
+let second = ctx.alias("second-owner");
+let fresh = ctx.unique("owner");
+
+assert_eq!(owner.value(), ctx.alias("owner").value());
+assert_ne!(owner.value(), second.value());
+assert_ne!(owner.value(), fresh.value());
+```
+
+| Member | Result |
+| --- | --- |
+| `ctx.alias(key)` | The stable alias for the key. It creates the alias on the first call. |
+| `ctx.unique(key)` | A new alias on every call. |
+| `.value()` | The alias text, for example `owner-00-9f3a2c117d4e1b02`. |
+| `.email(domain)` | An address, for example `owner-00-9f3a2c117d4e1b02@example.test`. |
+| `.secret()` | The correct secret for this alias. |
+| `.wrong_secret()` | An incorrect secret for this alias. |
+
+The value has three parts: the key, a per-key counter, and a random number.
+The context random number generator (RNG) supplies the random number.
+The counter starts at 0 for each key.
+`alias` and `unique` share the counter.
+
+One `Ctx` is one run. A seeded `Ctx` repeats the values.
+Use `Ctx::host()` for a live run. Use `Ctx::with_seed` for deterministic simulation testing (DST).
+
+### Which alias type
+
+| Test shape | Type |
+| --- | --- |
+| The test has no `Ctx`. | `ewe_specs::Alias`. |
+| The test owns a `Ctx`. | `foundation_context::ContextualAlias`. |
+
+Do not copy either type into the project.
+
 ## Python
 
 Python has no `ewe_specs` crate. Define the alias once in the test support module.
@@ -102,3 +146,4 @@ secret = alias.secret()
 2. Create the alias in the DSL. Do not let the scenario choose the concrete value.
 3. Do not clean up after a test. The next run uses a fresh alias.
 4. State the isolation entity in the feature `## Scope` section: a new tenant, a new account, or a new platform.
+5. Use `ctx.alias` for a stable value and `ctx.unique` for a fresh value when the test owns a `Ctx`.
