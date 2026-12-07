@@ -35,6 +35,15 @@ Reason about the problem, ideate with the user reason about whatever you are req
 8. Review your instructions, ensure they make sense, workers will push back against you if its not clear
 9. A task, goal, research without a way for you or the worker to validate it and measure if its correct or clear is bad instruction, you need to clearly articulate and share your critrias with the user so they agree and you also use intelligence to clearly identify if your measurement metrics make sense.
 
+## Assign one worktree
+
+Give each worker one existing checkout at `[project]/.worktrees/[worktree]`.
+Use that checkout for the task, fixes, checks, and follow-up work.
+Keep temporary files and diagnostics inside the assigned checkout.
+Coordinate the order and ownership of edits when workers need the same files.
+Get explicit owner approval before creating another checkout.
+Follow the project's shared Cargo storage rules and wait for its build lock.
+
 ## Workbench coordinator
 
 At the start of a session, look for `.workbenches/` in the repository root.
