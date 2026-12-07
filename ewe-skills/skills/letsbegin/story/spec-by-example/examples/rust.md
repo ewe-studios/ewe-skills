@@ -58,6 +58,7 @@ pub struct SetupMail {
 Use the standard [Alias capability](../capabilities/alias.md) for test values.
 `ewe_specs` provides the type. Import it with `use ewe_specs::Alias;`.
 Do not copy it into the project.
+Mode 2 uses the fixture context: `ctx.alias` returns a stable value, and `ctx.unique` returns a fresh value.
 
 ## Mode 1: A plain protocol driver
 
@@ -80,13 +81,14 @@ pub struct OwnershipDsl<'a, D> {
 }
 
 impl<'a, D: OwnerProtocol> OwnershipDsl<'a, D> {
-    pub fn new(protocol_driver: &'a mut D) -> Self {
-        let alias = Alias::new("owner");
+    pub fn new(protocol_driver: &'a mut D, ctx: &Ctx) -> Self {
+        let owner = ctx.alias("owner");
+        let second = ctx.alias("second-owner");
         Self {
             protocol_driver,
-            first_owner: alias.email("example.test"),
-            second_owner: alias.email("second.example.test"),
-            secret: alias.secret(),
+            first_owner: owner.email("example.test"),
+            second_owner: second.email("example.test"),
+            secret: owner.secret(),
             result: None,
         }
     }
@@ -227,6 +229,7 @@ pub trait Fixture {
 
 ```rust
 use ewe_specs::Fixture;
+use foundation_context::Ctx;
 
 pub struct HttpFixture {
     ctx: Ctx,
@@ -237,7 +240,7 @@ impl Fixture for HttpFixture {
     type ProtocolDriver = HttpOwnerProtocolDriver;
 
     fn setup() -> Self {
-        let ctx = Ctx::new();
+        let ctx = Ctx::host();
         let protocol_driver = HttpOwnerProtocolDriver::new(BASE_URL);
         Self { ctx, protocol_driver }
     }
@@ -255,6 +258,21 @@ impl Fixture for HttpFixture {
 `shutdown` releases real external resources only: a server, a connection, a
 process. It never resets shared data. Tests isolate by alias, not by teardown.
 
+The spec reads the context through a trait. Add the trait next to the fixture.
+
+```rust
+/// Gives the spec access to the fixture context.
+pub trait FixtureCtx {
+    fn ctx(&self) -> &Ctx;
+}
+
+impl FixtureCtx for HttpFixture {
+    fn ctx(&self) -> &Ctx {
+        &self.ctx
+    }
+}
+```
+
 ### The specification
 
 The spec borrows the fixture. The impl adds `F::ProtocolDriver: OwnerProtocol`.
@@ -262,14 +280,14 @@ The spec borrows the fixture. The impl adds `F::ProtocolDriver: OwnerProtocol`.
 ```rust
 use ewe_specs::{specification, scenario, Fixture};
 
-pub struct OwnershipSpec<'a, F: Fixture> {
+pub struct OwnershipSpec<'a, F: Fixture + FixtureCtx> {
     fixture: &'a mut F,
 }
 
 #[specification(tests = fixture_ownership_spec_tests, fixture)]
 impl<'a, F> OwnershipSpec<'a, F>
 where
-    F: Fixture,
+    F: Fixture + FixtureCtx,
     F::ProtocolDriver: OwnerProtocol,
 {
     pub fn new(fixture: &'a mut F) -> Self {
@@ -282,7 +300,8 @@ where
 
     #[scenario]
     pub fn establish_owner_rejects_second_owner(&mut self) {
-        let mut dsl = OwnershipDsl::new(self.protocol_driver());
+        let ctx = self.fixture.ctx().clone();
+        let mut dsl = OwnershipDsl::new(self.fixture.protocol_driver(), &ctx);
         dsl.given_i_established_ownership();
         dsl.when_another_person_claims_ownership();
         dsl.then_the_platform_keeps_the_first_owner();
