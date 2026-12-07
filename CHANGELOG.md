@@ -4,6 +4,17 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-07 - Cached Alias
+
+**Skills:** letsbegin (story, spec-by-example)
+
+**WHAT:** Add `CachedAlias` to the Alias capability. It returns the same value for the same role name in one test case.
+Clone the cache to share the values in several places. Do not share a cache between test cases.
+
+**CHANGED:** The Alias capability documents the cached form.
+
+---
+
 ## 2026-12-06 - Standard Alias Capability
 
 **Skills:** letsbegin (story, spec-by-example)
