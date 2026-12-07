@@ -56,9 +56,52 @@ pub struct SetupMail {
 ## Test values
 
 Use the standard [Alias capability](../capabilities/alias.md) for test values.
-`ewe_specs` provides the type. Import it with `use ewe_specs::Alias;`.
-Do not copy it into the project.
-Mode 2 uses the fixture context: `ctx.alias` returns a stable value, and `ctx.unique` returns a fresh value.
+Two alias types are available: `ewe_specs::Alias` and `foundation_context::ContextualAlias`.
+Do not copy either type into the project.
+
+## Choose the alias source
+
+A spec can use either alias type, in either mode.
+
+| Spec shape | Alias source | Call |
+| --- | --- | --- |
+| Plain protocol driver | `ewe_specs::Alias` | `OwnershipDsl::new(driver)` |
+| Plain protocol driver | `foundation_context::ContextualAlias` | `OwnershipDsl::with_ctx(driver, &ctx)` |
+| Fixture | `ewe_specs::Alias` | `OwnershipDsl::new(fixture.protocol_driver())` |
+| Fixture | `foundation_context::ContextualAlias` | `OwnershipDsl::with_ctx(fixture.protocol_driver(), &ctx)` |
+
+A plain spec that uses a context owns one:
+
+```rust
+use foundation_context::Ctx;
+
+pub struct OwnershipSpec<D> {
+    protocol_driver: D,
+    ctx: Ctx,
+}
+
+#[specification(tests = ownership_spec_tests)]
+impl<D> OwnershipSpec<D>
+where
+    D: OwnerProtocol,
+{
+    pub fn new(protocol_driver: D) -> Self {
+        Self {
+            protocol_driver,
+            ctx: Ctx::host(),
+        }
+    }
+
+    #[scenario]
+    pub fn establish_owner_rejects_second_owner(&mut self) {
+        let mut dsl = OwnershipDsl::with_ctx(&mut self.protocol_driver, &self.ctx);
+        // ...
+    }
+}
+```
+
+Use `Ctx::with_seed` instead of `Ctx::host` to replay a run.
+The fixture section shows the `FixtureCtx` trait.
 
 ## Mode 1: A plain protocol driver
 
@@ -81,14 +124,13 @@ pub struct OwnershipDsl<'a, D> {
 }
 
 impl<'a, D: OwnerProtocol> OwnershipDsl<'a, D> {
-    pub fn new(protocol_driver: &'a mut D, ctx: &Ctx) -> Self {
-        let owner = ctx.alias("owner");
-        let second = ctx.alias("second-owner");
+    pub fn new(protocol_driver: &'a mut D) -> Self {
+        let alias = Alias::new("owner");
         Self {
             protocol_driver,
-            first_owner: owner.email("example.test"),
-            second_owner: second.email("example.test"),
-            secret: owner.secret(),
+            first_owner: alias.email("example.test"),
+            second_owner: alias.email("second.example.test"),
+            secret: alias.secret(),
             result: None,
         }
     }
@@ -273,6 +315,26 @@ impl FixtureCtx for HttpFixture {
 }
 ```
 
+Mode 2 builds the DSL with the fixture context.
+
+```rust
+impl<'a, D: OwnerProtocol> OwnershipDsl<'a, D> {
+    pub fn with_ctx(protocol_driver: &'a mut D, ctx: &Ctx) -> Self {
+        let owner = ctx.alias("owner");
+        let second = ctx.alias("second-owner");
+        Self {
+            protocol_driver,
+            first_owner: owner.email("example.test"),
+            second_owner: second.email("example.test"),
+            secret: owner.secret(),
+            result: None,
+        }
+    }
+}
+```
+
+To use `ewe_specs::Alias` in the fixture, call `OwnershipDsl::new` instead.
+
 ### The specification
 
 The spec borrows the fixture. The impl adds `F::ProtocolDriver: OwnerProtocol`.
@@ -301,7 +363,7 @@ where
     #[scenario]
     pub fn establish_owner_rejects_second_owner(&mut self) {
         let ctx = self.fixture.ctx().clone();
-        let mut dsl = OwnershipDsl::new(self.fixture.protocol_driver(), &ctx);
+        let mut dsl = OwnershipDsl::with_ctx(self.fixture.protocol_driver(), &ctx);
         dsl.given_i_established_ownership();
         dsl.when_another_person_claims_ownership();
         dsl.then_the_platform_keeps_the_first_owner();
@@ -328,7 +390,7 @@ The other scenarios follow the same shape.
 ```rust
 impl<'a, F> OwnershipSpec<'a, F>
 where
-    F: Fixture,
+    F: Fixture + FixtureCtx,
     F::ProtocolDriver: OwnerProtocol,
 {
     pub fn run(&mut self) {
