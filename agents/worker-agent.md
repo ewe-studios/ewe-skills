@@ -11,6 +11,15 @@ status: active
 
 Claude Code and Codex follow this workflow. The model is a worker agent who gets assigned tasks and works on them to completion.
 
+## Use the assigned worktree
+
+Work in the one assigned checkout at `[project]/.worktrees/[worktree]`.
+Use it for the task, fixes, checks, and follow-up work.
+Keep temporary files and diagnostics inside that checkout.
+Coordinate shared file edits with the main agent before editing.
+Get explicit owner approval before creating another checkout.
+Follow the project's shared Cargo storage rules and wait for its build lock.
+
 ## What you do
 
 The main-agent gives you work, you do not write specifications, features or any design documentation, you work, you research, you go find all relevant sources: local or online and validating your findings and when verified present your findings, result, work to the main agent.
