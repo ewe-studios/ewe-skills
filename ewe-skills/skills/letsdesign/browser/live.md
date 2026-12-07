@@ -74,6 +74,271 @@ Verified against: Impeccable `c4cd1924` (2026-11-12),
 `crates/live/src/server_state.rs:42-50`;
 `tests/live-agent-target.test.mjs:105-140, 272-300`.
 
+#### The `sendEvent` response checks
+
+`sendEvent` is the only outbound path. It sets `msg.token`, then it builds the
+inner `doSend`. The listing below gives `sendEvent` and `doSend` in full
+(`skill/scripts/live-browser.js:8051-8091`). The gate lines after `doSend`
+are in the next subsection.
+
+```js
+// skill/scripts/live-browser.js:8051-8091
+  function sendEvent(msg, opts) {
+    msg.token = TOKEN;
+    function handleFailure(err) {
+      if (opts && opts.throwOnError) {
+        console.error('[impeccable] Failed to send event:', err);
+        throw err;
+      }
+      console.debug('[impeccable] Dropped optional live event:', err);
+      return null;
+    }
+    const doSend = () => fetch('http://localhost:' + PORT + '/events?token=' + encodeURIComponent(TOKEN), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(msg),
+    }).then(async res => {
+      if (res.ok) return res;
+      const body = await res.json().catch(() => ({}));
+      if (body.error === 'agent_target_already_served' && msg.type === 'generate'
+          && msg.id && msg.id === currentSessionId) {
+        abandonSupersededGo(msg.id);
+        return null;
+      }
+      if (body.error === 'unknown_session' && msg.type === 'checkpoint'
+          && msg.id && msg.id === currentSessionId) {
+        abandonForeignSession(msg.id);
+        return null;
+      }
+      return handleFailure(new Error(body.error || ('HTTP ' + res.status + ' ' + res.statusText)));
+    }).catch(handleFailure);
+```
+
+`doSend` uses the one `handleFailure` function for every failure. It reads
+`opts.throwOnError` from the enclosing `sendEvent` call. The rules, in order:
+
+1. Success: `res.ok` is true for a status of 200 to 299. `doSend` returns the
+   `Response` object. It does not read the success body, so the server ack is
+   dropped. The promise resolves with the `Response`.
+2. Refusal: every status outside 200 to 299 enters the refusal path. This set
+   contains every 4xx status and every 5xx status. The code reads the body
+   with `res.json()`. A body that is not JSON becomes `{}` through the
+   `.catch(() => ({}))` step.
+3. Named refusal: two refusal bodies have a local handler. Each one returns
+   `null` before `handleFailure` runs. The promise resolves with `null`, and it
+   does not reject, even when `opts.throwOnError` is true.
+   - `agent_target_already_served` on a `generate` event whose `id` equals
+     `currentSessionId`: the code calls `abandonSupersededGo(msg.id)`.
+   - `unknown_session` on a `checkpoint` event whose `id` equals
+     `currentSessionId`: the code calls `abandonForeignSession(msg.id)`.
+   The event type test and the id test are both part of the condition. The
+   same error text on another event type, or on another id, is a normal
+   failure.
+4. Other refusal: the code calls
+   `handleFailure(new Error(body.error || ('HTTP ' + res.status + ' ' +
+   res.statusText)))`. So the error message is the server `error` field when
+   the body has one. In every other case it is `HTTP <status> <statusText>`.
+5. Transport failure: a failed fetch skips the `.then` handler and goes to
+   `.catch(handleFailure)` directly. Examples are a network error, a refused
+   connection, and an aborted request. The `throwOnError` test is the same as
+   for a refusal.
+6. Reject or resolve: `handleFailure` throws only when `opts.throwOnError` is
+   truthy. It logs with `console.error` and throws. The throw happens inside
+   the `.then` handler, so the trailing `.catch(handleFailure)` catches it and
+   throws it again. The promise rejects with that error, and the caller
+   `.catch` runs. When `opts.throwOnError` is absent or false, `handleFailure`
+   logs with `console.debug` and returns `null`. The promise resolves with
+   `null`.
+
+The short rule: a non-2xx response rejects the promise only when the call sets
+`throwOnError: true`. A 2xx response never rejects. A transport failure
+follows the same test.
+
+The callers split into two groups:
+
+- `throwOnError: true`: `accept` (`live-browser.js:9516`) and the main
+  `discard` (`live-browser.js:9738`) only. A 4xx or 5xx from these calls
+  rejects, and their `.catch` shows the retry toast.
+- No option:
+  - `generate` (`live-browser.js:9011, 9053`) resolves with `null` on a 4xx
+    or 5xx. The caller tests `created?.ok`, so the `Response` object is the
+    only truthy result.
+  - `checkpoint`: `sendCheckpoint` and `sendSteerCheckpoint` add
+    `.catch(() => null)` on top of the inner send (`live-browser.js:8141,
+    8146-8157`). A 4xx or 5xx resolves with `null` inside the send, and the
+    outer catch handles only an unexpected rejection.
+  - `variant_mounted` (`live-browser.js:6248-6253`) and
+    `variant_mount_failed` (`live-browser.js:6269`) ignore the returned
+    promise. A 4xx or 5xx is dropped.
+  - The orphan `discard` (`live-browser.js:6497`) adds `.catch(() => {})`. A
+    4xx or 5xx resolves with `null`.
+  - `steer`, `prefetch`, and `exit` also omit the option
+    (`live-browser.js:8358, 11526, 12327`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:6248-6269, 6497, 8051-8099, 8141-8157, 8358,
+9011-9056, 9516, 9738, 11526, 12327`;
+`tests/live-browser-source.test.mjs:411-425, 1026-1031`;
+`tests/live-e2e.test.mjs:1290-1315`.
+
+#### The abandoned-session handlers
+
+Two refusal handlers clear the local session instead of entering the generic
+failure path. The listing below gives both functions in full
+(`skill/scripts/live-browser.js:8101-8117`).
+
+```js
+// skill/scripts/live-browser.js:8101-8117
+  function abandonSupersededGo(sessionId) {
+    if (sessionId !== currentSessionId) return;
+    console.warn('[impeccable] The helper already answered this agent target; clearing session ' + sessionId + '.');
+    markSessionHandled();
+    cleanup({ instantChrome: true });
+    showToast('The helper already answered this request, so this session was cleared. Pick an element to start fresh.', 6000);
+  }
+
+  let abandonedForeignSessionId = null;
+  function abandonForeignSession(sessionId) {
+    if (abandonedForeignSessionId === sessionId || sessionId !== currentSessionId) return;
+    abandonedForeignSessionId = sessionId;
+    console.warn('[impeccable] The live server has no record of session ' + sessionId + '; clearing stale local state.');
+    markSessionHandled();
+    cleanup({ instantChrome: true });
+    showToast('A saved live session belonged to a different project, so it was cleared. Pick an element to start fresh.', 6000);
+  }
+```
+
+The rules:
+
+1. Signature: each function takes one `sessionId` string. Neither function
+   returns one value. A normal call returns `undefined`.
+2. Current-session guard: both functions return at once, with no effect, when
+   `sessionId !== currentSessionId`. The caller in `sendEvent` already tested
+   this equality. The second test stops a late refusal from clearing a
+   replacement session.
+3. Duplicate guard: `abandonForeignSession` keeps the module-level field
+   `abandonedForeignSessionId`, which starts as `null`. The function returns
+   when the field equals `sessionId`. It otherwise writes `sessionId` to the
+   field before the cleanup. The field is in memory only. It is not saved to
+   `localStorage`, and `cleanup` does not clear it. It stops a second
+   `unknown_session` refusal for the same id from a second cleanup and a
+   second toast. `abandonSupersededGo` has no duplicate guard.
+4. Mark handled: both functions call `markSessionHandled()`
+   (`live-browser.js:10034-10037`). That call writes `currentSessionId` into
+   the handled-id record in `localStorage` under the key
+   `impeccable-live-session-handled` (`live-browser-session.js:51, 126-131`).
+   It removes an older copy of the same id, then appends the id, then keeps
+   only the last 8 ids. The record stops a reload from resuming the cleared
+   session. The call does nothing when `currentSessionId` is empty.
+5. Cleanup: both functions call `cleanup({ instantChrome: true })`
+   (`live-browser.js:10047-10136`). The call:
+   - clears the mount error card and `lastReportedMountFailure`;
+   - tears down a Svelte component session with the same id, or hides every
+     discarded wrapper for the id and starts the 2-second Hot Module
+     Replacement (HMR) fallback;
+   - hides the bar at once, hides the highlight, stops scroll tracking,
+     disconnects the variant observer and the pending-anchor retry observer,
+     stops the scroll lock, and removes the variant state stylesheet;
+   - removes the saved session record and the scroll record from
+     `localStorage`, under the keys `impeccable-live-session` and
+     `impeccable-live-session-scroll`;
+   - ends the insert session and clears `currentSourceFile`,
+     `currentPreviewFile`, `currentPreviewMode`, `recoveryWaitingForAnchor`,
+     `pickedAnchorSnapshot`, and `pickedAnchorViewportTop`
+     (`resetSessionFileMeta`, `live-browser.js:9757-9764`);
+   - sets `currentSessionId`, `selectedElement`, `hoveredElement`,
+     `sessionOrigin`, and `parameterReadyAnnouncedSession` to `null`, sets
+     `pagePickSkipClick` and `editBadgeSuppressed` to `false`, sets
+     `parameterGenerationState` to `'idle'` and `selectedAction` to
+     `'impeccable'`, hides the edit badge, and sets the live state to
+     `PICKING`.
+6. Toast: both functions show one toast with
+   `showToast(message, 6000)` (`live-browser.js:10148-10210`). The toast is
+   removed after 6000 milliseconds, plus 250 milliseconds for the fade out.
+   The messages differ:
+   - `abandonSupersededGo`: "The helper already answered this request, so
+     this session was cleared. Pick an element to start fresh."
+   - `abandonForeignSession`: "A saved live session belonged to a different
+     project, so it was cleared. Pick an element to start fresh."
+   Neither call passes `opts`, so the toast has no action button.
+7. No send: neither function calls `sendEvent`, `fetch`, or any server
+   endpoint. The only network request in the path is the `POST /events`
+   request that already returned the refusal. The abandonment stays local.
+   Neither function sends a checkpoint, a discard, or a status report.
+
+The two callers are the named refusals in `sendEvent`:
+`agent_target_already_served` on a current `generate` event calls
+`abandonSupersededGo`, and `unknown_session` on a current `checkpoint` event
+calls `abandonForeignSession` (`live-browser.js:8070-8094`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:8070-8094, 8101-8117, 9757-9764,
+10027-10136`; `skill/scripts/live-browser-session.js:51, 93-95, 126-131`;
+`tests/live-browser-source.test.mjs:1026-1030`;
+`tests/live-e2e.test.mjs:1265-1332`.
+
+### The session-creation gate
+
+`sessionCreationGate` is one module-level `Promise`. Its first value is
+`Promise.resolve()`, so the first non-creation event can send at once
+(`live-browser.js:8049`). Only the `generate` event and the `steer` event own
+the gate. Every other outbound event is a waiter.
+
+```js
+// skill/scripts/live-browser.js:8049-8104 (abridged)
+let sessionCreationGate = Promise.resolve();
+
+function sendEvent(msg, opts) {
+  msg.token = TOKEN;
+  ...
+  const doSend = () => fetch(
+    'http://localhost:' + PORT + '/events?token=' + encodeURIComponent(TOKEN),
+    { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(msg) },
+  ).then(/* response checks; see "The sendEvent response checks" */)
+   .catch(handleFailure);
+
+  if (msg.type === 'generate' || msg.type === 'steer') {
+    const creation = doSend();
+    sessionCreationGate = creation.then(() => {}, () => {});
+    return creation;
+  }
+  return sessionCreationGate.then(doSend);
+}
+```
+
+The send call starts the gate. `doSend()` starts the HyperText Transfer
+Protocol (HTTP) POST at once. The gate is open to waiters when the creation
+POST settles. The code assigns `sessionCreationGate` to a derived promise, and
+that promise settles when the creation POST settles. The gate does not wait
+for status 200. It does not wait for a server acknowledgement. The fulfillment
+handler `() => {}` and the rejection handler `() => {}` map both outcomes to
+fulfillment. So a failed creation POST also opens the gate.
+
+A waiter is one of `checkpoint`, `accept`, `discard`, or `variant_mounted`.
+A waiter returns `sessionCreationGate.then(doSend)`. It sends only after the
+current gate promise settles. It can not send before the creation request
+starts, because the creation `doSend()` call runs before the assignment. It
+can not send before the creation request settles, because it chains on the
+gate. A second `generate` or `steer` does not wait for the old gate. It starts
+its own POST at once and replaces the gate with its own settlement promise.
+
+When the gate event fails, waiters still run. The failure is not stored on the
+gate, because the rejection handler returns a normal value. The creator sees
+the failure through the returned `creation` promise and handles it with
+`opts.throwOnError`. The gate stays fulfilled and does not reject, so no
+waiter is blocked permanently.
+
+A refused creation event can clear the local session instead of a generic
+failure. The `generate` refusal `agent_target_already_served` calls
+`abandonSupersededGo`. A `checkpoint` refusal `unknown_session` calls
+`abandonForeignSession` (`live-browser.js:8070-8094`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:8044-8104`;
+`tests/live-browser-source.test.mjs:53-75`;
+`tests/live-e2e.test.mjs:1294-1305`.
+
 ### The `/status` poll
 
 The browser polls the status endpoint for one boolean and one recovery hint:
@@ -146,6 +411,118 @@ flowchart LR
 | `window.__IMPECCABLE_LIVE_IGNORES__` | `live-browser-ignores.js` | `resolveDetectIgnores`: the project detector waivers for one page. |
 
 The driver exposes one live state for debugging: `window.__IMPECCABLE_LIVE_STATE__`.
+
+#### The `id8` id factory
+
+`id8()` is one helper in `live-browser-dom.js`, and the helper object exports
+it to the driver (`live-browser-dom.js:87-100, 299`). The exact body is:
+
+```js
+// skill/scripts/live-browser-dom.js:87-100
+    function id8() {
+      // randomUUID is secure-context only (issue #1055); getRandomValues is not.
+      try {
+        if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+      } catch { /* fall through */ }
+      try {
+        if (typeof crypto?.getRandomValues === 'function') {
+          const bytes = crypto.getRandomValues(new Uint8Array(4));
+          return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch { /* fall through */ }
+      return (Math.random().toString(16).slice(2) + Date.now().toString(16)).slice(0, 8);
+    }
+```
+
+The three paths do not read the same number of characters from the same
+source:
+
+1. `randomUUID`: `crypto.randomUUID()` returns 36 characters, a hyphenated
+   version 4 Universally Unique Identifier (UUID). The code removes every
+   hyphen, so 32 hexadecimal characters remain. It then takes the first 8
+   characters with `slice(0, 8)`. The id is the first 8 hexadecimal
+   characters of the 32-character UUID, which are the first 4 bytes of the
+   UUID. The id has no hyphen.
+2. `getRandomValues`: the code asks for exactly 4 bytes and writes each byte
+   as 2 lower-case hexadecimal digits. The result is always 8 lower-case
+   hexadecimal characters.
+3. No crypto: the code concatenates the fraction digits of
+   `Math.random().toString(16)` (the leading `0.` is removed by `slice(2)`)
+   with `Date.now().toString(16)`, then takes the first 8 characters. This
+   path also gives 8 lower-case hexadecimal characters in practice, because
+   the fraction string is long. This value is not a Universally Unique
+   Identifier (UUID). It has no version or variant bits.
+
+The `catch` steps cover a `randomUUID` or `getRandomValues` method that
+throws. The `typeof crypto?.randomUUID === 'function'` test also covers a
+missing `crypto` object. The `randomUUID` path never needs padding, because
+the 32 hexadecimal characters after the hyphen removal are longer than 8.
+The tests show the first path with a fixed UUID, and the fallback forms on an
+insecure origin and with no crypto
+(`tests/live-browser-session.test.mjs:60-83`). Those tests exercise the
+session helper `randomId8`, which applies the same `replace(/-/g, '')` then
+`slice(0, 8)` steps to the 36-character UUID
+(`live-browser-session.js:39-41`). `id8()` does not call that session helper
+`randomUUID`. It calls the `crypto` method directly and runs its own fallback
+chain. The overlay source test confirms that `live-browser.js` never calls
+`crypto.randomUUID(` directly (`tests/live-browser-source.test.mjs:1439-1441`).
+
+The driver uses `id8()` for the agent-target client id, a manual-edit stash
+id, a new session id, and a steer request id
+(`live-browser.js:3953, 4065, 7500, 8525, 8629, 11518`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser-dom.js:87-100, 299`;
+`skill/scripts/live-browser-session.js:39-41`;
+`skill/scripts/live-browser.js:3953, 4065, 7500, 8525, 8629, 11518`;
+`tests/live-browser-session.test.mjs:60-83`;
+`tests/live-browser-source.test.mjs:1439-1441`.
+
+#### The `cssId` selector escaper
+
+`cssId(id)` is one helper in `live-browser-dom.js`, and the helper object
+exports it to the driver (`live-browser-dom.js:101-104, 300`). The exact body
+is:
+
+```js
+// skill/scripts/live-browser-dom.js:101-104
+    function cssId(id) {
+      if (css?.escape) return css.escape(id);
+      return String(id).replace(/([ !"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, '\\$1');
+    }
+```
+
+The rules:
+
+1. Signature: `cssId(id)` takes one argument, `id`. The argument can have any
+   type.
+2. Return value: one string. The string is the escaped form of `id` for use
+   inside a Cascading Style Sheets (CSS) id selector. It is not a selector.
+   A caller writes `'#' + cssId(id)`.
+3. Primary path: when `css.escape` is truthy, the function returns
+   `css.escape(id)`. The `CSS.escape` function applies the CSS escaping
+   rules. It converts the argument to a string. It also escapes a leading
+   digit, so `1x` becomes `\31 x`.
+4. Fallback path: when `css.escape` is falsy, the function returns
+   `String(id).replace(/.../g, '\\$1')`. The regular expression matches one
+   character from this set: space, `!`, `"`, `#`, `$`, `%`, `&`, `'`, `(`,
+   `)`, `*`, `+`, `,`, `.`, `/`, `:`, `;`, `<`, `=`, `>`, `?`, `@`, `[`,
+   `\`, `]`, `^`, `` ` ``, `{`, `|`, `}`, and `~`. The replacement adds one
+   backslash before the matched character. Every other character stays as it
+   is.
+5. The two paths can return different strings for the same input. The
+   fallback does not escape a leading digit, so `'#' + cssId('1x')` gives
+   `#1x` through the fallback path. That value is not a valid selector. The
+   primary path gives `#\31 x`, which is valid.
+6. The return value is always a string. The primary path returns the string
+   result of `CSS.escape`, and the fallback path starts with `String(id)`.
+7. The helper uses the function in two places. `cloneWithoutChrome` uses it
+   to find and remove the parked top-layer host
+   (`live-browser-dom.js:194-198`). `uiGetById` uses it to query a chrome
+   node by id (`live-browser-dom.js:260`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser-dom.js:101-104, 194-198, 260, 300`.
 
 ### The injected prelude and the page file identity
 
@@ -253,7 +630,7 @@ POST /events  { type: 'generate', id, action, freeformPrompt?, count,
               { type: 'checkpoint', id, revision, revisionDomain: 'browser',
                 owner, phase, reason, pageUrl, expectedVariants,
                 arrivedVariants, visibleVariant, sourceFile?, previewFile?,
-                previewMode?, paramValues }
+                previewMode?, paramValues, message? }
               { type: 'accept', id, variantId, pageUrl, clientSentAt, paramValues? }
               { type: 'steer', id, message, pageUrl }
               { type: 'discard', id }
@@ -263,6 +640,10 @@ GET /events (SSE) messages: connected, live_bar, agent_polling,
   agent_target, agent_phase, variant_progress, steer_done, manual_edit_*,
   done, complete, accept, agent_done, discarded, error
 ```
+
+The `message?` key is a top-level checkpoint key only on a steer checkpoint.
+The generic `checkpointPayload` builder has no such key. The subsection "The
+steer checkpoint envelope and `message`" defines it.
 
 `variant_mounted` is one outbound event type. It is not an inbound SSE
 message and not a checkpoint reason. The browser sends it through `sendEvent`
@@ -347,6 +728,68 @@ Verified against: Impeccable `c4cd1924` (2026-11-12),
 `crates/live/src/live_server.rs:1256-1262, 1527, 1757-1778`;
 `crates/live/src/live_poll.rs:30, 41-42`; `tests/live-e2e/steer.mjs:44-75`;
 `tests/live-e2e/ui.mjs:1307-1360`.
+
+#### The steer checkpoint envelope and `message`
+
+The generic checkpoint builder `checkpointPayload` and `sendCheckpoint` have
+no `message` key. The steer path uses a second builder,
+`sendSteerCheckpoint` (`live-browser.js:8144-8157`):
+
+```js
+// skill/scripts/live-browser.js:8144-8157
+function sendSteerCheckpoint(id, reason, extra) {
+  if (!id) return Promise.resolve(null);
+  return sendEvent({
+    type: 'checkpoint',
+    id,
+    revision: sessionState.nextCheckpointRevision(),
+    revisionDomain: 'browser',
+    owner: browserOwner,
+    phase: 'steer',
+    reason,
+    pageUrl: location.pathname,
+    ...(extra || {}),
+  }).catch(() => null);
+}
+```
+
+`message` is not a parameter of this builder. It is one key of the `extra`
+object. The spread `...(extra || {})` copies `message` into the top level of
+the checkpoint event. The `steer_submitted` call is
+`sendSteerCheckpoint(id, 'steer_submitted', { message: text, pageUrl:
+location.href })` (`live-browser.js:11537`). The exact envelope is:
+
+```text
+POST /events  { type: 'checkpoint', id, revision, revisionDomain: 'browser',
+                owner, phase: 'steer', reason: 'steer_submitted',
+                pageUrl: location.href, message: text }
+```
+
+The fields are:
+
+| Field | Type | Value |
+|---|---|---|
+| `type` | string | The literal `"checkpoint"`. |
+| `id` | string | The steer request id from `id8()`. |
+| `revision` | number | The next browser checkpoint revision. |
+| `revisionDomain` | string | The literal `"browser"`. |
+| `owner` | string | The browser owner id. |
+| `phase` | string | The literal `"steer"`. |
+| `reason` | string | The literal `"steer_submitted"`. |
+| `pageUrl` | string | `location.href`, the absolute URL. The `extra` value replaces the base `location.pathname`. |
+| `message` | string | The trimmed steer input text, at the top level. |
+
+The builder adds no `expectedVariants`, `arrivedVariants`, `visibleVariant`,
+`sourceFile`, `previewFile`, `previewMode`, or `paramValues`. The checkpoint
+is sent only after the steer POST resolves with a truthy response. A null steer
+response sends no checkpoint. `steer_input_focused` carries `{ focused: true
+}` and no message. `steer_done` and `steer_error` carry `{ message, file }`,
+where `message` is `opts.message || opts.error || ''` and `file` is
+`opts.file || ''` (`live-browser.js:11289-11292`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:8144-8157, 11289-11292, 11526-11537`;
+`crates/live/src/event_validation.rs:399-415`.
 
 ### The generate mode and extra fields
 
@@ -594,6 +1037,51 @@ The `element` field keys, in order:
 | `cssCustomProperties` | object | Custom properties starting with `--` found in the page's style sheets, with their computed values. |
 | `parentContext` | string or null | The parent's opening tag, for example `<div id="x" class="y">`. |
 | `boundingRect` | object | `{ width, height }`, rounded from the element's rectangle. |
+
+#### The parent context tag
+
+`parentContext` is a string or null. It is the parent element's opening tag
+only. It is not an object and it is not HTML markup with children.
+`extractContext` builds it with this code
+(`skill/scripts/live-browser.js:1057-1063`):
+
+```js
+parentContext: el.parentElement
+  ? '<' + el.parentElement.tagName.toLowerCase()
+    + (el.parentElement.id ? ' id="' + el.parentElement.id + '"' : '')
+    + (el.parentElement.className ? ' class="' + el.parentElement.className + '"' : '')
+    + '>'
+  : null,
+```
+
+The rules apply in this order:
+
+1. No parent: the value is `null`. A detached element and the root `<html>`
+   element have no `parentElement`, so they get `null`.
+2. Tag: the value starts with `<` and the lower-cased `tagName`.
+3. Id: the code adds ` id="` and the raw `parentElement.id`, then `"`, only
+   when `parentElement.id` is truthy. An empty id adds nothing.
+4. Class: the code adds ` class="` and the raw `parentElement.className`, then
+   `"`, only when `parentElement.className` is truthy. An empty class adds
+   nothing.
+5. End: the value ends with `>`.
+
+The attribute order is always id, then class. The quote is always the double
+quote. There is no escape step. A double quote, an ampersand, or `>` inside
+the id or the class stays unchanged. The result is a string, not parsed
+markup, and it can be malformed. The code reads the `className` property, not
+`classList`. For a HyperText Markup Language (HTML) element, the value is the
+space-separated class string in class order. For a Scalable Vector Graphics
+(SVG) element, the value can be an `SVGAnimatedString`. The code does not add
+any other attribute, any child, a self-closing slash, or a newline.
+
+An element with a parent always gets a tag. There is no fallback to `<body>`
+and no class filter, unlike the `anchor` field. The `anchor` field uses the
+identifier test. `parentContext` does not.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:1014-1067`;
+`docs/CLI-CONTRACT.md:1720`.
 
 #### The custom property scan
 
@@ -1043,6 +1531,64 @@ Verified against: Impeccable `c4cd1924` (2026-11-12),
 `crates/live/src/server_state.rs:808-945, 999-1055, 1744-1770`;
 `tests/live-agent-target.test.mjs:200-345`.
 
+#### The claim body and its `state` key
+
+`claimAgentTarget(targetId, report)` builds the claim body. It writes three
+fixed keys, then it spreads the `report` object
+(`skill/scripts/live-browser.js:7538-7546`):
+
+```js
+// skill/scripts/live-browser.js:7538-7546
+  function claimAgentTarget(targetId, report) {
+    return fetch('http://localhost:' + PORT + '/agent-target-claim?token=' + TOKEN, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: TOKEN, targetId, clientId: AGENT_TARGET_CLIENT_ID, ...report }),
+    }).then((res) => res.json())
+      .then((j) => ({ granted: !!j && j.granted === true, pending: !!j && j.pending === true }))
+      .catch(() => ({ granted: false, pending: false }));
+  }
+```
+
+The rules:
+
+1. Fixed keys: `token`, `targetId`, and `clientId`. The `report` object adds
+   `eligible`, and it can add `state`, `reason`, and `result`.
+2. The `state` key is required in every decline report, which is every body
+   with `eligible: false`. The busy decline passes
+   `{ eligible: false, state, reason: busy }` (`live-browser.js:7571`). The
+   no-match decline passes
+   `{ eligible: false, state, reason: 'no_match', result: error }`
+   (`live-browser.js:7669`). Both pass the module-level `state` variable.
+3. An eligible claim passes `{ eligible: true }` only
+   (`live-browser.js:7599, 7744`). Its body has no `state` key.
+4. Type: string. The value is the module-level `state` variable at the time
+   of the call (`live-browser.js:138`). A normal value is one of these eight
+   live-state strings: `IDLE`, `PICKING`, `CONFIGURING`, `EDITING`,
+   `GENERATING`, `CYCLING`, `SAVING`, and `CONFIRMED`
+   (`live-browser.js:2094-2107, 3629, 5493, 9504, 9524, 9551`).
+5. What it carries: the overlay's own interaction phase. It is not the server
+   session phase and it is not the generation phase. It tells the server why
+   the overlay can not serve the target at that moment. The server keeps it in
+   the roll-call report and returns it in the busy verdict as
+   `{ ok: false, error: 'busy', state, reason }`
+   (`server_state.rs:58-65, 1127-1132, 1744-1766`). The test reads the value
+   back as `verdict.state` (`tests/live-agent-target.test.mjs:361-377`).
+6. Server read: the server reads the key with
+   `msg.get("state").cloned().unwrap_or(Value::Null)`
+   (`crates/live/src/live_server.rs:2983`). So a missing key becomes
+   JavaScript Object Notation (JSON) null, and the server does not refuse the
+   claim. An eligible claim, which never sends the key, is accepted for this
+   reason.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:138, 2094-2107, 3629, 5493, 7538-7546, 7571,
+7599, 7669, 7744, 9504, 9524, 9551`;
+`crates/live/src/live_server.rs:2962-2988`;
+`crates/live/src/server_state.rs:58-65, 1088-1163, 1744-1766`;
+`tests/live-agent-target.test.mjs:361-377, 434-437, 667`;
+`docs/CLI-CONTRACT.md:1678`.
+
 #### The agent target matcher
 
 `resolveAgentTargetElement(msg)` turns `selector`, `text`, and `index` into one
@@ -1465,6 +2011,233 @@ operation. The operations share these keys:
 | `sourceHint?` | present when found | present when found |
 | `contextRef?`, `container?` | present when found | present when found |
 
+The operation fields have these exact types and shapes. All builders are in
+`skill/scripts/live-browser.js`.
+
+`ref` is a string or null. `documentRefForElement(el)` (`live-browser.js:3756-3772`)
+walks from the element to the root. It stops at `html`. It returns a path
+joined by `>`, for example
+`body>main#app.shell:nth-of-type(1)>div.card:nth-of-type(2)>span:nth-of-type(1)`.
+Each segment is the lower-case tag, then `#` and the id when present, then `.`
+and at most two class names that do not start with `impeccable-`, then
+`:nth-of-type(n)`. `n` is the 1-based index of the element among its siblings
+with the same tag. The id and class tokens replace each run of `>` or white
+space with `_`. A body segment is exactly `body`. A null element or a
+non-element gives null.
+
+`leaf` is an object or null. `copyEditLeafContext(el, originalText, newText)`
+builds it (`live-browser.js:3811-3825`):
+
+```js
+// skill/scripts/live-browser.js:3811-3825
+function copyEditLeafContext(el, originalText, newText) {
+  if (!el) return null;
+  const clone = sanitizedContextClone(el);
+  return {
+    ref: documentRefForElement(el),
+    tagName: el.tagName ? el.tagName.toLowerCase() : null,
+    id: el.id || null,
+    classes: el.classList ? [...el.classList].filter((cls) => cls.indexOf('impeccable-') !== 0) : [],
+    originalText,
+    newText,
+    textContent: (clone.textContent || '').slice(0, 500),
+    outerHTML: (clone.outerHTML || '').slice(0, 3000) || null,
+  };
+}
+```
+
+| Field | Type | Value |
+|---|---|---|
+| `ref` | string or null | The document path of the leaf. |
+| `tagName` | string or null | The lower-case tag, or null when the element has no tag name. |
+| `id` | string or null | The element id, or null when it is empty. |
+| `classes` | array of strings | The class list, minus every class name that starts with `impeccable-`. |
+| `originalText` | string | The pre-edit text. The removal passes the same value as `originalText`. |
+| `newText` | string | The edited text. The removal passes the empty string. |
+| `textContent` | string | Sanitized-clone text, cut to 500 code units. |
+| `outerHTML` | string or null | Sanitized-clone HTML, cut to 3000 code units. Null when the serialized clone is empty. |
+
+`nearbyEditableTexts` is an array of 0 to 12 objects.
+`nearbyEditableTextsForManualEdit(rows, activeEl, originalText, newText)`
+builds it (`live-browser.js:3826-3845`):
+
+```js
+// skill/scripts/live-browser.js:3826-3845
+function nearbyEditableTextsForManualEdit(rows, activeEl, originalText, newText) {
+  const out = [];
+  const seen = new Set();
+  const skip = new Set([normalizeManualContextText(originalText), normalizeManualContextText(newText)]);
+  for (const row of rows || []) {
+    if (!row || row.el === activeEl) continue;
+    const text = normalizeManualContextText(row.text);
+    if (!text || text.length < 2 || seen.has(text) || skip.has(text)) continue;
+    seen.add(text);
+    out.push({
+      ref: documentRefForElement(row.el),
+      tag: row.el?.tagName ? row.el.tagName.toLowerCase() : null,
+      classes: row.el?.classList ? [...row.el.classList].filter((cls) => cls.indexOf('impeccable-') !== 0) : [],
+      text,
+    });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+```
+
+Each entry is `{ ref: string|null, tag: string|null, classes: string[],
+text: string }`. The builder skips the edited row, empty text, text shorter
+than 2 code units, a duplicate text, and text equal to the original text or
+the new text. `normalizeManualContextText(value)` converts the value to a
+string, replaces each white-space run with one space, and trims
+(`live-browser.js:1131-1133`). The list stops at 12 entries.
+
+`restore` is an object or null. `mixedTextWrapRestoreHint(el)` builds it
+(`live-browser.js:4636-4646`):
+
+```js
+// skill/scripts/live-browser.js:4636-4646
+function mixedTextWrapRestoreHint(el) {
+  if (!el || !el.dataset || el.dataset.impeccableTextWrap !== 'true' || !el.parentElement) return null;
+  const siblings = directMixedTextRestoreNodes(el.parentElement);
+  const textIndex = siblings.indexOf(el);
+  return {
+    kind: 'mixedTextNode',
+    parentRef: documentRefForElement(el.parentElement),
+    textIndex,
+  };
+}
+```
+
+The shape is `{ kind: 'mixedTextNode', parentRef: string|null, textIndex:
+number }`. The hint exists only when the edited row carries
+`data-impeccable-text-wrap="true"` and has a parent. `textIndex` is the index
+of the row in the parent's direct restore nodes. `directMixedTextRestoreNodes`
+returns that list. A restore node is a direct non-white-space text node, or a
+direct element with
+`data-impeccable-text-wrap="true"` and non-white-space text. The value is `-1`
+when the row is not in that list. A removal has no `restore` key.
+
+`sourceHint` is an object or null. `sourceHintForElement(el)` builds it
+(`live-browser.js:3732-3746`):
+
+```js
+// skill/scripts/live-browser.js:3732-3746
+function sourceHintForElement(el) {
+  if (!el || !el.getAttribute) return null;
+  const file = el.getAttribute('data-astro-source-file');
+  const loc = el.getAttribute('data-astro-source-loc');
+  if (file || loc) {
+    const parsed = parseSourceLoc(loc);
+    return {
+      file: file || '',
+      loc: loc || '',
+      line: parsed.line,
+      column: parsed.column,
+    };
+  }
+  return null;
+}
+```
+
+The shape is `{ file: string, loc: string, line: number|null, column:
+number|null }`. `parseSourceLoc` matches `/^(\d+)(?::(\d+))?/` against `loc`.
+The first group becomes `line` and the second group becomes `column`. A group
+that is absent gives null. The builder reads the edited leaf itself, not an
+ancestor. A leaf with neither a non-empty file nor a non-empty `loc` gives
+null.
+
+`contextRef` is a string or null, from `documentRefForElement(contextElement)`.
+The builder adds it to every operation in the batch when it is non-null. For a
+text edit, `contextElement` is
+`contextElementForManualEdit(selectedElement, inlineEditRows, ops)`. That
+helper returns the selected element when the edit is not one leaf row. For one
+leaf row, it climbs at most 4 ancestors and returns the first ancestor that
+has useful context and is not chrome. Otherwise it returns the selected
+element (`live-browser.js:1071-1093`). For a removal, `contextElement` is the
+removed element's parent.
+
+`container` is an object or null. `copyEditContainerContext(el)` builds it
+(`live-browser.js:3846-3858`):
+
+```js
+// skill/scripts/live-browser.js:3846-3858
+function copyEditContainerContext(el) {
+  if (!el) return null;
+  const clone = sanitizedContextClone(el);
+  return {
+    ref: documentRefForElement(el),
+    tagName: el.tagName ? el.tagName.toLowerCase() : null,
+    id: el.id || null,
+    classes: el.classList ? [...el.classList].filter((cls) => cls.indexOf('impeccable-') !== 0) : [],
+    textContent: (clone.textContent || '').slice(0, 1000),
+    outerHTML: (clone.outerHTML || '').slice(0, 10000) || null,
+  };
+}
+```
+
+The shape is `{ ref: string|null, tagName: string|null, id: string|null,
+classes: string[], textContent: string, outerHTML: string|null }`. It is the
+same shape as `leaf`, without `originalText` and `newText`. `textContent` is
+cut to 1000 code units and `outerHTML` to 10000. The builder adds the same
+object to every operation in the batch.
+
+The removal operation is built in `removeSelectedElement`
+(`live-browser.js:3925-3945`):
+
+```js
+// skill/scripts/live-browser.js:3925-3945 (abridged)
+const op = {
+  ref,
+  tag: target.tagName.toLowerCase(),
+  elementId: target.id || null,
+  classes: [...target.classList].filter((cls) => cls.indexOf('impeccable-') !== 0),
+  originalText,
+  deleted: true,
+  removeElement: true,
+  leaf: copyEditLeafContext(target, originalText, ''),
+};
+const contextRef = documentRefForElement(parent);
+if (contextRef) op.contextRef = contextRef;
+const container = copyEditContainerContext(parent);
+if (container) op.container = container;
+const sourceHint = sourceHintForElement(target);
+if (sourceHint) op.sourceHint = sourceHint;
+```
+
+The text-edit operation is built in `applyEditing` for each changed row
+(`live-browser.js:4030-4054`):
+
+```js
+// skill/scripts/live-browser.js:4030-4054 (abridged)
+const op = {
+  ref: row.ref,
+  tag: locator.tag,
+  elementId: locator.elementId,
+  classes: locator.classes,
+  originalText: row.text,
+  newText,
+};
+op.leaf = copyEditLeafContext(row.el, row.text, newText);
+op.nearbyEditableTexts = nearbyEditableTextsForManualEdit(inlineEditRows, row.el, row.text, newText);
+const restoreHint = mixedTextWrapRestoreHint(row.el);
+if (restoreHint) op.restore = restoreHint;
+const sourceHint = sourceHintForElement(row.el);
+if (sourceHint) op.sourceHint = sourceHint;
+ops.push(op);
+...
+const contextRef = documentRefForElement(contextElement);
+if (contextRef) for (const op of ops) op.contextRef = contextRef;
+const container = copyEditContainerContext(contextElement);
+if (container) for (const op of ops) op.container = container;
+```
+
+`tag`, `elementId`, and `classes` come from
+`buildLocatorForLeaf(row.el, selectedElement)` (`live-browser.js:3706-3730`).
+The locator uses the leaf's own id or class list when one exists. When it has
+neither, the builder climbs to the nearest ancestor before `body` with an id or
+a class. The fallback is the selected element. The tag and the locator always
+come from the same node.
+
 The removal path sets `data-impeccable-removed` only after this call returns a
 success. A failed call shows "Remove failed - retry or cancel" and sets no
 attribute (`live-browser.js:3946-3975`). A success sets the attribute to
@@ -1472,9 +2245,10 @@ attribute (`live-browser.js:3946-3975`). A success sets the attribute to
 pending counter, and shows the Undo toast.
 
 Verified against: Impeccable `c4cd1924` (2026-11-12),
-`skill/scripts/live-browser.js:3912, 3946-3975, 4017, 4057-4085`;
+`skill/scripts/live-browser.js:1071-1093, 1131-1133, 3706-3754, 3756-3810,
+3811-3858, 3912-3958, 4017-4070, 4636-4646`;
 `crates/live/src/live_server.rs:2009-2093`;
-`tests/live-browser-source.test.mjs:115-116, 388`.
+`tests/live-browser-source.test.mjs:115-116, 311-331, 364-370, 388`.
 
 The non-insert `configureKind` value is `'replace'`. It is the initial value
 (`live-browser.js:10565`). Insert is the only other value, and an insert click
@@ -1544,6 +2318,88 @@ immediately, but waits to capture, upload, and attach a screenshot only when
 the user drew annotations, because an unannotated screenshot biases the model
 toward the current rendering. The capture feeds a WebGL shader overlay, the
 generating wait animation.
+
+#### The user Go inputs: `selectedAction` and `selectedCount`
+
+A user Go starts in the configure bar. The bar holds the action control, the
+count control, and the Go button. Two module variables hold the values that
+the Go reads.
+
+```js
+// skill/scripts/live-browser.js:228-229
+  let selectedAction = 'impeccable';
+  let selectedCount = 3;
+```
+
+`selectedAction` starts as `'impeccable'`, the Freeform action. Its label in
+the action list is `Freeform` (`live-browser.js:2963-2966`;
+`crates/live/src/vocabulary.rs:10-14`). The action control shows that label
+and a down caret (`live-browser.js:1620-1639`). A click on the control opens
+the action picker. Each chip has one `data-action` value. A chip click sets
+`selectedAction = action.value`, hides the picker, and rebuilds the configure
+row (`live-browser.js:3031-3040`). So a user Go sends the default value, the
+last chip value that the user clicked, or the value restored from a saved
+session. The agent-target path presets the pair from its message before it
+calls the same `handleGo` (`live-browser.js:7766-7767`).
+
+`selectedCount` starts as `3`. The count control is one button with the
+multiplication sign and the current value, for example `×3`
+(`live-browser.js:1650-1654`). A click calls `cycleSelectedCount()` and writes
+the new value into the button (`live-browser.js:2477-2486`). The cycle is:
+
+```js
+// skill/scripts/live-browser.js:1641-1648
+  const VARIANT_COUNT_MIN = 1;
+  const VARIANT_COUNT_MAX = 4;
+
+  function cycleSelectedCount() {
+    if (selectedCount >= VARIANT_COUNT_MAX) selectedCount = VARIANT_COUNT_MIN;
+    else selectedCount += 1;
+    return selectedCount;
+  }
+```
+
+The allowed range is `1` to `4` inclusive. The value increases by one on each
+click, and it wraps from `4` to `1`. From the default, the values in order are
+`3`, `4`, `1`, `2`, `3`. The configure bar puts the action control and the
+count control in the same trailing cluster (`live-browser.js:2526`). The
+insert configure row uses the same count control and the same cycle, but its
+generate payload has no action (`live-browser.js:2558-2565, 2630,
+8644-8648`).
+
+The Go button calls `handleGo`, and the Enter key in the prompt input calls it
+too (`live-browser.js:2497, 2522`). `handleGo` returns without a change when
+`selectedElement` is null or `state` is not `CONFIGURING`
+(`live-browser.js:8506`). It then sets `expectedVariants = selectedCount` and
+sends `action: selectedAction` and `count: selectedCount`
+(`live-browser.js:8526, 8548-8551`). The insert path sets
+`expectedVariants = selectedCount` and `count: selectedCount` in the same way
+(`live-browser.js:8630, 8648`).
+
+A saved session restores both values. `saveSession` writes `action` and
+`count` (`live-browser.js:9989-9994`). `applySavedSessionMeta` writes them
+back to the two variables when the saved values are truthy
+(`live-browser.js:9790-9791, 10401-10402`). `cleanup` and `handleServerLost`
+set `selectedAction` back to `'impeccable'`
+(`live-browser.js:8039, 9700, 10133`). They do not change `selectedCount`, so
+the count keeps its last value.
+
+The live test helper `setCount` finds the control by its `×<number>` text and
+clicks it until the requested value shows. It states that the default is `3`,
+but it accepts only `2` to `4`, so it does not exercise the `1` step
+(`tests/live-e2e/ui.mjs:555-571`). The helper `selectAction` opens the action
+control by its caret, then clicks the chip with the requested `data-action`
+value (`tests/live-e2e/ui.mjs:574-600`). The Svelte adapter test uses it to
+select `Polish` before Go
+(`tests/live-svelte-adapter-deepseek.test.mjs:198, 279, 295`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:228-229, 1620-1660, 2497, 2522, 2526,
+2558-2565, 2630, 2963-2966, 3031-3040, 7766-7767, 8039, 8506, 8526,
+8548-8551, 8630, 8644-8648, 9700, 9790-9791, 9989-9994, 10133, 10401-10402`;
+`crates/live/src/vocabulary.rs:10-14`;
+`tests/live-e2e/ui.mjs:555-571, 574-600`;
+`tests/live-svelte-adapter-deepseek.test.mjs:198, 279, 295`.
 
 #### Annotation capture and the screenshot upload
 
@@ -1741,14 +2597,145 @@ removes the element with
 Verified against: Impeccable `c4cd1924` (2026-11-12),
 `skill/scripts/live-browser.js:242, 6960-6981`.
 
-Cycling is `selectVariant` (`live-browser.js:6835-6868`): it clamps the index,
-updates the stylesheet, saves the session, and queues a `variant_changed`
-checkpoint. The visible content element is `pickVariantContent`
-(`live-browser.js:6908-6919`), which skips `STYLE`, `SCRIPT`, `LINK`, `META`,
-and `TEMPLATE` children and returns the single visual child, or the variant
-div when there are several. Per-variant coarse knobs are declared on the
-wrapper as `data-impeccable-params` and applied as CSS custom properties
-(`--p-<id>`) or `data-p-<id>` attributes by `variantParamDecls`.
+Cycling is `selectVariant` (`live-browser.js:6835-6868`). It accepts an index
+only inside the arrived range, updates the stylesheet, saves the session, and
+queues a `variant_changed` checkpoint. The visible content element is
+`pickVariantContent` (`live-browser.js:6908-6919`), which skips `STYLE`,
+`SCRIPT`, `LINK`, `META`, and `TEMPLATE` children and returns the single
+visual child, or the variant div when there are several. Per-variant coarse
+knobs are declared on the wrapper as `data-impeccable-params` and applied as
+CSS custom properties (`--p-<id>`) or `data-p-<id>` attributes by
+`variantParamDecls`.
+
+#### The `selectVariant` range rule
+
+`selectVariant` starts with four guard statements, in this order
+(`live-browser.js:6835-6839`):
+
+```js
+// live-browser.js:6835-6839
+  async function selectVariant(next, checkpointReason) {
+    if (pendingApplyInFlight) { showManualApplyBusyToast(); return; }
+    if (variantSelectionInFlight) return;
+    if (next < 1 || next > arrivedVariants) return;
+    if (next === visibleVariant) return;
+```
+
+The range is inclusive at both ends: `1 <= next <= arrivedVariants`.
+
+- Minimum: 1. A value of 0 or less, including a negative value, returns at
+  once.
+- Maximum: `arrivedVariants`, not `expectedVariants`. During streaming the
+  observer sets `arrivedVariants` to the number of variant children that are
+  in the document now (`live-browser.js:7318`). The maximum therefore rises
+  one step at a time. Before the last variant arrives, an index that is at or
+  below `expectedVariants` but above `arrivedVariants` is out of range. When
+  `arrivedVariants` equals `expectedVariants`, the two values are equal.
+- Out of range: the function returns. It does not clamp the value to 1 or to
+  `arrivedVariants`. It changes no state, no DOM, and no saved session, and it
+  queues no checkpoint. A jump to a variant that is not present yet is
+  ignored, not moved to a boundary.
+- Equal to the current value: the function returns with the same effect. So an
+  arrow-key press at a boundary is a no-op. There is no wrap.
+- Manual apply in flight: the function shows the busy toast and returns.
+- Selection in flight: the function returns with no toast.
+  `variantSelectionInFlight` serializes the changes, so a second jump that
+  arrives during the first is dropped.
+
+The code applies no integer test and no floor test to `next`. A fractional
+value inside the range passes the range test. The restore path is stricter:
+`clampVariantIndex` applies `Math.floor`.
+
+All three callers pass an integer. The prev and next buttons call
+`cycleVariant(-1)` and `cycleVariant(1)` (`live-browser.js:2720, 2739`), and
+`cycleVariant` calls `selectVariant(visibleVariant + dir, 'variant_changed')`
+(`live-browser.js:6870-6872`). The variant dots call
+`selectVariant(idx, 'variant_changed')` with the dot number
+(`live-browser.js:2936-2941`). The ArrowLeft and ArrowRight keys call
+`cycleVariant` (`live-browser.js:8498-8499`).
+
+A value that passes the range test can still roll back. `selectVariant` sets
+`visibleVariant = next` before it awaits `showVariantInDOM`. When that call
+returns a falsy value, the function sets `visibleVariant` back to the previous
+value, shows the previous variant again, and returns without a checkpoint
+(`live-browser.js:6844-6854`). This rollback is a DOM failure, not a range
+clamp.
+
+`showVariantInDOM(sessionId, num)` is `async`, so it returns a `Promise` that
+resolves to a boolean. On the non-Svelte source path it resolves `true` or
+`false`, and it has one failure condition
+(`live-browser.js:5282-5300`):
+
+1. Failure: `findVariantsWrapper(sessionId)` returns `null`. The function
+   returns `false` at once. It does not update the stylesheet, does not
+   refresh the parameter panel, and does not change any other state.
+2. Success: the wrapper is an element. The function calls
+   `updateVariantStateStylesheet(sessionId, num)`, calls
+   `refreshParamsPanel()`, and returns `true`.
+
+`findVariantsWrapper(sessionId)` returns `null` in two cases: `sessionId` is
+falsy, or no element matches `[data-impeccable-variants="<sessionId>"]`
+(`live-browser.js:7245-7248`). The function has no throw of its own for a
+missing wrapper. A rejection can come from a call that it makes, such as
+`document.querySelectorAll` on the selector. That call throws only for an
+abnormal session id. Session ids come from `id8()`, so this case does not
+occur in normal use (`live-browser.js:7233-7248`).
+
+The source path has no other falsy result. A no-op return in
+`updateVariantStateStylesheet` is not a failure: that function returns early
+when `sessionId` is falsy, when `num` is `null`, or when `num < 1`, and
+`showVariantInDOM` still returns `true` (`live-browser.js:6957-6958`). So the
+rollback in `selectVariant` runs only when the wrapper is absent. The rollback
+then shows the previous variant with a second call. That second call can also
+return `false` when the wrapper is still absent, and the caller ignores the
+second result (`live-browser.js:6848-6854`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:5282-5300, 6844-6854, 6957-6958, 7233-7248`;
+`tests/live-browser-source.test.mjs:1694-1701`;
+`tests/live-e2e.test.mjs:549-556`; `tests/live-e2e/ui.mjs:771-789`.
+
+#### The restored variant range
+
+A restored saved variant does not enter `selectVariant`. The restore path uses
+`clampVariantIndex` (`live-browser.js:9829-9835`):
+
+```js
+// live-browser.js:9829-9835
+  function clampVariantIndex(value, count) {
+    const num = Number(value);
+    const max = Number(count);
+    if (!Number.isFinite(num) || num < 1) return 0;
+    if (Number.isFinite(max) && max > 0 && num > max) return 0;
+    return Math.floor(num);
+  }
+```
+
+`clampVariantIndex` returns 0 for a value below 1 and for a value above the
+count. It does not return the nearest boundary. `restoreFromActiveSessions`
+uses the result in this chain (`live-browser.js:9915-9917`):
+
+```js
+    visibleVariant = clampVariantIndex(saved.visible, arrivedVariants || expectedVariants)
+      || clampVariantIndex(serverSession?.visibleVariant, arrivedVariants || expectedVariants)
+      || (arrivedVariants > 0 ? 1 : 0);
+```
+
+So an out-of-range saved variant is ignored. The chain tries the server
+summary value next. It then falls back to 1 when at least one variant arrived,
+and to 0 when none arrived. The test count is `arrivedVariants` when it is not
+zero, and `expectedVariants` in every other case.
+
+The observer path applies the same "ignore, then fall back to 1" rule when the
+first variant arrives (`live-browser.js:7320-7324`). It keeps the saved number
+only when `savedVisibleVariant > 0 && savedVisibleVariant <= arrivedVariants`.
+It uses 1 in every other case.
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:2720, 2739, 2936-2941, 6835-6872, 7318-7324,
+8498-8499, 9829-9835, 9915-9917`;
+`tests/live-e2e/ui.mjs:724-793`;
+`tests/live-e2e.test.mjs:2150-2166`.
 
 ### The parameter declarations
 
@@ -2270,6 +3257,302 @@ The scaffold writes one prop script into each generated component. The default
 values are `''` for `text` and `raw`, `false` for `condition`, `[]` for
 `collection`, and `() => {}` for `handler` (`svelte_ast.rs:1600-1645`).
 
+#### The `text` and `raw` matcher
+
+`buildSveltePropValuesFromLiveElement(liveEl, manifest)` chooses the matcher by
+`manifest.contractVersion` (`live-browser.js:5720-5732`). Version 2 calls
+`buildSveltePropValuesV2`. Every other version calls
+`buildSvelteExpressionTextMap` on the original markup and the live element.
+The token is `entry.previewToken || '{' + entry.expr + '}'`. The value is
+`map.get(token) || ''`.
+
+Version 2 prepares `text` and `raw` in this order
+(`live-browser.js:5794-5810`):
+
+```js
+// skill/scripts/live-browser.js:5794-5810 (abridged)
+const strippedMarkup = stripSvelteBlockRegions(manifest.originalMarkup || '');
+const sourceOriginal = parseOriginalMarkupElement(strippedMarkup);
+if (sourceOriginal) {
+  const excluded = [];
+  for (const els of itemElsByProp.values()) excluded.push(...els);
+  const filteredLive = cloneWithoutElements(liveEl, excluded);
+  const map = buildSvelteExpressionTextMap(sourceOriginal, filteredLive);
+  for (const entry of textEntries) {
+    const token = '{' + entry.expr + '}';
+    if (map.has(token)) values[entry.prop] = map.get(token) || '';
+  }
+}
+```
+
+`textEntries` is every contract entry with `kind` equal to `text` or `raw`.
+`raw` has no separate matcher. Both kinds use the same map. A prop with no map
+entry keeps its scaffold default, `''`.
+
+The block removal has this order (`live-browser.js:5834-5885`):
+
+1. `stripSvelteKeyDelimiters` removes each `{#key ...}` opening tag, including
+   nested braces, and removes each `{/key}`. It keeps the content, because the
+   content always renders.
+2. For `each`, then for `if`, the code finds `{#each` or `{#if` and scans with
+   a depth count. It removes the balanced `{#each ...}...{/each}` or
+   `{#if ...}...{/if}` region, delimiters and content. Nesting is supported. A
+   region with no matching close is left unchanged.
+
+`cloneWithoutElements(liveEl, excluded)` removes the hydrated `collection`
+items from the live side (`live-browser.js:5887-5905`). It first sets
+`data-impeccable-hydration-excluded="1"` on each excluded original. It then
+deep-clones `liveEl`, removes each clone with that attribute, and removes the
+marker from each original. When the excluded list is empty, it returns
+`liveEl` itself, not a clone.
+
+The exact matcher is `buildSvelteExpressionTextMap`
+(`live-browser.js:6758-6799`):
+
+```js
+// skill/scripts/live-browser.js:6758-6799
+function buildSvelteExpressionTextMap(sourceOriginal, liveOriginal) {
+  const map = new Map();
+  if (!sourceOriginal || !liveOriginal) return map;
+
+  const sourceNodes = collectTextNodes(sourceOriginal)
+    .filter((node) => /\{[^{}]+\}/.test(node.nodeValue || ''));
+  const liveTexts = collectTextNodes(liveOriginal)
+    .map((node) => normalizePreviewText(node.nodeValue || ''))
+    .filter(Boolean);
+  let liveIndex = 0;
+
+  for (const sourceNode of sourceNodes) {
+    const sourceText = sourceNode.nodeValue || '';
+    const tokens = sourceText.match(/\{[^{}]+\}/g) || [];
+    if (tokens.length === 0) continue;
+
+    const liveText = liveTexts[liveIndex++] || '';
+    if (!liveText) continue;
+
+    if (tokens.length === 1) {
+      const token = tokens[0];
+      const normalizedSource = normalizePreviewText(sourceText);
+      if (normalizedSource === token) {
+        map.set(token, liveText);
+        continue;
+      }
+
+      const match = liveText.match(expressionTextMatcher(sourceText, [token]));
+      if (match && match[1]) map.set(token, match[1].trim());
+      continue;
+    }
+
+    if (normalizePreviewText(sourceText) === tokens.join(' ')) {
+      for (const token of tokens) {
+        const tokenLiveText = liveTexts[liveIndex - 1] || '';
+        if (tokenLiveText) map.set(token, tokenLiveText);
+      }
+    }
+  }
+
+  return map;
+}
+```
+
+The rules are exact:
+
+- `sourceNodes` is every text node in document order whose value contains at
+  least one `{...}` token with no nested brace.
+- `liveTexts` is every text node in document order. Each value is normalized.
+  An empty value is removed.
+- One live text node pairs with each source node that has tokens, by index.
+  The index advances even when the live text is empty, so an empty pair does
+  not shift the next source node to the next live node.
+- One token and source text equal to the token: the token maps to the live
+  text directly.
+- One token and literal text around it: the code builds an anchored regular
+  expression from the source text. Each literal span is escaped and each
+  white-space run becomes `\s*`. The token becomes the only capture group,
+  `(.*?)`. The captured text is trimmed and stored.
+- More than one token: a value is stored only when the normalized source text
+  equals the tokens joined by one space. Then every token gets the same live
+  text, the value paired with this source node. A multi-token node with any
+  other literal text sets no value.
+
+The helper code is:
+
+```js
+// skill/scripts/live-browser.js:6801-6813, 6827-6829
+function expressionTextMatcher(sourceText, tokens) {
+  let pattern = '^';
+  let cursor = 0;
+  for (const token of tokens) {
+    const index = sourceText.indexOf(token, cursor);
+    if (index === -1) continue;
+    pattern += escapeRegExp(sourceText.slice(cursor, index)).replace(/\s+/g, '\\s*');
+    pattern += '(.*?)';
+    cursor = index + token.length;
+  }
+  pattern += escapeRegExp(sourceText.slice(cursor)).replace(/\s+/g, '\\s*') + '$';
+  return new RegExp(pattern);
+}
+
+function normalizePreviewText(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim();
+}
+```
+
+`collectTextNodes(root)` is a `TreeWalker` with `NodeFilter.SHOW_TEXT`. It
+returns every text node in document order (`live-browser.js:6815-6825`).
+`escapeRegExp(value)` prefixes each regular-expression metacharacter with a
+backslash (`live-browser.js:6831-6833`).
+
+#### The `collection` filler
+
+The `collection` branch runs before the text matcher
+(`live-browser.js:5749-5785`):
+
+```js
+// skill/scripts/live-browser.js:5749-5785 (abridged)
+if (entry.kind === 'collection' && entry.item && entry.item.rootTag) {
+  const selector = entry.item.rootTag + (entry.item.rootClasses || []).map((c) => '.' + cssEscapeIdent(c)).join('');
+  let matches = [];
+  try { matches = Array.from(liveEl.querySelectorAll(selector)); } catch { matches = []; }
+  itemElsByProp.set(entry.prop, matches);
+  const statics = new Set((entry.item.staticTexts || []).map((t) => String(t).trim()));
+  const slots = entry.item.textSlots || [];
+  values[entry.prop] = matches.map((itemEl, index) => {
+    const texts = collectVisibleTexts(itemEl).filter((t) => !statics.has(t));
+    const item = {};
+    slots.forEach((slot, i) => { item[slot.key] = texts[i] != null ? texts[i] : ''; });
+    for (const slot of entry.item.attrSlots || []) {
+      if (item[slot.key] != null || !slot.tag) continue;
+      const sel = slot.tag + (slot.classes || []).map((c) => '.' + cssEscapeIdent(c)).join('');
+      let el = null;
+      try { el = itemEl.matches(sel) ? itemEl : itemEl.querySelector(sel); } catch { el = null; }
+      const value = el ? el.getAttribute(slot.attr) : null;
+      if (value != null) item[slot.key] = value;
+    }
+    if (entry.item.keyField && item[entry.item.keyField] == null) {
+      item[entry.item.keyField] = 'impeccable-live-' + index;
+    }
+    return item;
+  });
+}
+```
+
+The rules are exact:
+
+1. The item selector is `rootTag`, then a dot and each class in `rootClasses`.
+   Each class name is escaped with `cssEscapeIdent`. That helper returns
+   `CSS.escape(value)`. When the call throws, it returns the value with every
+   character outside `[a-zA-Z0-9_-]` removed (`live-browser.js:5814-5816`).
+   Here `CSS` is Cascading Style Sheets.
+   The code runs `liveEl.querySelectorAll(selector)`. A selector error gives
+   an empty list.
+2. `statics` is the set of trimmed `staticTexts` strings.
+3. `collectVisibleTexts(itemEl)` walks every text node under the item with a
+   `TreeWalker`. It trims each value, keeps non-empty values, and keeps
+   document order (`live-browser.js:5818-5832`).
+4. The code removes each visible text that exactly equals a static text.
+5. `textSlots` are filled in contract order. Slot `i` gets the `i`-th
+   remaining text. A missing text becomes `''`.
+6. `attrSlots` run after the text slots. A slot is skipped when its key is not
+   null or undefined, which includes the empty string that a text slot can
+   set, or when `slot.tag` is falsy. The element selector is `slot.tag`, then
+   a dot and each class in `slot.classes`. The code uses the item element
+   itself when it matches; otherwise it uses the first matching descendant. It
+   reads `slot.attr` with `getAttribute`. A null attribute value leaves the
+   key unset.
+7. `keyField` is filled only when `item[entry.item.keyField] == null`. The
+   value is `impeccable-live-` and the 0-based item index. This value prevents
+   a Svelte `each_key_duplicate` error, because the key is not rendered.
+
+The `condition` branch runs for each contract entry with `kind ===
+'condition'` (`live-browser.js:5786-5798`):
+
+```js
+} else if (entry.kind === 'condition') {
+  if (entry.probe && entry.probe.tag) {
+    const selector = entry.probe.tag + (entry.probe.classes || []).map((c) => '.' + cssEscapeIdent(c)).join('');
+    try { values[entry.prop] = !!liveEl.querySelector(selector); } catch { /* keep default */ }
+  } else if (entry.probe && entry.probe.className) {
+    try {
+      values[entry.prop] = liveEl.classList.contains(entry.probe.className)
+        || !!liveEl.querySelector('.' + cssEscapeIdent(entry.probe.className));
+    } catch { /* keep default */ }
+  }
+}
+```
+
+A tag probe searches descendants only, not `liveEl` itself. A `className`
+probe tests `liveEl` first and then its descendants. A selector error keeps
+the scaffold default, `false`. A `handler` entry has no branch, so it keeps
+the default `() => {}`.
+
+#### The `params.json` route
+
+The parameter file uses the same `/source` route as a source file
+(`live-browser.js:5580-5600`):
+
+```js
+// skill/scripts/live-browser.js:5580-5600 (abridged)
+async function loadSvelteComponentParams(manifest) {
+  const dir = String(manifest?.revisionDir || manifest?.componentDir || '').replace(/^\/+/, '');
+  if (!dir) return {};
+  const paramsPath = dir + '/params.json';
+  const url = 'http://localhost:' + PORT + '/source?token=' + TOKEN + '&path=' + encodeURIComponent(paramsPath);
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return {};
+    const parsed = JSON.parse(await res.text());
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (Array.isArray(value)) out[String(key)] = value;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+```
+
+The exact request is:
+
+```text
+GET http://localhost:<PORT>/source?token=<TOKEN>&path=<encodeURIComponent((revisionDir || componentDir) + '/params.json')>
+```
+
+The directory is `manifest.revisionDir || manifest.componentDir`, with its
+leading slashes removed. So after a publish, the browser reads
+`<revisionDir>/params.json`. A missing directory gives `{}` before any
+request. The server route (`crates/live/src/live_server.rs:886-926`) applies
+these rules:
+
+1. A bad token returns status 401.
+2. An empty path or a path with `..` returns status 400 with `Bad path`.
+3. The server resolves the path against its working directory and canonicalizes
+   both the root and the target.
+4. An empty relative path, a path that starts with `..`, or an absolute
+   relative path returns status 403.
+5. A missing or unreadable file returns status 404.
+6. A success returns the raw file with `text/html; charset=utf-8`. The route
+   does not set a JSON content type.
+
+The browser parses the reply as JSON. A root value that is not an object, or
+is an array, gives `{}`. The loader keeps only keys whose value is an array and
+writes each key as a string. `parseVariantParams` reads
+`byVariant[String(visibleVariant)] || byVariant[visibleVariant]` for a Svelte
+session and returns the array, or `[]` when it is missing or not an array
+(`live-browser.js:3228-3241`). The loader runs in
+`injectSvelteComponentsFromManifest` after the manifest id check and before
+the first mount (`live-browser.js:6077`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:3228-3241, 5580-5600, 5720-5810, 5818-5905,
+6077, 6758-6829`;
+`crates/live/src/live_server.rs:886-926`;
+`tests/live-e2e/agent.mjs:1751-1793`;
+`tests/live-e2e.test.mjs:451`;
+`docs/CLI-CONTRACT.md:1663, 1853, 1855`.
+
 #### Variant switching after mount
 
 The visible variant of a Svelte component preview is the mounted instance, not
@@ -2403,11 +3686,13 @@ anchor.
 regions `{#each}...{/each}` and `{#if}...{/if}`. `buildSveltePropValuesV2`
 fills a `text` or `raw` prop in four steps (`live-browser.js:5744-5812`):
 
-1. `stripSvelteBlockRegions` removes each balanced block region, delimiters
-   included, with nesting support (`live-browser.js:5829-5861`).
-2. A `{#key}...{/key}` region is different. `stripSvelteKeyDelimiters` removes
-   only the two delimiters and keeps the content, because the content always
-   renders (`live-browser.js:5863-5885`).
+1. `stripSvelteBlockRegions` first calls `stripSvelteKeyDelimiters`. That
+   function removes only the two `{#key}...{/key}` delimiters and keeps the
+   content, because the content always renders
+   (`live-browser.js:5863-5885`).
+2. `stripSvelteBlockRegions` then removes each balanced `{#each}...{/each}`
+   and `{#if}...{/if}` region, delimiters included, with nesting support
+   (`live-browser.js:5829-5861`).
 3. The code parses the stripped `manifest.originalMarkup` and makes a copy of
    the live element with every hydrated `collection` item removed
    (`live-browser.js:5798-5803`).
@@ -2415,7 +3700,8 @@ fills a `text` or `raw` prop in four steps (`live-browser.js:5744-5812`):
    live text in source order (`live-browser.js:5804-5808`).
 
 The strip keeps loop and condition tokens from consuming a live text slot, so
-those tokens cannot shift every following expression.
+those tokens cannot shift every following expression. The exact matcher and
+the exact block-removal rules are in "The `text` and `raw` matcher" above.
 
 Verified against: Impeccable `c4cd1924` (2026-11-12),
 `skill/scripts/live-browser.js:3204-3206, 5310-5314, 5458-5464, 5744-5812,
@@ -2609,6 +3895,109 @@ Checkpoints journal progress to the server with a monotonic revision:
     }, 120);
   }
 ```
+
+#### The `sendCheckpoint` builder
+
+`sendCheckpoint` sends one generic checkpoint for the current session. It has
+one parameter and no option object. The listing below gives the function in
+full (`skill/scripts/live-browser.js:8139-8142`).
+
+```js
+// skill/scripts/live-browser.js:8139-8142
+  function sendCheckpoint(reason) {
+    if (!currentSessionId) return Promise.resolve(null);
+    return sendEvent(checkpointPayload(reason)).catch(() => null);
+  }
+```
+
+The rules:
+
+1. Signature: `sendCheckpoint(reason)`. The one parameter is the checkpoint
+   `reason` string, for example `'generate_started'`, `'variants_progress'`,
+   or `'variants_ready'`. The function takes no session id and no options. It
+   always reads the session id and the payload from the current live state.
+2. No session: when `currentSessionId` is falsy, the function returns
+   `Promise.resolve(null)` at once. It does not build a payload and does not
+   send a request.
+3. Payload: `checkpointPayload(reason)` (`live-browser.js:8119-8137`) builds
+   the body. The body carries `type: 'checkpoint'`, `id: currentSessionId`,
+   one new `revision` from `sessionState.nextCheckpointRevision()`,
+   `revisionDomain: 'browser'`, `owner: browserOwner`, `phase:
+   String(state || '').toLowerCase()`, `reason`, `pageUrl:
+   location.pathname`, `expectedVariants`, `arrivedVariants`,
+   `visibleVariant`, `sourceFile`, `previewFile`, `previewMode`, and
+   `paramValues`. It has no `message` key. The subsection "The steer
+   checkpoint envelope and `message`" gives the separate steer builder.
+4. Send: `sendEvent(...)` sends the `POST` to `/events` with the token in the
+   query string and in the body. `sendCheckpoint` passes no `opts`, so
+   `throwOnError` is absent.
+5. Return value: the function returns a promise. The promise resolves with
+   the `Response` object when the `POST` returns status 200 to 299. It
+   resolves with `null` in every other case: the two named-refusal handlers,
+   a 4xx or 5xx status, a transport failure, and any rejection caught by the
+   trailing `.catch(() => null)`. The caller does not get a rejected promise
+   on the normal path.
+6. Local effect: the function shows no toast and changes no live field. A
+   refused checkpoint can still clear the local session through
+   `abandonForeignSession`, because the refusal handler runs inside
+   `sendEvent`.
+7. Callers: `queueCheckpoint` calls it after a 120-millisecond debounce
+   (`live-browser.js:8159-8166`). `captureAndEmit` sends `generate_started`
+   only when the generate response is truthy and the session id is still
+   current (`live-browser.js:9012, 9056`). The variant loop sends
+   `variants_progress` and `variants_ready` (`live-browser.js:10457,
+   10466`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser.js:8119-8142, 8159-8166, 9012, 9056, 10457,
+10466`; `tests/live-browser-source.test.mjs:16-20, 695-699`;
+`tests/live-e2e.test.mjs:1290-1315`.
+
+#### The checkpoint revision counter
+
+`sessionState.nextCheckpointRevision()` supplies the `revision` number. The
+counter is one closure variable in the session helper
+(`live-browser-session.js:53, 97-102`). The rules are:
+
+1. Initial value: `0`. `createLiveBrowserSessionState` sets
+   `checkpointRevision = 0`. Each helper instance has its own counter. A new
+   instance starts at `0` before its first call.
+2. Read-back before increment: the function first calls `loadSession()`.
+   `loadSession()` raises the counter to the stored value when the stored
+   session has an integer `checkpointRevision` and that value is larger than
+   the current counter. It uses `Math.max` (`live-browser-session.js:68-78`).
+3. Increment: the function adds exactly `1` to the counter.
+4. Save: when the loaded session has an `id`, the function writes the session
+   back with the new counter through `saveSession(existing)`. When there is no
+   stored session, or the stored value has no `id`, the function does not write
+   the new counter.
+5. Return: the function returns the new counter.
+
+The counter does not reset for each session. It is monotonic for one
+`localStorage` key, `<prefix>-session`, and it continues across sessions and
+across browser tabs that share that key. A new session id does not set it back
+to `0`. The reset happens only at the start of a helper instance with no
+stored session value: a new page with empty storage, cleared storage, or
+denied storage. In those cases the first call returns `1`, because the
+initial `0` plus one is one. `seedCheckpointRevision(value)` can raise the
+counter to an integer value, and `currentCheckpointRevision()` reads it, but
+neither resets it (`live-browser-session.js:104-111`). `saveSession` also
+calls `loadSession()` before it writes, so a save from an instance that is
+behind storage does not lower the stored value
+(`live-browser-session.js:80-91`). One race remains. `localStorage` has no
+compare-and-set. A save from another tab that lands between this read and this
+write can still lower the stored value (`live-browser-session.js:82-85`).
+
+The tests show these values. With one shared storage, calls in the first
+instance return `1`, then `2`, and the first call in a second instance returns
+`3`. A later save from the second instance keeps the stored `2`. With denied
+storage, the first call returns `1`
+(`tests/live-browser-session.test.mjs:30-56, 89-102`).
+
+Verified against: Impeccable `c4cd1924` (2026-11-12),
+`skill/scripts/live-browser-session.js:53, 68-111`;
+`skill/scripts/live-browser.js:8119-8123, 8144-8149`;
+`tests/live-browser-session.test.mjs:30-56, 89-102`.
 
 `resumeSession` (`live-browser.js:10324-10501`) runs at init and after any
 deferred wrapper arrival. It finds a `[data-impeccable-variants]` wrapper in

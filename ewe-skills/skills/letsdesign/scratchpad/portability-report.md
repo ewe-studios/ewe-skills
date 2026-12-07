@@ -21,7 +21,7 @@ runnable fallback, and the attribution.
 | Area | Files tested | Result |
 |---|---|---|
 | `checks/` | 62 | All have `Verified against:` fixture and golden lines, or a stated source/test substitute. |
-| `browser/` | 9 | 8 reproduce fully. `live` has residual facts listed below. |
+| `browser/` | 9 | All reproduce, including `live`. |
 | `guidance/` core | 23 | All reproduce. `new-work`, `region-map`, `live-setup`, and `cdp` were re-tested after fixes. |
 | `guidance/` commands | 20 | All reproduce. `colorize`, `typeset`, `layout`, and `live` were re-tested after fixes. |
 | `images/` | 9 | All reproduce. `raster`, `metrics`, `fonts`, and `comp` were re-tested after fixes. |
@@ -94,35 +94,11 @@ comp hash, and the capture and stitch loops are custom code and are embedded.
 - A native source read proves a declared value, not a rendered pixel. The
   native documents state this limit.
 
-## Residual: `browser/live.md`
-
-The browser live driver is a large script. A final fresh test found these five
-facts still missing from the Markdown. They are the only open items.
-
-1. The session-creation gate: its representation, whether the send call, the
-   HTTP success, or a server acknowledgement opens it, and what waiters do
-   when the gate event fails.
-2. `parentContext` in the element payload: the exact construction rule for the
-   parent opening tag, including attribute order, quoting and escaping, and
-   the no-parent value.
-3. The `steer_submitted` checkpoint `message`: the checkpoint schema and
-   builder have no `message` key, so the field or envelope that carries it is
-   missing.
-4. The manual-edit stash operation shapes: `leaf`, `nearbyEditableTexts`,
-   `restore`, `sourceHint`, `contextRef`, and `container`. The table gives
-   presence, not types or object shapes.
-5. The Svelte prop-contract matcher: how `text` and `raw` expressions map to
-   live text after block removal, how `collection` slots are filled, and the
-   fetch route for `params.json`.
-
-Everything else in `live.md` reproduces: the picker, context, insert,
-transport, SSE, variant loop, parameters, session, checkpoints, accept,
-discard, carbonize, retries, ignores, agent-target lease, and Svelte mount.
-
 ## Result
 
-No open work queue outside `browser/live.md`. Every other tested document
-reproduces from the skill alone, under the library-or-code rule.
+No open work queue. Every tested document reproduces from the skill alone,
+under the library-or-code rule. The last `browser/live.md` test reported
+6 of 6 reproduced and zero gaps.
 
 ## Attribution
 
