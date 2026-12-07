@@ -96,24 +96,28 @@ comp hash, and the capture and stitch loops are custom code and are embedded.
 
 ## Residual: `browser/live.md`
 
-The browser live driver is a large script. A final fresh test found these
+The browser live driver is a large script. A final fresh test found these five
 facts still missing from the Markdown. They are the only open items.
 
-1. The exact `/events` transport: the POST URL and token placement, the POST
-   content type, and the `EventSource` URL and token.
-2. The shapes and consumers of `__IMPECCABLE_COMMAND_PREFIX__`,
-   `__IMPECCABLE_VOCAB__`, `__IMPECCABLE_LIVE_UI_SURFACES__`, and
-   `__IMPECCABLE_LIVE_MOUNT_CONTRACT__`.
-3. The `insert`, `placeholder`, and `agentTarget` generate fields, how insert
-   mode begins, and `screenshotPath` in the canonical envelope.
-4. `cssCustomProperties`: which sheets and rules are scanned, the dedupe and
-   order, and which element supplies the computed value.
-5. The adoptable session `phase` values, the active-session tie-break, and the
-   ordered `generationPhase` rank table.
-6. The `agent_target` server lease: request, response, key, expiry,
-   hidden/visible test, and decline report.
-7. The Svelte manifest shape and source, the `paramsByVariant` value shape, and
-   `commitAcceptedSvelteComponentToDom`.
+1. The session-creation gate: its representation, whether the send call, the
+   HTTP success, or a server acknowledgement opens it, and what waiters do
+   when the gate event fails.
+2. `parentContext` in the element payload: the exact construction rule for the
+   parent opening tag, including attribute order, quoting and escaping, and
+   the no-parent value.
+3. The `steer_submitted` checkpoint `message`: the checkpoint schema and
+   builder have no `message` key, so the field or envelope that carries it is
+   missing.
+4. The manual-edit stash operation shapes: `leaf`, `nearbyEditableTexts`,
+   `restore`, `sourceHint`, `contextRef`, and `container`. The table gives
+   presence, not types or object shapes.
+5. The Svelte prop-contract matcher: how `text` and `raw` expressions map to
+   live text after block removal, how `collection` slots are filled, and the
+   fetch route for `params.json`.
+
+Everything else in `live.md` reproduces: the picker, context, insert,
+transport, SSE, variant loop, parameters, session, checkpoints, accept,
+discard, carbonize, retries, ignores, agent-target lease, and Svelte mount.
 
 ## Result
 
