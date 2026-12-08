@@ -25,6 +25,15 @@ If an example becomes a repeatable check, add it to the workbench `checks/` dire
 The check contract is in `letsbegin/Coordinator.md` section 7 and `letsbegin/templates/check.md`.
 Do not embed a one-off script in this skill.
 
+## Verify the commit before push
+
+1. Create the candidate commit from the intended staged changes. This applies to partial staging and files shared with other workers.
+2. Check out that commit in a clean source directory or export its tree. Include every submodule at its recorded commit. Respect the project's worktree and Cargo storage rules.
+3. In that source, run the format check and `cargo check --all-targets` for the affected packages. Select the affected platforms and feature sets.
+4. Run focused tests that exercise the changed behavior. Record the candidate commit hash, commands, platforms, feature sets, and results.
+5. If source or submodule pins change, make a new candidate and repeat the checks.
+6. Push the verified candidate. Confirm that the intended remote branch points to that commit.
+
 ## ⚡ Fast Check Workflow
 
 **CRITICAL:** When doing Rust checks and you're not sure about something, use quick `cargo check` with `tee` to collect warnings rapidly. **5-6 minutes should be enough** for the initial pass. If after 5-6 minutes you see nothing, increase to 10 minutes on the next run. If it finishes with no issues — great. If you see issues early, collect enough in 5 minutes then go fix them. This increases iteration speed and reduces wasted wait time.
@@ -35,7 +44,7 @@ Also:
 2. Use derive_more for custom errors and its supplied capabilities
 3. Preferrably unless specified not to, use foundation_errstack for ewe_platform projects.
 4. Unless the user indicates, no clippy, cargo checks, build errors are pre-existing, fix it (some dead_code suppression is allowed, confirm with users) but everything else should be fixed and not suppresed.
-5. Before the first build, set where Cargo writes its outputs (`CARGO_TARGET_DIR`, and `CARGO_HOME` for the registry). Ask the user for the location when it is not set. See `directory-and-configuration/SKILL.md`, section "Build Output Location (mandatory)".
+5. Use the project's configured Cargo target and registry. Wait for shared Cargo locks and keep the configured storage locations.
 
 ---
 ## Overview
