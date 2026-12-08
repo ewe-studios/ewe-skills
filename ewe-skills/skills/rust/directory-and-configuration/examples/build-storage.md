@@ -1,42 +1,28 @@
 # Cargo storage across worktrees
 
-Use the configured shared target and registry cache in every local worktree.
-Cargo locks the shared directories. Wait for the locks.
-A clean source export and its test fixtures use the same configured storage.
+Configure one shared build target for each computer in its user Cargo configuration.
+The same computer can run multiple operating systems or projects. Check the effective target in the build environment.
 
-The target holds compiled artifacts, including dependencies and build script output.
-The active Cargo home holds the registry cache, configuration, credentials, and installed tools.
-Keep the active Cargo home for routine builds. Cargo normally uses `~/.cargo`.
+Use the shared Cargo target and registry cache configured on this computer.
+Wait for ordinary Cargo locks. Keep the active Cargo home for routine work.
+If a test demonstrates that it cannot share the target, use a temporary target inside the assigned worktree for that test.
+Remove the temporary target after the test. This exception needs no extra approval.
 
-## Verify the configured target
-
-Run this command in a worktree. Read the `target_directory` field.
+## Read the effective target
 
 ```sh
 cargo metadata --locked --no-deps --format-version 1
 ```
 
-Compare it in each relevant worktree or source export.
-Do not set `CARGO_TARGET_DIR`, `CARGO_BUILD_TARGET_DIR`, or `--target-dir` to bypass a lock.
-Do not change `CARGO_HOME` for routine builds.
-If a required build has a storage exception that the project rules do not resolve, ask the owner.
-
-## ewe_platform on macOS
-
-On the project Mac, add the target to the existing build settings in `~/.cargo/config.toml`.
-Keep the other settings.
+Read the `target_directory` field. Use it for output paths in scripts.
+The active Cargo home holds the cache, credentials, and installed tools.
+Keep the other entries when you configure a shared target.
 
 ```toml
 [build]
-target-dir = "/Volumes/Outside/cargo-target"
+target-dir = "<shared absolute path on this computer>"
 ```
 
-Shells, editors, agents, and local build containers use the same target.
-Use the existing project entry point for a local Linux container. It mounts the host target.
-Hosted continuous integration (CI) runners use their own configured target and cache.
-
-## Maintain shared storage
-
-Cargo reuses artifacts when their build inputs match.
-Avoid `cargo clean` during routine work. It removes artifacts from the shared target.
-Coordinate a shared cache or target cleanup with the owner.
+Use the configured storage for source exports and compatible test fixtures.
+Hosted runners and other computers use their own configuration.
+Avoid `cargo clean` for routine work because it removes artifacts from the shared target.
