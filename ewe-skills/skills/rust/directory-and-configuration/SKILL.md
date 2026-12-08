@@ -491,20 +491,13 @@ Cargo.lock  # Include for binaries, exclude for libraries
 
 ## Shared Cargo storage
 
-Use the configured Cargo target and registry cache for all local worktrees.
-Wait for Cargo locks before building or testing.
-Use the same configuration for a clean source export and for build fixtures.
+Use the shared Cargo target and registry cache configured on this computer.
+Wait for ordinary Cargo locks. Keep the active Cargo home for routine work.
+If a test demonstrates that it cannot share the target, use a temporary target inside the assigned worktree for that test.
+Remove the temporary target after the test. This exception needs no extra approval.
 
-Keep the current Cargo home and target for routine builds.
-Do not override the target with an environment variable or a command-line flag.
-Ask the owner only if a required build has an unresolved storage exception.
-
-On the ewe_platform Mac, the user Cargo configuration sets
-`build.target-dir = "/Volumes/Outside/cargo-target"`.
-Use this target for local builds and tests. Keep the active shared registry cache.
-
-Use `cargo metadata --locked --no-deps --format-version 1` to see the effective target.
-Read `target_directory` if a script needs the output path.
+Configure the shared target once in the user Cargo configuration for the computer.
+Use `cargo metadata --locked --no-deps --format-version 1` to read `target_directory`.
 See [Build storage](examples/build-storage.md) for configuration and verification.
 
 ---

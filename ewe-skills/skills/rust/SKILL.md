@@ -44,10 +44,9 @@ Also:
 2. Use derive_more for custom errors and its supplied capabilities
 3. Preferrably unless specified not to, use foundation_errstack for ewe_platform projects.
 4. Unless the user indicates, no clippy, cargo checks, build errors are pre-existing, fix it (some dead_code suppression is allowed, confirm with users) but everything else should be fixed and not suppresed.
-5. Use the configured shared Cargo build target and registry cache in every worktree.
-   Wait for the Cargo locks. Keep the active Cargo home, target configuration, and cache.
-   Ask the owner only if a required build has an unresolved storage exception.
-   See [Build storage](directory-and-configuration/examples/build-storage.md).
+5. Use the shared Cargo target and registry cache configured on this computer.
+   Wait for normal Cargo locks.
+   See [Build storage](directory-and-configuration/examples/build-storage.md) for the incompatible test exception.
 
 ---
 ## Overview
