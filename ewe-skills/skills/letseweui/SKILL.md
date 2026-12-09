@@ -56,6 +56,18 @@ See `backends/foundation_ui_runtime/src/view/platform.rs`,
 `backends/foundation_ui_native/tests/acceptance/hello/app/{application,server}.rs`, and
 `backends/foundation_ui_http/src/{response,live_stream}.rs`.
 
+## Keep execution origin out of rendering
+
+A stream mount declares continuous updates to a named region.
+Choose a server-only producer with `#[action(server)]`, a host-only producer, or both.
+The host and its transport deliver updates to the declared mount.
+The renderer never branches on execution origin.
+On one platform, the same application state and presentation render identically from either producer.
+Platform presentation can override the shared default.
+
+For example, choose a server-only action when an update needs a service capability.
+Keep the same named stream mount when a host producer can supply the same application state.
+
 ## Verify the behavior on real hosts
 
 - Match each Gherkin step with one domain-specific language (DSL) call in the Rust scenario.
