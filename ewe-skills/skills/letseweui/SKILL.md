@@ -9,6 +9,9 @@ metadata:
 
 Read the applicable starter and the approved story before changing startup or test boundaries.
 Paths start at the platform repository root. The Story 01 examples currently live on the `feature/gpui-renderer` branch.
+Use `backends/foundation_ui_native/docs/index.md` for startup, actions, and streams.
+Its guides are `docs/getting-started/index.md` and `docs/usage/index.md` within that crate.
+[Native user interface manual](https://github.com/ewe-studios/ewe_platform/blob/66b6e408401a262509f8561fda7687512d1671c8/backends/foundation_ui_native/docs/index.md)
 
 ## Mandatory law: use framework writers for wire frames
 
@@ -21,7 +24,7 @@ Add missing operations to the framework and use its public API.
 
 | Host | Entry point and source |
 | --- | --- |
-| Desktop | Import from `foundation_ui_native::desktop`. Use the Valtron entry attribute on the desktop launcher. Use `run_action` for the embedded core and `run_remote_view` for a read-only service. See `backends/foundation_ui_native/tests/acceptance/hello/app/desktop/app.rs`. |
+| Desktop | Import from `foundation_ui_native::desktop`. Use the Valtron entry attribute on the desktop launcher. Use `run_index` for the embedded index and `run_remote_view` for a read-only service. See `backends/foundation_ui_native/tests/acceptance/hello/app/desktop/app.rs`. |
 | iOS | Import `EweUI` and the generated application bindings. Return the core adapter and the first action frame from the `LocalScreen` loader. Use `ServerScreen` for remote startup. See `backends/foundation_ui_project/templates/ios-app/` and `examples/ui_todo/ios/todo_on_device/App/App.swift`. |
 | Android | Import `LocalEweScreen` and `RemoteEweScreen` from `ewe.ui.compose`. Create the embedded core through generated bindings and pass the first-action function to the host. See `backends/foundation_ui_project/templates/android-app/`. |
 | Browser | Import the public bootstrap and call `createApp` on the existing application mount. Boot the server-rendered document. See `backends/foundation_ui_native/tests/acceptance/hello/app/web/hello.js` and `backends/foundation_ui_project/templates/web-app/`. |
@@ -44,24 +47,26 @@ See `bin/ewe_ui/README.md` and `backends/foundation_ui_project/templates/ui-appl
 
 ## Use one index action
 
-Follow this agreed startup contract when implementing the shared index entry point:
+Use the shared index entry point in the matching source checkout.
 
-1. Implement `RenderPlatform` on `IndexView`. Put the complete initial application content in `web()`.
-2. Use the default index action on every host. The intended defaults are `Scope::All` and `Origin::Host`.
+1. Implement `RenderPlatform` on `IndexView`. Use `#[index_view]` to supply omitted state and input types.
+   Return the complete initial view through `index_content` in `web()`.
+2. Use the default index action on every host. The defaults are `Scope::All` and `Origin::Host`.
    The existing `mobile` and `desktop` defaults delegate to `web` with the same context and interaction.
-3. Let the rendered HTTP endpoint select the response. Return HTML for an HTML or missing `Accept` header.
-   Return Ewe frames when the client explicitly requests the frame media type.
+3. Use `NativeCore::open_index::<IndexView>()` on device. Register `IndexRoute` at the service index address.
+   The route selects HTML for an HTML or missing `Accept` header, and Ewe frames for an explicit frame request.
 4. Put `MountStream` in the named region that receives later updates. The stream has its own transport protocol.
 5. Declare application element names with `id` and use named targets for later updates.
    Use the receiving view for default placement. The framework allocates node handles and stream positions.
 
-Check the current implementation before using this contract. `RenderPlatform` currently requires explicit origin and scope.
-The existing Hello service uses separate document and frame handlers. The single rendered endpoint and its negotiation remain proposed.
+Use the runtime and mobile libraries from the same source checkout.
+The generated mobile starter still pins published packages that predate the read-only index hosts.
+Verify the checkout's target before delivery. Check the release status in the linked manual.
 For a read-only browser page, bootstrap the delivered document. It needs neither application WebAssembly nor manual view registration.
 
 See `backends/foundation_ui_runtime/src/view/platform.rs`,
 `backends/foundation_ui_native/tests/acceptance/hello/app/{application,server}.rs`, and
-`backends/foundation_ui_http/src/{response,live_stream}.rs`.
+`backends/foundation_ui_http/src/{index,response,live_stream}.rs`.
 
 ## Keep execution origin out of rendering
 
