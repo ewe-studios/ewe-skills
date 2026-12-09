@@ -11,7 +11,7 @@ Read the applicable starter and the approved story before changing startup or te
 Paths start at the platform repository root. The Story 01 examples currently live on the `feature/gpui-renderer` branch.
 Use `backends/foundation_ui_native/docs/index.md` for startup, actions, and streams.
 Its guides are `docs/getting-started/index.md` and `docs/usage/index.md` within that crate.
-[Native user interface manual](https://github.com/ewe-studios/ewe_platform/blob/66b6e408401a262509f8561fda7687512d1671c8/backends/foundation_ui_native/docs/index.md)
+[Native user interface manual](https://github.com/ewe-studios/ewe_platform/blob/30ece70f75e5321ca8f8875533dd4dcfafa25f43/backends/foundation_ui_native/docs/index.md)
 
 ## Mandatory law: use framework writers for wire frames
 
@@ -53,8 +53,11 @@ Use the shared index entry point in the matching source checkout.
    Return the complete initial view through `index_content` in `web()`.
 2. Use the default index action on every host. The defaults are `Scope::All` and `Origin::Host`.
    The existing `mobile` and `desktop` defaults delegate to `web` with the same context and interaction.
-3. Use `NativeCore::open_index::<IndexView>()` on device. Register `IndexRoute` at the service index address.
-   The route selects HTML for an HTML or missing `Accept` header, and Ewe frames for an explicit frame request.
+3. Use `NativeCore::open_index::<IndexView>()` on device.
+   Register `foundation_ui_http::MediaHtmlRoute::new(render)` as the service index GET handler.
+   Pass a request-aware renderer that returns `Html`. Use the shared index action when serving the same view.
+   Use `.with_document(hello_document)` to add an application shell for HTML. Omit it to use the application view directly.
+   The route selects HTML by default and Ewe frames for an explicit frame request. [Index route manual](https://github.com/ewe-studios/ewe_platform/blob/30ece70f75e5321ca8f8875533dd4dcfafa25f43/backends/foundation_ui_native/docs/usage/index.md#serve-a-negotiated-index)
 4. Put `MountStream` in the named region that receives later updates. The stream has its own transport protocol.
 5. Declare application element names with `id` and use named targets for later updates.
    Use the receiving view for default placement. The framework allocates node handles and stream positions.
@@ -66,7 +69,7 @@ For a read-only browser page, bootstrap the delivered document. It needs neither
 
 See `backends/foundation_ui_runtime/src/view/platform.rs`,
 `backends/foundation_ui_native/tests/acceptance/hello/app/{application,server}.rs`, and
-`backends/foundation_ui_http/src/{index,response,live_stream}.rs`.
+`backends/foundation_ui_http/src/{media_html,response,live_stream}.rs`.
 
 ## Keep execution origin out of rendering
 
