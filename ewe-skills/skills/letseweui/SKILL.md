@@ -10,6 +10,13 @@ metadata:
 Read the applicable starter and the approved story before changing startup or test boundaries.
 Paths start at the platform repository root. The Story 01 examples currently live on the `feature/gpui-renderer` branch.
 
+## Mandatory law: use framework writers for wire frames
+
+Application and fixture code must use the public Ewe UI rendering, message, and response writers.
+A fixture can declare its own view with `html!` or use a normal action.
+Never construct wire frames by hand in an application or fixture.
+Add missing operations to the framework and use its public API.
+
 ## Use public application hosts
 
 | Host | Entry point and source |
@@ -85,7 +92,7 @@ See `backends/foundation_ui_native/tests/acceptance/hello/hello_tests.rs` and th
 
 ## Keep the scenario stub at the transport boundary
 
-- Prepare responses per scenario. Serve actual requests through the normal router and response writer. Prepare the response from the real action or view. Let the framework encode its frames.
+- Prepare responses per scenario. Serve actual requests through the normal router and response writer. Render a fixture view or run a normal action. Use the framework writers to encode each response.
 - Use the Foundation router and typed requests, responses, and channels. Reserve `/app/` for prepared routes in the Hello stub. Keep expected greetings and application logic outside the stub.
 - Keep the shared router guard only for route lookup or registration. Release it before a handler runs or a stream waits.
 - Verify normal missing-route and wrong-method behavior. Exercise new route registration while the application stream stays open.
