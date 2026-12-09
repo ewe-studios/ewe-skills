@@ -35,20 +35,26 @@ Use the normal `ewe_ui new` and `ewe_ui build --target` commands for generated a
 Let the application `build.rs` bundle the launch assets and package resources for the selected target.
 See `bin/ewe_ui/README.md` and `backends/foundation_ui_project/templates/ui-application/build.rs`.
 
-## Render the whole initial view
+## Use one index action
 
-1. Define one complete application view. Use the receiving view and `full_view` when a registered embedded action opens it.
-   Register the `RenderPlatform` instance directly. Its `mobile` and `desktop` defaults call `web` with the same context and interaction.
-2. For remote startup, let the service call the shared application view directly.
-   Encode a complete browser document or a native frame with the framework response writers.
-   For a read-only browser page, bootstrap the delivered document. Let the runtime discover the mounts in that document. Load application WebAssembly only when the browser runs application code locally.
-3. Put `MountStream` in the named region that receives later updates. Use one stream route and let the framework choose its representation.
-4. Mount the first response at the host root. In read-only mode, use the first view request and its declared stream without an action exchange.
-5. Declare element names with `id` and use named targets for later updates. Use the receiving view for default placement.
-   Publish changes through the live channel sender. Numeric node handles and stream positions belong to the framework.
+Follow this agreed startup contract when implementing the shared index entry point:
 
-See `backends/foundation_ui_native/tests/acceptance/hello/app/{application,server}.rs`,
-`backends/foundation_ui_runtime/src/view/platform.rs`, and `backends/foundation_ui_http/src/{response,live_stream}.rs`.
+1. Implement `RenderPlatform` on `IndexView`. Put the complete initial application content in `web()`.
+2. Use the default index action on every host. The intended defaults are `Scope::All` and `Origin::Host`.
+   The existing `mobile` and `desktop` defaults delegate to `web` with the same context and interaction.
+3. Let the rendered HTTP endpoint select the response. Return HTML for an HTML or missing `Accept` header.
+   Return Ewe frames when the client explicitly requests the frame media type.
+4. Put `MountStream` in the named region that receives later updates. The stream has its own transport protocol.
+5. Declare application element names with `id` and use named targets for later updates.
+   Use the receiving view for default placement. The framework allocates node handles and stream positions.
+
+Check the current implementation before using this contract. `RenderPlatform` currently requires explicit origin and scope.
+The existing Hello service uses separate document and frame handlers. The single rendered endpoint and its negotiation remain proposed.
+For a read-only browser page, bootstrap the delivered document. It needs neither application WebAssembly nor manual view registration.
+
+See `backends/foundation_ui_runtime/src/view/platform.rs`,
+`backends/foundation_ui_native/tests/acceptance/hello/app/{application,server}.rs`, and
+`backends/foundation_ui_http/src/{response,live_stream}.rs`.
 
 ## Verify the behavior on real hosts
 
