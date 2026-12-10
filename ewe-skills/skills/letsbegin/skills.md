@@ -22,6 +22,7 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 | Systemic Verification | `systemic-verification/SKILL.md` | Choose the verification skill. |
 | Test-Driven Development (TDD) | `systemic-implementation/test-driven-development/SKILL.md` | Write a test before the code. |
 | Implementation Practices | `systemic-implementation/implementation-practices/SKILL.md` | Implement one item at a time. |
+| letseweui | `letseweui/SKILL.md` | Build or verify an Ewe UI application on desktop, iOS, Android, or the browser. |
 | Code Verification | `systemic-verification/code-verification/SKILL.md` | Verify a change before a commit. |
 | Headless Canvas Capture | `systemic-verification/headless-canvas-capture/SKILL.md` | Check a WebGL or Canvas page. |
 | Git Workflow | `git-workflow/SKILL.md` | Commit and push. |

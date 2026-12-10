@@ -51,6 +51,12 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
 | [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
 
+## Story acceptance boundaries
+
+Before you design a story acceptance test, read [spec-by-example](story/spec-by-example/SKILL.md) and the [acceptance test infrastructure guide](guides/acceptance-test-infrastructure.md).
+
+The scenario calls the domain-specific language (DSL) only. The DSL owns aliases, defaults, action order, and expectations. The protocol driver runs typed host operations and returns evidence. The fixture owns the driver and lifecycle.
+
 ## Rules
 
 - Record only what the owner discussed and approved.

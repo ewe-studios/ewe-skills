@@ -419,6 +419,35 @@ not repeat the action.
 Every claim has at least one assertion. A `given_` method asserts the context. A `when_` method performs the action and captures its result.
 A `then_` method asserts the observation. Never write an empty method. A step with zero assertions is wrong; remove it or assert the claim.
 
+### Keep the scenario and host boundaries independent
+
+The scenario calls the DSL only. It never calls the fixture or protocol driver directly.
+The DSL resolves aliases and defaults, orders domain actions, and owns expected values and assertions.
+Keep its methods in the problem language, not in the driver's step language.
+
+The protocol driver exposes a small typed interface for useful system operations.
+Its method names describe capabilities, such as `issue_invoice` or `open_view`.
+It performs host work and returns typed evidence for the DSL to check.
+A narrow operation such as `confirm_total(expected)` may check an expected value from the DSL.
+Keep expected values in the DSL, even when the driver performs the confirmation.
+
+The fixture creates the driver and owns its lifecycle. The test harness creates the fixture once.
+Add `prepare(&mut self).await` only when setup needs asynchronous work on that existing fixture.
+Do not create a second fixture from the DSL.
+
+Keep host selectors, frames, numeric targets, asset paths, and response gates below the DSL boundary.
+The scenario and DSL describe the outcome without those implementation details.
+
+| Example | Scenario outcome | DSL responsibility | Driver operation |
+| --- | --- | --- | --- |
+| Invoice | Submit an invoice for the configured customer. | Resolve the customer-name alias and currency default. Set the invoice sequence and expected total. | Submit the concrete invoice inputs or confirm the expected invoice. |
+| Hello | The shared view shows both greetings in one window. | The fixture selects the host. Check both names, text, order, and update in one window. | `open_view` and `observe` return named text and bounds. |
+
+Check independence with two separate changes:
+
+1. Change a browser selector in the browser driver. Keep the scenario and DSL unchanged. The same case must pass.
+2. Change an expected greeting or DSL default. Keep the driver interface unchanged. Only the related outcome check should change.
+
 The story spec is generic over the protocol trait. The protocol driver implements the protocol
 trait. The protocol trait may extend the service trait. A spec over the service trait alone is a
 unit or integration test, not a story spec.
