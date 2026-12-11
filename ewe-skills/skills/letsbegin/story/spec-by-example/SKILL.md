@@ -592,6 +592,57 @@ The driver waits for the concluding event, not for the send.
 - Keep the specification stable when the implementation changes. Update it when the user or the business need changes.
 - When a scenario fails, check whether the protocol driver mistranslates a step or the system fails to meet the specification.
 
+### One target and one host module for each host
+
+A feature has one Cargo integration test target.
+The target entry point declares one specification and invokes a generated test macro for each host.
+Use `desktop`, `web`, `ios`, and `android` as the host module names.
+Each host module supplies a fixture and a protocol driver.
+The protocol driver opens the real host, sends its inputs, and returns typed evidence.
+The DSL owns the expected values and the assertions.
+The scenario body does not name a driver type or a host selector.
+
+Keep this order:
+
+1. Agree the story and the feature Gherkin.
+2. Add the executable Rust specification with one target.
+3. Add a host module for each required host.
+4. Add the protocol driver for each host.
+5. Register the source, package, and target in the feature metadata.
+6. Map each Gherkin scenario to each host test in the executable specification table.
+7. Run the scenario parity check.
+8. Record the result, revision, and captures for each host.
+
+Use the Hello acceptance suite as the reference pattern.
+It has one target, four host modules, one protocol trait, and one local DSL per host case.
+The drivers keep launch commands, selectors, frames, input events, and observation adapters private.
+The DSL keeps expected text, colors, positions, and greetings.
+
+Register the acceptance metadata at the top of the feature document:
+
+```text
+---
+acceptance-source: <repository-relative path to the spec entry point>
+acceptance-package: <Cargo package>
+acceptance-target: <integration test target>
+---
+```
+
+Map every host to a scenario in the table under `## Executable specification`.
+Repeat the scenario title and give the full test name for each host:
+
+| Scenario | Rust test |
+| --- | --- |
+| Open the form | `desktop::open_the_form` |
+| Open the form | `web::open_the_form` |
+| Open the form | `ios::open_the_form` |
+| Open the form | `android::open_the_form` |
+
+Run the parity check on each machine that can reach a host.
+Set `EWE_ACCEPTANCE_HOSTS` to the host modules that can run on that machine.
+Record every host that cannot run and the missing tool, device, or service.
+The check requires a passing result for each selected host test.
+
 An important thing we must keep in mind always:
 
 We use our Executable Specifications to guide our development, since they define the outcomes that our users want, when our specifications are met our user needs are met, so we are done. There may be other things that we, as software professionals, want to add: cross-cutting concerns like meeting our user’s needs while remaining secure and resilient, and we should include these into our work. We shouldn’t rely on every last detail of this being in the requirements or in our specifications though. That is part of our professional duty and responsibility.

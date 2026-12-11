@@ -81,6 +81,15 @@ If a repeatable check is missing, add it to the workbench.
 The check contract is in `letsbegin/Coordinator.md` section 7 and `letsbegin/templates/check.md`.
 Do not repeat those steps here. Do not embed a one-off script in a skill.
 
+## Per-host acceptance
+
+An executable specification has one Cargo target and one module for each host.
+The scenario parity check runs the target and requires a passing test for each selected host.
+Set `EWE_ACCEPTANCE_HOSTS` to the host modules that the machine can run.
+Record every host that cannot run and the missing tool, device, or service.
+Do not mark a host as passed without its real observation.
+Use the Hello acceptance suite as the reference pattern.
+
 ## Owner rules
 
 - Locally, check only what the change can break. Run the full set in the pull request's continuous integration (CI).
