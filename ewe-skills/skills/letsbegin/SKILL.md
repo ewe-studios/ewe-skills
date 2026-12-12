@@ -74,6 +74,7 @@ Follow the [alias rules and examples](story/spec-by-example/capabilities/alias.m
 
 - Record only what the owner discussed and approved.
 - Never record research without the approval metadata and the quote check.
+- Include a compact `## Questions and answers (Q&A)` section in each research note. Preserve material questions, answers, corrections, and reasons for decisions. Consolidate repetition. Mark proposals as proposals. Record settled owner decisions only after confirmation. Do not invent or reconstruct a transcript.
 - Never mark a check passed without a fresh agent's evidence.
 - Keep `progress.md` for the active unit only. Clear it when the unit closes.
 - Append each lasting finding to `learnings.md`. Keep its index current.

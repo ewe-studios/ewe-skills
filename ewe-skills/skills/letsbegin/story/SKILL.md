@@ -294,6 +294,24 @@ Write the research note after you agree on what the evidence establishes and whi
 Write the note in Simplified Technical English. Start with the specific question the owner needs to answer.
 Review the note against all five requirements before you record it.
 
+Include a compact `## Questions and answers (Q&A)` section in the note. Summarize
+the material questions and answers from the research discussion. Keep owner
+corrections and the reasons behind decisions. Combine repeated points. Label
+proposals as unconfirmed, and record settled owner decisions only after the
+owner confirms them. Do not invent missing questions or answers. Do not present
+the section as a transcript. Keep asking one open question at a time during the
+discussion. The compact section does not change that rule.
+
+For example:
+
+```markdown
+## Questions and answers (Q&A)
+
+- **Question:** Does lending the drill change ownership?
+- **Answer:** No. The borrower holds the drill, and the lender still owns it.
+- **Decision:** Track possession separately from ownership. The owner confirms this after correcting the first draft, which treats the borrower as the new owner.
+```
+
 1. Clarify the question in the owner's terms. Explain why its answer matters here.
 2. Ground the explanation in evidence. Show how the relevant part of the subject works in this case.
 3. Resolve doubts that affect the answer. Use a concrete example to distinguish plausible interpretations.

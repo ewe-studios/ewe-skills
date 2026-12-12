@@ -241,6 +241,23 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 Every research note needs evidence that the owner approved it and understood it.
 Use the quote-plus-hash rule:
 
+Each research note also has a compact `## Questions and answers (Q&A)` section.
+Keep the questions and answers that shaped the research or its decision. Preserve
+material owner corrections and reasons for decisions. Combine repeated points.
+Label an unconfirmed answer as a proposal. Record a decision as settled only
+after the owner confirms it. Summarize the discussion. Do not invent or present
+the section as a transcript. The Q&A section does not replace owner approval.
+
+For example, a note about lending tools might say:
+
+```markdown
+## Questions and answers (Q&A)
+
+- **Question:** Does the loan change who owns the drill?
+- **Answer:** No. The borrower has the drill, and the lender remains its owner.
+- **Decision:** Keep ownership and possession as separate facts. The owner confirms this distinction.
+```
+
 The note starts with this front matter:
 
 ```yaml
