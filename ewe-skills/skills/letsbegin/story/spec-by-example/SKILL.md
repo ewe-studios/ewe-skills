@@ -638,10 +638,9 @@ Repeat the scenario title and give the full test name for each host:
 | Open the form | `ios::open_the_form` |
 | Open the form | `android::open_the_form` |
 
-Run the parity check on each machine that can reach a host.
-Set `EWE_ACCEPTANCE_HOSTS` to the host modules that can run on that machine.
-Record every host that cannot run and the missing tool, device, or service.
-The check requires a passing result for each selected host test.
+Run the parity check where every required host is available, or run each host on the machine that owns it and record its result separately.
+The parity check runs every mapped host and rejects filtered tests. A subset run is not gate evidence.
+Record the command, the exit code, and the observation that proves each host result.
 
 An important thing we must keep in mind always:
 
