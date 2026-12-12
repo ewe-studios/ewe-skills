@@ -486,12 +486,20 @@ unit or integration test, not a story spec.
 
 ### One file per platform
 
-When one specification runs on several hosts, keep one file for the specification and one file for each platform:
+Use the parent directory to identify the feature. Name each child file for its role or platform.
+Apply this rule to specifications, fixtures, drivers, and support files. Keep names that a framework requires.
 
-- `greeting_spec.rs`: the target root for the all-host run. It declares the modules only.
-- `spec.rs`: the fixture, the specification and the DSL.
-- `greeting_desktop.rs`, `greeting_web.rs`, `greeting_ios.rs`, `greeting_android.rs`: each holds only its platform's driver module, fixture alias and case registration.
-- `desktop_greeting_spec.rs`: the desktop-only target root. It declares the spec and the desktop module only.
+For example, a `greeting/` directory can contain these files:
+
+- `mod.rs` declares the modules for one test target.
+- `all.rs` declares the modules for a separate target that runs all hosts.
+- `spec.rs` defines the shared specification.
+- `desktop.rs`, `web.rs`, `ios.rs`, and `android.rs` register the cases for each host.
+
+Place support code that several drivers use under `infra/shared/`.
+Name the file for the capability that the drivers share.
+For example, put fixture preparation that Android and iOS both use in `infra/shared/mobile.rs`.
+Declare the module in `infra/shared/mod.rs`. Keep each platform's driver in `infra/drivers/`.
 
 Put one `#![cfg(...)]` at the top of each platform file. It excludes the whole file on the other
 platforms or when its feature is off. Do not repeat a platform condition in function bodies or in
@@ -505,9 +513,6 @@ Build the rest of the acceptance tree as normal modules with `mod.rs` files. `ap
 the fixture modules, and `infra/drivers/mod.rs` declares the drivers. A plain `mod name;` then
 resolves `name.rs` or `name/mod.rs`. Do not use `#[path]`, and do not use `include!`, to join files
 that `mod.rs` can declare.
-
-The file name puts the platform after the feature name. The spec file is the document that a reader
-opens first. A reader must find one platform's code in one file, and the shared rule in one file.
 
 Do not rebuild a host capability that a shared library provides. The desktop, web, iOS and Android
 drivers call the library for observation, input, captures and file transfer. A driver holds only the
