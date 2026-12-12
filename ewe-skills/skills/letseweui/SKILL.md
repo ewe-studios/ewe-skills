@@ -138,4 +138,6 @@ The design pairs requests with sent responses, keeps updates on their original s
 It closes streams and waits for server shutdown before discarding scenario state.
 The proof covers overlapping exchanges and an empty next scenario. Treat these as acceptance criteria until the source and tests prove them.
 
-See `.workbenches/ewe_desktop_ui/stories/01-render-hello/server-demo-plan.md`, “Scenario exchange history and shutdown.”
+For a historical example, see “Scenario exchange history and shutdown” in the earlier Hello plan.
+Its repository path is `.workbenches/ewe_desktop_ui/stories/01-render-hello/server-demo-plan.md`.
+Keep current feature technical plans in the story's `plans/` directory. Follow the [plan placement and link rules](../letsbegin/Coordinator.md#place-and-link-feature-plans).

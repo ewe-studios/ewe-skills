@@ -36,7 +36,8 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 - A research note has approval metadata and a matching user quote before it is recorded.
 - The owner agrees the story, features, and scenarios before technical discussion.
 - The owner settles the technical decisions that the plan needs. Approved research records the decisions and their reasons.
-- The owner explicitly approves the feature plan and its design assets before implementation.
+- Keep all feature technical plans in their story’s `plans/` directory. Link them to the relevant features.
+- The owner explicitly approves the feature plans and their design assets before implementation.
 - A feature check passes after the feature.
 - A story check passes after the story.
 - A fresh agent runs every check.

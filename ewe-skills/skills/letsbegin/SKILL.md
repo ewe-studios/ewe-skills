@@ -56,7 +56,9 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 Agree the story, features, and scenarios with the owner.
 Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) after agreement on the outcomes.
 Discuss one design decision per exchange. Put confirmed choices and their reasons in the story’s approved research.
-Write the implementation plan after the required decisions are settled. Get explicit owner approval before implementation.
+After the required decisions are settled, write feature technical plans in the story’s `plans/` directory.
+Use the [plan placement and link rules](Coordinator.md#place-and-link-feature-plans).
+Get explicit owner approval before implementation.
 
 ## Story acceptance boundaries
 

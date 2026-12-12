@@ -71,6 +71,7 @@ If the workbench does not exist, create it:
 │   └── <xx-story>/
 │       ├── STORY.md
 │       ├── features/<xx-feature>.md
+│       ├── plans/<xx-feature>.md
 │       ├── research/<xx-research>.md
 │       └── checks/<xx-check>/{check.md, scripts, tools}
 ├── tasks/
@@ -137,7 +138,8 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Start with the agreed outcomes. Discuss one technical decision per exchange.
    - Resolve the decisions the plan needs. Record confirmed decisions and their reasons in the story’s research.
    - Close this step before you write or revise the implementation plan.
-5. Write or update the feature plan. Include the design assets and screenshots that the plan requires.
+5. Write or update the feature plans in the story's `plans/` directory. See [Place and link feature plans](#place-and-link-feature-plans).
+   - Include the design assets and screenshots that the plan requires.
    - Link the agreed outcomes and approved research. Keep the plan consistent with both.
    - Get explicit owner approval of the plan before implementation.
    - The owner can explicitly approve implementation when they request the plan update.
@@ -172,6 +174,19 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Commit the verified story.
 
 The `## Checks` table in `STORY.md` lists the story checks. The coordinator also reads the story's `checks/` directory and the workbench `checks/` directory. It runs every check whose trigger applies. A check in a directory does not need a row in the table.
+
+### Place and link feature plans
+
+Keep every feature technical plan in `stories/<xx-story>/plans/` under the workbench.
+Never put a plan directly in the story root.
+This includes supplementary test and platform plans.
+When practical, use the feature file's name for its main plan. Pair `features/<xx-feature>.md` with `plans/<xx-feature>.md`.
+Give supplementary plans distinct names. For example, use `plans/<xx-feature>-desktop.md`.
+
+Link each plan to its feature. Link to the plans from the feature while the feature can still change.
+If the feature is frozen, list the feature and its plans together in an unlocked index. Keep the locked file unchanged.
+Use an existing story or workbench index, or create an index in `plans/` as needed.
+Use the same location rules when you revise plans. Obtain explicit owner approval before implementation.
 
 ### The specification is frozen
 

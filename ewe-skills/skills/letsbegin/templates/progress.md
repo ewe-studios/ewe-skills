@@ -9,7 +9,7 @@ Updated: <YYYY-MM-DD>
 ## Current step
 
 <For a story, name the step in the coordinator's story sequence. Link its agreed records when available.>
-<If a technical decision is still open, state the question to resume. If a plan awaits approval, link it.>
+<If a technical decision is open, state the question to resume. If a feature plan awaits approval, link to its file in the story's plans/ directory.>
 
 ## Done
 

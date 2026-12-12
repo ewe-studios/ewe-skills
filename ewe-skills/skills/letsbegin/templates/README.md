@@ -17,6 +17,13 @@ Copy these files when the coordinator creates a workbench.
 
 The story skill fills `GOAL.md` and `RELEASE.md` with the owner. Create them when the owner agrees the goal and the release order.
 
+## Story plans
+
+Put every feature technical plan in `.workbenches/<name>/stories/<xx-story>/plans/`.
+Use the feature file's name for the main plan when practical. Keep supplementary test and platform plans in the same directory.
+Link each plan to its feature. Use an unlocked index for links when the feature is frozen.
+Follow the [coordinator's plan rules](../Coordinator.md#place-and-link-feature-plans).
+
 ## Shared checks
 
 | Template | Copy to | Purpose |

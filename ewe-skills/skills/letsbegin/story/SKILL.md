@@ -24,7 +24,7 @@ The story moves from the vague to the concrete in this order:
 5. Behaviours: what the system does to make the outcome possible.
 6. Features: the state, the laws, and the scenarios for a group of behaviours.
 7. Technical discussion: the owner and coordinator agree on the design choices that support the outcomes.
-8. Feature plan: the owner approves the plan and its design assets.
+8. Feature plans: the owner approves the plans and their design assets. Keep the plans in the story’s `plans/` directory.
 9. Executable specification: the scenarios, run as tests.
 10. Protocol driver: the adapter that connects the executable specification to the system.
 
@@ -219,6 +219,8 @@ For example, “As a tool owner, I want to know who has my drill until I get it 
 The borrower changes when the owner lends the drill. The drill still belongs to the same owner.
 
 Keep each feature document in `stories/<number>-<scope>/features/`. Name each one `<number>-<feature>.md`.
+Keep all feature technical plans, including test and platform plans, in that story's `plans/` directory.
+Follow the [plan placement and link rules](../Coordinator.md#place-and-link-feature-plans).
 Keep their supporting evidence in `research/`.
 Keep the story's checks in `stories/<number>-<scope>/checks/`.
 The `## Checks` section of `STORY.md` lists each story check in numeric order. It states the trigger: `during-writing`, `after-feature`, or `after-story`. Workbench checks live in the workbench `checks/` directory.
@@ -318,7 +320,8 @@ Keep the story and scenario in the language of the person's experience.
 On resume, read the agreed outcomes and approved research. Continue with the first unresolved decision that affects the plan.
 If evidence changes a design choice, return to this discussion. Update its research after the owner confirms the change.
 If the choice changes an outcome, return to the story and scenario discussion first. Follow the owner-only revision and lock rules.
-Use the agreed choices to write the plan. Get explicit owner approval before implementation.
+Use the agreed choices to write the feature plans in the story's `plans/` directory.
+Get explicit owner approval before implementation.
 
 ## Place research with the story
 
