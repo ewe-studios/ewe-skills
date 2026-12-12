@@ -10,7 +10,7 @@ The `Alias` makes each value unique. Two tests never collide.
 The same test passes twice against the same system. Tests pass in parallel.
 No test cleans up after itself.
 
-The scenario names the role of a value. The DSL maps the role to an alias.
+The scenario names the role of a value. The domain-specific language (DSL) maps the role to an alias.
 A fixed literal is correct only when the literal is the behaviour: a boundary, a format rule, or the exact case.
 
 ## The contract
@@ -25,7 +25,7 @@ A fixed literal is correct only when the literal is the behaviour: a boundary, a
 One call to `new` gives one value. A second call gives a different value.
 The suffix is unique inside the process. For separate worker processes, add the process identifier to the role name.
 
-## Rust
+## Rust without a context
 
 `ewe_specs` provides `Alias`. Import it with `use ewe_specs::Alias;`.
 Do not copy the type into the project.
@@ -97,6 +97,39 @@ The counter starts at 0 for each key.
 One `Ctx` is one run. A seeded `Ctx` repeats the values.
 Use `Ctx::host()` for a live run. Use `Ctx::with_seed` for deterministic simulation testing (DST).
 
+### Independent fixtures in one run
+
+A fixture supplies data and resources for a test case.
+Pass its context to the DSL. Use one fresh alias for each independent value.
+Two fixtures that call `ctx.alias("name")` on the same context receive the same value.
+Use `ctx.unique("name")` once in each fixture's DSL when the fixtures share a context.
+
+For example, a greeting scenario asks for a nonempty name.
+The DSL stores the alias and passes its text to the keyboard driver.
+It checks the observed field and the greeting against that same text.
+
+```rust
+use foundation_context::Ctx;
+
+async fn check_greetings(
+    ctx: &Ctx,
+    mut submit_and_read: impl AsyncFnMut(&str) -> String,
+) {
+    let first = ctx.unique("name");
+    let second = ctx.unique("name");
+    assert_ne!(first.value(), second.value());
+    for name in [first, second] {
+        let observed = submit_and_read(name.value()).await;
+        assert_eq!(observed, format!("hello stranger, {}", name.value()));
+    }
+}
+```
+
+Keep the empty input literal when the case checks empty input.
+Keep named control identifiers stable across cases.
+Run the cases together and repeat them against the same application.
+Check that each case observes its own data. A stale value from another fixture must fail the assertion.
+
 ### Which alias type
 
 | Test shape | Type |
@@ -142,7 +175,7 @@ secret = alias.secret()
 
 ## Rules
 
-1. Use the provided `Alias` in Rust. Define it once in Python. Do not copy it into each feature.
+1. Choose the Rust alias type from the table above. Define it once in Python. Do not copy it into each feature.
 2. Create the alias in the DSL. Do not let the scenario choose the concrete value.
 3. Do not clean up after a test. The next run uses a fresh alias.
 4. State the isolation entity in the feature `## Scope` section: a new tenant, a new account, or a new platform.

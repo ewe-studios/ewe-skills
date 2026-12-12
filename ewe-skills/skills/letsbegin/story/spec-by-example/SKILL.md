@@ -367,6 +367,12 @@ The skill owns the contract. In Rust, `ewe_specs` provides it. In Python, the pr
 ## Isolation
 
 Each test creates its own data. It does not share writable data with another test.
+Use the fixture context (`Ctx`) when available. Obtain a `ContextualAlias` from that context.
+When fixtures share a context, call `ctx.unique(role)` once per fixture and role.
+Store the result in the domain-specific language. Use it for each action and expected result.
+Use `ctx.alias(role)` for stable lookup within a context that belongs to one case.
+Use `ewe_specs::Alias` for Rust tests without a context.
+
 The DSL aliases each value. Each alias instance gives a value unique in the run. Two tests in one run never collide. The same test must pass twice against the same system. Tests must pass in parallel.
 
 The scenario names the role. The DSL maps the role to an alias. Use the [Alias capability](capabilities/alias.md).

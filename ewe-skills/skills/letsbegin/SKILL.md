@@ -59,6 +59,17 @@ The scenario calls the domain-specific language (DSL) only. The DSL owns aliases
 
 Every test suite uses `tests/units/`, `tests/integration/`, `tests/acceptance/` and `tests/infra/{helpers,utils,fixtures}/`, in every stack. The order is mandatory: write the acceptance test first, make it pass, then write the unit tests, then the integration tests where a boundary exists. Unit tests reach 100 percent coverage of the code behind the acceptance test. The [spec-by-example skill](story/spec-by-example/SKILL.md) holds the full rule.
 
+## Isolate test values and fixtures
+
+A fixture prepares the data and resources for one test case.
+Give each independent fixture its own values for each role, including parallel cases and repeated runs.
+The scenario names the role. The domain-specific language resolves the value once and reuses it for input and assertions.
+Use the fixture context (`Ctx`) to obtain a `ContextualAlias` in Rust.
+Use `ewe_specs::Alias` when the test has no context.
+Keep fixed values only when the behaviour requires them, such as an empty input or exact message.
+Check that separate cases get distinct values and each case keeps its own value.
+Follow the [alias rules and examples](story/spec-by-example/capabilities/alias.md).
+
 ## Rules
 
 - Record only what the owner discussed and approved.
