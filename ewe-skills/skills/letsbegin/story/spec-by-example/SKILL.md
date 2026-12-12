@@ -262,6 +262,38 @@ Rules:
 - Each scenario becomes one named test. The scenario text and the test name match.
 - A protocol driver (the code under `Given` and `When`) translates. It does not decide. A driver that hides a law moves the law out of the system.
 
+## Test layers and the mandatory order
+
+Every project keeps its tests under `tests/` in these directories, in Rust and in every other stack. The names do not change with the language.
+
+| Directory | Content |
+| --- | --- |
+| `units/` | Unit tests for the code that makes the acceptance tests pass. |
+| `integration/` | Integration tests for the services, external tools and boundaries that the project uses. |
+| `acceptance/` | Acceptance tests for the agreed scenarios. |
+| `infra/helpers/`, `infra/utils/`, `infra/fixtures/` | Shared test code: helpers, utilities and fixtures. |
+
+Do not put unit, integration and acceptance tests in one directory. Do not put shared test code in a test suite directory.
+
+The order is mandatory:
+
+1. Write the acceptance test first.
+2. Write the code that makes the acceptance test pass.
+3. Pass the acceptance test.
+4. Write the unit tests for the logic of that code.
+5. Write the integration tests where the project uses a service or an external tool.
+
+Code meets the agreed standard first. The unit tests then cover that code and its logic. The integration tests check the real service or tool boundary. An acceptance test alone is not complete evidence. Work with missing unit tests, or missing integration tests where the boundary exists, is unfinished.
+
+Unit tests must:
+
+- Use property-based testing.
+- Use every relevant oracle, including the model, the invariant, and the differential oracle where the feature has one.
+- Cover every law in the feature document.
+- Cover every function and behaviour that makes the acceptance test pass.
+- Reach very high code coverage. The target is 100 percent for the covered code. A lower number needs a recorded reason.
+
+
 ## Executable specifications
 
 An executable specification uses runnable scenarios as tests. Each scenario defines the behaviour the user needs. Use terms from the user's work.
