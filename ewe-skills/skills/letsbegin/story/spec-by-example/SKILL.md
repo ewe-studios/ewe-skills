@@ -469,6 +469,11 @@ Use `mod` declarations, not `include!`. A top-of-file `#![cfg]` applies only to 
 Re-export the generated `greeting_cases!` macro from `spec.rs`, so the platform modules can register
 their cases.
 
+Build the rest of the acceptance tree as normal modules with `mod.rs` files. `app/mod.rs` declares
+the fixture modules, and `infra/drivers/mod.rs` declares the drivers. A plain `mod name;` then
+resolves `name.rs` or `name/mod.rs`. Do not use `#[path]`, and do not use `include!`, to join files
+that `mod.rs` can declare.
+
 The file name puts the platform after the feature name. The spec file is the document that a reader
 opens first. A reader must find one platform's code in one file, and the shared rule in one file.
 
