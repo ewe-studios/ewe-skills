@@ -419,9 +419,67 @@ not repeat the action.
 Every claim has at least one assertion. A `given_` method asserts the context. A `when_` method performs the action and captures its result.
 A `then_` method asserts the observation. Never write an empty method. A step with zero assertions is wrong; remove it or assert the claim.
 
+### Keep the scenario and host boundaries independent
+
+The scenario calls the DSL only. It never calls the fixture or protocol driver directly.
+The DSL resolves aliases and defaults, orders domain actions, and owns expected values and assertions.
+Keep its methods in the problem language, not in the driver's step language.
+
+The protocol driver exposes a small typed interface for useful system operations.
+Its method names describe capabilities, such as `issue_invoice` or `open_view`.
+It performs host work and returns typed evidence for the DSL to check.
+A narrow operation such as `confirm_total(expected)` may check an expected value from the DSL.
+Keep expected values in the DSL, even when the driver performs the confirmation.
+
+The fixture creates the driver and owns its lifecycle. The test harness creates the fixture once.
+Add `prepare(&mut self).await` only when setup needs asynchronous work on that existing fixture.
+Do not create a second fixture from the DSL.
+
+Keep host selectors, frames, numeric targets, asset paths, and response gates below the DSL boundary.
+The scenario and DSL describe the outcome without those implementation details.
+
+| Example | Scenario outcome | DSL responsibility | Driver operation |
+| --- | --- | --- | --- |
+| Invoice | Submit an invoice for the configured customer. | Resolve the customer-name alias and currency default. Set the invoice sequence and expected total. | Submit the concrete invoice inputs or confirm the expected invoice. |
+| Hello | The shared view shows both greetings in one window. | The fixture selects the host. Check both names, text, order, and update in one window. | `open_view` and `observe` return named text and bounds. |
+
+Check independence with two separate changes:
+
+1. Change a browser selector in the browser driver. Keep the scenario and DSL unchanged. The same case must pass.
+2. Change an expected greeting or DSL default. Keep the driver interface unchanged. Only the related outcome check should change.
+
 The story spec is generic over the protocol trait. The protocol driver implements the protocol
 trait. The protocol trait may extend the service trait. A spec over the service trait alone is a
 unit or integration test, not a story spec.
+
+### One file per platform
+
+When one specification runs on several hosts, keep one file for the specification and one file for each platform:
+
+- `greeting_spec.rs`: the target root for the all-host run. It declares the modules only.
+- `spec.rs`: the fixture, the specification and the DSL.
+- `greeting_desktop.rs`, `greeting_web.rs`, `greeting_ios.rs`, `greeting_android.rs`: each holds only its platform's driver module, fixture alias and case registration.
+- `desktop_greeting_spec.rs`: the desktop-only target root. It declares the spec and the desktop module only.
+
+Put one `#![cfg(...)]` at the top of each platform file. It excludes the whole file on the other
+platforms or when its feature is off. Do not repeat a platform condition in function bodies or in
+several places.
+
+Use `mod` declarations, not `include!`. A top-of-file `#![cfg]` applies only to a real module.
+Re-export the generated `greeting_cases!` macro from `spec.rs`, so the platform modules can register
+their cases.
+
+Build the rest of the acceptance tree as normal modules with `mod.rs` files. `app/mod.rs` declares
+the fixture modules, and `infra/drivers/mod.rs` declares the drivers. A plain `mod name;` then
+resolves `name.rs` or `name/mod.rs`. Do not use `#[path]`, and do not use `include!`, to join files
+that `mod.rs` can declare.
+
+The file name puts the platform after the feature name. The spec file is the document that a reader
+opens first. A reader must find one platform's code in one file, and the shared rule in one file.
+
+Do not rebuild a host capability that a shared library provides. The desktop, web, iOS and Android
+drivers call the library for observation, input, captures and file transfer. A driver holds only the
+steps that are specific to this story.
 
 ### Shared steps (default)
 
@@ -562,6 +620,56 @@ The driver waits for the concluding event, not for the send.
 - Stories should never have implementation details in them
 - Keep the specification stable when the implementation changes. Update it when the user or the business need changes.
 - When a scenario fails, check whether the protocol driver mistranslates a step or the system fails to meet the specification.
+
+### One target and one host module for each host
+
+A feature has one Cargo integration test target.
+The target entry point declares one specification and invokes a generated test macro for each host.
+Use `desktop`, `web`, `ios`, and `android` as the host module names.
+Each host module supplies a fixture and a protocol driver.
+The protocol driver opens the real host, sends its inputs, and returns typed evidence.
+The DSL owns the expected values and the assertions.
+The scenario body does not name a driver type or a host selector.
+
+Keep this order:
+
+1. Agree the story and the feature Gherkin.
+2. Add the executable Rust specification with one target.
+3. Add a host module for each required host.
+4. Add the protocol driver for each host.
+5. Register the source, package, and target in the feature metadata.
+6. Map each Gherkin scenario to each host test in the executable specification table.
+7. Run the scenario parity check.
+8. Record the result, revision, and captures for each host.
+
+Use the Hello acceptance suite as the reference pattern.
+It has one target, four host modules, one protocol trait, and one local DSL per host case.
+The drivers keep launch commands, selectors, frames, input events, and observation adapters private.
+The DSL keeps expected text, colors, positions, and greetings.
+
+Register the acceptance metadata at the top of the feature document:
+
+```text
+---
+acceptance-source: <repository-relative path to the spec entry point>
+acceptance-package: <Cargo package>
+acceptance-target: <integration test target>
+---
+```
+
+Map every host to a scenario in the table under `## Executable specification`.
+Repeat the scenario title and give the full test name for each host:
+
+| Scenario | Rust test |
+| --- | --- |
+| Open the form | `desktop::open_the_form` |
+| Open the form | `web::open_the_form` |
+| Open the form | `ios::open_the_form` |
+| Open the form | `android::open_the_form` |
+
+Run the parity check where every required host is available, or run each host on the machine that owns it and record its result separately.
+The parity check runs every mapped host and rejects filtered tests. A subset run is not gate evidence.
+Record the command, the exit code, and the observation that proves each host result.
 
 An important thing we must keep in mind always:
 

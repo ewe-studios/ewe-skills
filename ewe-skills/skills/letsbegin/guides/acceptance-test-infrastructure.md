@@ -18,6 +18,7 @@ This guide marks each part that goes past the course.
 | System under test (SUT) | The system that the test exercises. |
 | Domain-specific language (DSL) | A small set of methods with problem-domain names. Test cases use this language. |
 | Protocol driver (PD) | The only layer that talks to the SUT in its own technology. |
+| Fixture | The test-owned object that creates the driver and manages its lifecycle. |
 | Stub | A test substitute for an external system outside the SUT boundary. |
 | Back-channel | A private control path between the test side and the SUT side of a remote stub. |
 | Service face | The address of a stub that the SUT calls. |
@@ -35,9 +36,9 @@ This guide marks each part that goes past the course.
 
 | Layer | Job | What it knows |
 | --- | --- | --- |
-| Test case | States one outcome in problem language. | Nothing technical. |
-| DSL | Provides vocabulary, defaults, and aliasing. | The problem domain. |
-| PD | Translates DSL calls into SUT interactions. | The SUT technology. |
+| Test case | States one outcome and calls the DSL only. | Nothing technical. |
+| DSL | Resolves aliases and defaults, orders domain actions, and checks expectations. | The problem domain. |
+| PD | Provides minimal typed operations and returns evidence. | The SUT technology. |
 | SUT | Runs the behaviour under test. | Its own internals. |
 
 ```mermaid
@@ -48,6 +49,12 @@ flowchart LR
 ```
 
 Figure 1: The four layers keep the test case free of technical detail.
+
+The fixture is the composition root around these layers. It creates one driver and owns its lifecycle.
+The harness creates the fixture once. Add an asynchronous `prepare(&mut self)` only when existing-fixture setup needs it.
+The scenario calls DSL methods only. The driver interface describes capabilities, not Gherkin steps.
+The driver performs host operations and returns typed evidence. A narrow confirmation operation may receive the DSL's expected value and return a typed result.
+Keep selectors, frame data, numeric targets, asset paths, and response gates below the DSL boundary.
 
 Dave's goal for this structure: tests that are **concise, accurate, readable, and durable**.
 

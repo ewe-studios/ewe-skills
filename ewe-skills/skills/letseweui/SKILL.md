@@ -22,12 +22,12 @@ Add missing operations to the framework and use its public API.
 
 ## Use public application hosts
 
-| Host | Entry point and source |
-| --- | --- |
-| Desktop | Import from `foundation_ui_native::desktop`. Use the Valtron entry attribute on the desktop launcher. Use `run_index` for the embedded index and `run_remote_view` for a read-only service. See `backends/foundation_ui_native/tests/acceptance/hello/app/desktop/app.rs`. |
-| iOS | Import `EweUI` and the generated application bindings. Return the core adapter and the first action frame from the `LocalScreen` loader. Use `ServerScreen` for remote startup. See `backends/foundation_ui_project/templates/ios-app/` and `examples/ui_todo/ios/todo_on_device/App/App.swift`. |
-| Android | Import `LocalEweScreen` and `RemoteEweScreen` from `ewe.ui.compose`. Create the embedded core through generated bindings and pass the first-action function to the host. See `backends/foundation_ui_project/templates/android-app/`. |
-| Browser | Import the public bootstrap and call `createApp` on the existing application mount. Boot the server-rendered document. See `backends/foundation_ui_native/tests/acceptance/hello/app/web/hello.js` and `backends/foundation_ui_project/templates/web-app/`. |
+| Host    | Entry point and source                                                                                                                                                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Desktop | Import from `foundation_ui_native::desktop`. Use the Valtron entry attribute on the desktop launcher. Use `run_index` for the embedded index and `run_remote_view` for a read-only service. See `backends/foundation_ui_native/tests/acceptance/hello/app/desktop/app.rs`.                       |
+| iOS     | Import `EweUI` and the generated application bindings. Return the core adapter and the first action frame from the `LocalScreen` loader. Use `ServerScreen` for remote startup. See `backends/foundation_ui_project/templates/ios-app/` and `examples/ui_todo/ios/todo_on_device/App/App.swift`. |
+| Android | Import `LocalEweScreen` and `RemoteEweScreen` from `ewe.ui.compose`. Create the embedded core through generated bindings and pass the first-action function to the host. See `backends/foundation_ui_project/templates/android-app/`.                                                            |
+| Browser | Import the public bootstrap and call `createApp` on the existing application mount. Boot the server-rendered document. See `backends/foundation_ui_native/tests/acceptance/hello/app/web/hello.js` and `backends/foundation_ui_project/templates/web-app/`.                                      |
 
 Keep application startup in the ordinary entry point. Give tests that entry point with test-owned inputs.
 Register the embedded action once on the real Rust core. Let the public host create its node store and apply the first frame.
@@ -88,6 +88,30 @@ Keep the same named stream mount when a host producer can supply the same applic
 - Match each Gherkin step with one domain-specific language (DSL) call in the Rust scenario.
   The scenario calls the DSL. The DSL uses the protocol driver. Keep direct driver calls out of the scenario.
 - Keep expected labels, order, and relationships in the DSL. Keep host startup, waiting, observations, and capture in drivers.
+
+- Keep four boundaries stable:
+
+| Part            | Owns                                                                       |
+| --------------- | -------------------------------------------------------------------------- |
+| Scenario        | User outcomes and calls to the DSL only.                                   |
+| DSL             | Aliases, defaults, domain action order, expected values, and assertions.   |
+| Protocol driver | Small typed host operations and typed observation evidence.                |
+| Fixture         | Driver creation, fixture lifecycle, and optional asynchronous preparation. |
+
+- Match each Gherkin step with one DSL call. Keep direct fixture and driver calls out of the scenario.
+- Name driver operations by capability, not by the scenario's `Given`, `When`, or `Then` wording.
+  Return named text, bounds, or other evidence for the DSL to check.
+- A narrow confirmation operation may receive the DSL's expected value and return a typed result.
+- Create the fixture once in the harness. Add `prepare(&mut self).await` only when setup needs asynchronous work on that fixture.
+- Keep frames, numeric targets, asset paths, selectors, and response gates out of scenarios and DSLs.
+- For an invoice, the DSL resolves the customer-name alias and currency default, sets the invoice sequence and expected total, and checks the result. The driver submits concrete inputs or confirms the expected invoice.
+- For Hello, the fixture selects the host. The DSL expects both greetings and their order. The driver opens the view and returns named text and bounds from the selected window.
+- Check change independence in two ways:
+  1. Change a browser selector in the browser driver only. Keep the scenario and DSL unchanged, then run the same case.
+  2. Change an expected greeting or a DSL default only. Keep the driver interface unchanged and update only the related outcome check.
+
+> > > > > > > feature/greeting-acceptance
+
 - Give one shared scenario a row for each host with the same outcome. Run each named case with `--nocapture` and record its result and host.
 - Read the named elements and their bounds in one selected window. Check its identity before and after an update.
   In Hello, check both greetings, with the local greeting above the server greeting and unchanged by the push.

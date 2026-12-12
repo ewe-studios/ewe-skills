@@ -26,6 +26,16 @@ The story moves from the vague to the concrete in this order:
 7. Executable specification: the scenarios, run as tests.
 8. Protocol driver: the adapter the executable specification uses to reach the system. Implementation only.
 
+The executable specification has one Cargo target and one host module for each required host.
+Use the Hello acceptance suite as the pattern.
+Read [spec-by-example](spec-by-example/SKILL.md), section "One target and one host module for each host".
+Register the target in the feature metadata and map each scenario to each host test.
+Run scenario parity and record the evidence for each host.
+Every required host runs on the machine that owns it: this Mac for macOS, iOS and Android; Dark Tower for Linux and Windows.
+A subset run on one machine is not evidence for another host.
+Do not edit a check, a check document, an allowlist, a filter, or continuous integration test selection to make the story pass.
+If a check is wrong or incomplete, stop and show the owner the failure, the evidence, and the proposed diff.
+
 Do not start at step 5. The examples and their narratives make the behaviours concrete.
 The protocol driver is last. It is not a story, a feature, or a behaviour.
 

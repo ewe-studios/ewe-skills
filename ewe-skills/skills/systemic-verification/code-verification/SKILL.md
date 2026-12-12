@@ -36,8 +36,10 @@ A check is a runnable observation. A fresh agent runs it. The coordinator record
 Fail the check when you find:
 
 - `TODO` or `FIXME` in the changed code.
-- `unimplemented!()` or `todo!()` in Rust.
+- `unimplemented!()`, `todo!()`, or `unreachable!()` in Rust.
 - `panic!("not implemented")`.
+- A fixture or driver `prepare` method that always returns an error.
+- An `#[ignore]` attribute added to hide a failing acceptance case.
 - `pass` as the body of a function in Python.
 - `NotImplementedError` in Python.
 - A stub that returns a default value or `Ok(())` with no work.
@@ -80,6 +82,23 @@ The workbench owns the commands. Use the check that `WORKBENCH.md` or `STORY.md`
 If a repeatable check is missing, add it to the workbench.
 The check contract is in `letsbegin/Coordinator.md` section 7 and `letsbegin/templates/check.md`.
 Do not repeat those steps here. Do not embed a one-off script in a skill.
+
+## Per-host acceptance
+
+An executable specification has one Cargo target and one module for each approved host.
+The scenario parity check runs every mapped host and rejects filtered tests.
+Run each host on the machine that owns it: this Mac for macOS, iOS and Android; Dark Tower for Linux and Windows.
+Record each host's real observation, with its command, exit code and evidence.
+A host-specific run on one machine is not gate evidence for the other hosts.
+Do not mark a host as passed without its real observation.
+Use the Hello acceptance suite as the reference pattern.
+
+## Checks are the owner's contract
+
+Checks and gates belong to the owner. Do not edit a check, check document, allowlist, filter, or continuous integration test selection to make your own work pass.
+If a check fails, fix the implementation.
+If you believe the check is wrong or incomplete, stop: show the failure, the evidence, and the proposed diff, and wait for the owner's approval.
+No host filter, subset run, stub driver, or skipped test counts as evidence.
 
 ## Owner rules
 
