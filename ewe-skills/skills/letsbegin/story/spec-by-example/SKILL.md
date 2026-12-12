@@ -291,7 +291,7 @@ Unit tests must:
 - Use every relevant oracle, including the model, the invariant, and the differential oracle where the feature has one.
 - Cover every law in the feature document.
 - Cover every function and behaviour that makes the acceptance test pass.
-- Reach very high code coverage. The target is 100 percent for the covered code. A lower number needs a recorded reason.
+- Reach 100 percent code coverage of the code that makes the acceptance test pass. An uncovered line means the unit tests are unfinished. The project check fails below 100 percent.
 
 
 ## Executable specifications
