@@ -491,8 +491,8 @@ Apply this rule to specifications, fixtures, drivers, and support files. Keep na
 
 For example, a `greeting/` directory can contain these files:
 
-- `mod.rs` declares the modules for one test target.
-- `all.rs` declares the modules for a separate target that runs all hosts.
+- `mod.rs` is the common entry point. It declares the shared modules and the platform modules.
+- Use platform conditions or test selection to run a subset of cases from the same entry point.
 - `spec.rs` defines the shared specification.
 - `desktop.rs`, `web.rs`, `ios.rs`, and `android.rs` register the cases for each host.
 
