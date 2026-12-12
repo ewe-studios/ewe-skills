@@ -452,6 +452,30 @@ The story spec is generic over the protocol trait. The protocol driver implement
 trait. The protocol trait may extend the service trait. A spec over the service trait alone is a
 unit or integration test, not a story spec.
 
+### One file per platform
+
+When one specification runs on several hosts, keep one file for the specification and one file for each platform:
+
+- `greeting_spec.rs`: the target root for the all-host run. It declares the modules only.
+- `spec.rs`: the fixture, the specification and the DSL.
+- `greeting_desktop.rs`, `greeting_web.rs`, `greeting_ios.rs`, `greeting_android.rs`: each holds only its platform's driver module, fixture alias and case registration.
+- `desktop_greeting_spec.rs`: the desktop-only target root. It declares the spec and the desktop module only.
+
+Put one `#![cfg(...)]` at the top of each platform file. It excludes the whole file on the other
+platforms or when its feature is off. Do not repeat a platform condition in function bodies or in
+several places.
+
+Use `mod` declarations, not `include!`. A top-of-file `#![cfg]` applies only to a real module.
+Re-export the generated `greeting_cases!` macro from `spec.rs`, so the platform modules can register
+their cases.
+
+The file name puts the platform after the feature name. The spec file is the document that a reader
+opens first. A reader must find one platform's code in one file, and the shared rule in one file.
+
+Do not rebuild a host capability that a shared library provides. The desktop, web, iOS and Android
+drivers call the library for observation, input, captures and file transfer. A driver holds only the
+steps that are specific to this story.
+
 ### Shared steps (default)
 
 Share the steps by default. Put a step that two or more scenarios use in one place.
