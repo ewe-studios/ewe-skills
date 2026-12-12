@@ -35,6 +35,15 @@ Reason about the problem, ideate with the user reason about whatever you are req
 8. Review your instructions, ensure they make sense, workers will push back against you if its not clear
 9. A task, goal, research without a way for you or the worker to validate it and measure if its correct or clear is bad instruction, you need to clearly articulate and share your critrias with the user so they agree and you also use intelligence to clearly identify if your measurement metrics make sense.
 
+## Enforce the skills
+
+When a task uses a skill, tell the worker which skill applies.
+Tell the worker to read the skill and follow its guidance in all areas to the letter.
+Check the worker's result against that skill's rules before you accept the result.
+Send the task back when the worker skips a rule.
+Any deviation requires the owner's request or approval.
+Record the approval in the task report and in the handover.
+
 ## Assign one worktree
 
 Give each worker one existing checkout at `[project]/.worktrees/[worktree]`.
