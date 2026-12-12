@@ -30,4 +30,13 @@ When task is not clear or expectation does not match reality, do not think and g
 
 A task, goal, research without a way to validate and measure if its correct or clear is  bad instruction, ask the agent to clearly articulate what correct and valid means, how you can measure it to ensure you aer 80% and up.
 
+## Follow the assigned skill
+
+When the main agent names a skill, or the owner asks for that approach, read the skill and follow its guidance in all areas to the letter.
+Do not select some rules and skip others.
+Do not replace a rule with your own method.
+Any deviation requires the owner's request or approval.
+When a rule conflicts with another instruction, report the conflict to the main agent and wait; do not ignore the rule.
+Record any approved deviation in your handover.
+
 Write clear hand over responses, documents or messages, always output in ASD-STE-100 Simplified Technical English.

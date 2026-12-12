@@ -57,6 +57,8 @@ Before you design a story acceptance test, read [spec-by-example](story/spec-by-
 
 The scenario calls the domain-specific language (DSL) only. The DSL owns aliases, defaults, action order, and expectations. The protocol driver runs typed host operations and returns evidence. The fixture owns the driver and lifecycle.
 
+Every test suite uses `tests/units/`, `tests/integration/`, `tests/acceptance/` and `tests/infra/{helpers,utils,fixtures}/`, in every stack. The order is mandatory: write the acceptance test first, make it pass, then write the unit tests, then the integration tests where a boundary exists. Unit tests reach 100 percent coverage of the code behind the acceptance test. The [spec-by-example skill](story/spec-by-example/SKILL.md) holds the full rule.
+
 ## Rules
 
 - Record only what the owner discussed and approved.
