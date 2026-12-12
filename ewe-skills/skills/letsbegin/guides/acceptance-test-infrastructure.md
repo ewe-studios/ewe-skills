@@ -5,6 +5,11 @@ It covers the four-layer model, protocol drivers, stubs, deployment topology, an
 The course material comes from the ATDD knowledge base.
 This guide marks each part that goes past the course.
 
+Agree the story, features, and scenarios before you choose an acceptance test design.
+Follow the [technical discussion](../story/SKILL.md#discuss-the-technical-design) when a driver or fixture choice affects the plan.
+Record the owner's decision in research. Keep the scenario focused on the observable outcome.
+Get explicit owner approval of the plan before you build the acceptance test.
+
 **Audience:** a developer who writes executable specifications.
 **Status:** study guide. It is not a specification.
 

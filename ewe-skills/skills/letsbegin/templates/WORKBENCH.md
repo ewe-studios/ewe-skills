@@ -34,14 +34,16 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 
 - A task check passes before a dependent story starts.
 - A research note has approval metadata and a matching user quote before it is recorded.
-- A story closes its questions before a feature starts.
+- The owner agrees the story, features, and scenarios before technical discussion.
+- The owner settles the technical decisions that the plan needs. Approved research records the decisions and their reasons.
+- The owner explicitly approves the feature plan and its design assets before implementation.
 - A feature check passes after the feature.
 - A story check passes after the story.
 - A fresh agent runs every check.
 
 ## Current focus
 
-<One line. Keep it identical to the active unit in progress.md.>
+<One line with the active unit and current step. Match progress.md.>
 
 ## Notes
 

@@ -6,6 +6,11 @@ Updated: <YYYY-MM-DD>
 
 <task-01 or story-02. One unit only.>
 
+## Current step
+
+<For a story, name the step in the coordinator's story sequence. Link its agreed records when available.>
+<If a technical decision is still open, state the question to resume. If a plan awaits approval, link it.>
+
 ## Done
 
 - <step that is complete>

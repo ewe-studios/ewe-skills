@@ -11,7 +11,9 @@ metadata:
 
 `letsbegin` agrees the goal and the story with the owner. It starts from `GOAL.md`, then extracts the story through its narratives, activities, and examples.
 
-The chain is: goal -> examples -> narratives -> activities -> behaviours -> features -> executable specification -> protocol driver.
+Agree the goal, examples, narratives, activities, behaviours, and feature scenarios in that order.
+Then follow the [technical discussion](../SKILL.md#discuss-the-technical-design) and plan approval steps.
+After approval, write the executable specification and its protocol drivers.
 
 ## Language and platform
 
@@ -30,7 +32,9 @@ This skill turns that story into these records:
 - `stories/<number>-<scope>/STORY.md`
 - one feature document for each feature, in `stories/<number>-<scope>/features/<number>-<feature>.md`
 
-A feature document holds the Gherkin scenarios, the laws, the invariants, the verification evidence, and the executable specification. Confirm each detail with the owner before you record it.
+Agree the observable outcomes first. Record them as Gherkin scenarios, laws, and invariants.
+Add the executable specification and its verification evidence after the technical discussion and plan approval.
+Keep the technical decisions and their reasons in the approved story research.
 
 ## The iron rule
 
@@ -139,11 +143,8 @@ Separate two kinds of verb:
 | Entity verb | Changes one entity. It has a clear guard or a clear inverse. | `spawn`, `signal`, `debit` |
 | Behaviour verb | Changes several entities for one behaviour. It owns the step order and the failure result. | `create sandbox`, `checkout` |
 
-Expose the verbs through a small interface. A fat interface exposes more than the feature needs.
-A small interface forces a clear decision about the code and the protocol driver.
-The service interface exposes only the verbs and their typed results. Do not add a method to it to
-fit a scenario or a test. Return a typed result, not a `bool`.
-Error types use `derive_more`: derive `Debug`, `Display`, and `Error` on the error enum.
+Describe each verb in the language of the user's work. Its name, trigger, and effect belong in the feature.
+Discuss the interfaces that support these verbs during technical discussion.
 
 ### Step 3: Define the scope
 
@@ -152,10 +153,8 @@ The scope is the set of things that work together for one feature. It has a clea
 Write:
 
 1. **Inside**: the entities that the feature owns.
-2. **Outside**: the things that the feature uses and does not own. Name the owner of each one.
-   For each outside system, define a port trait in `src/` and a stub in `tests/stubs/`.
-   The stub records requests and returns the programmed response.
-3. **One writer for each piece of data.** For each entity, name the one module that can change it. Other code reads a view or calls a verb.
+2. **Outside**: the things that the feature uses and their owners.
+3. **One writer for each piece of data.** Identify who can change each entity. Choose the code boundary in technical discussion.
 4. **The words**: one word for one thing. The code uses the same words. If two scopes use one word for two things, say so.
 
 Use a table for the entities (name, meaning, owner) and a table for the verbs (verb, trigger, effect).
@@ -263,6 +262,14 @@ Rules:
 - A protocol driver (the code under `Given` and `When`) translates. It does not decide. A driver that hides a law moves the law out of the system.
 
 ## Test layers and the mandatory order
+
+Start this work after the owner settles the technical decisions and explicitly approves the feature plan.
+Keep the service interface small. Expose only the agreed verbs and their typed results.
+Add service methods only for the agreed behaviour. Use a result type that reports success and failure instead of a `bool`.
+Use `derive_more` for error types. Derive `Debug`, `Display`, and `Error` on the error enum.
+For each entity, name the one module that can change it. Other code reads a view or calls a verb.
+For each external system, define a port trait in `src/` and a stub in `tests/stubs/`.
+The stub records requests and returns the programmed response.
 
 Every project keeps its tests under `tests/` in these directories, in Rust and in every other stack. The names do not change with the language.
 
@@ -676,7 +683,7 @@ The scenario body does not name a driver type or a host selector.
 
 Keep this order:
 
-1. Agree the story and the feature Gherkin.
+1. Agree the story, features, and Gherkin scenarios. Complete the technical discussion and obtain explicit approval of the feature plan.
 2. Add the executable Rust specification with one target.
 3. Add a host module for each required host.
 4. Add the protocol driver for each host.
@@ -880,8 +887,11 @@ Each feature document has these sections, in this order.
 8. `Code layout`: where the production code and the test code live.
 9. `Implementation`: the expectations and the executable specification. Show every scenario's test. The template below shows two scenarios as the pattern; repeat it for each scenario.
 
-State each check exactly. Do not write guidance in the feature.
-For each check, give the setup, the action, and the expected observation.
+Agree the context, scenarios, verbs, scope, laws, and invariants before technical discussion.
+Fill in verification, code layout, and executable details after plan approval.
+Keep the technical decisions and their reasons in research.
+State each check exactly. Keep guidance in the skill or plan.
+For each check, give the setup, action, and expected observation.
 
 The durable specification is the Context, the Scenarios, the Laws, and the Invariants.
 The code listing shows how the scenarios run. It is supporting evidence, not the specification.

@@ -55,7 +55,7 @@ If the workbench does not exist, create it:
    - `tasks/01-map-the-checks/task.md`, for another stack.
 7. Fill `WORKBENCH.md` with the purpose, the order, the gates, and the skills from `skills.md`.
 8. Fill `progress.md` with the first unit.
-9. Add the research approval hook, if the owner agrees. See section 9.
+9. Add the research approval hook if the owner agrees. See [Research approval](#10-research-approval).
 
 ## 3. Workbench layout
 
@@ -94,14 +94,15 @@ If the workbench does not exist, create it:
 
 Read `WORKBENCH.md`. Choose the first unit whose prerequisites are complete.
 
-A unit is one task or one story. A story is not a unit for implementation until its questions are closed.
-For a story, the coordinator first runs the story discussion and writes the records. Then it runs the features.
+A unit is one task or one story. Start a story with the owner’s discussion of the outcome.
+Follow the [story sequence](#6-run-a-story) before you give a feature to an implementation worker.
 
 Order rules:
 
 1. A blocking task runs before any story that depends on it.
 2. A story runs in the release order that `RELEASE.md` gives.
-3. A story with open questions does not start its features.
+3. Settle the story, feature, and scenario outcomes before the technical discussion.
+   Settle the required technical decisions before you write a plan. Get explicit plan approval before implementation.
 4. A feature does not close until its checks pass.
 5. A story does not close until its checks pass.
 6. A new task can enter the order when the owner agrees. Record it in `WORKBENCH.md`.
@@ -128,15 +129,22 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 
 1. Agree the goal and write `GOAL.md`.
 2. Agree the release order and write `RELEASE.md`.
-3. For each story:
-   - Ask the owner the questions. One open question at a time.
-   - Spawn a fresh agent to gather the facts. Give it the skills for the stack and the facts it must gather. It reads the code, the tests, and the references. It returns evidence, not a design.
-   - Give the agreed answers and the evidence to a writer agent. Give it `story/SKILL.md`, `story/spec-by-example/SKILL.md`, and the language implementation and test skills. The writer writes `STORY.md` and the features from those records only.
-   - Spawn a fresh review agent with no conversation history. Give it the agreed examples, the scenarios, the laws, the research, the executable specification, and the verification skills. It reports mismatches. It does not edit.
-   - Fix every mismatch before the next step.
-4. For each feature:
-   - Write the feature document and its executable specification.
-   - Agree the feature document and its executable specification with the owner.
+3. Agree the story, examples, features, laws, and scenarios with the owner.
+   - Ask one open question at a time. Use the answers to define observable outcomes.
+   - Give an evidence worker the relevant questions and skills. The worker returns facts to clarify the outcomes with the owner.
+   - Give a writer the agreed material. Record the story and feature outcomes.
+4. Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) with the owner.
+   - Start with the agreed outcomes. Discuss one technical decision per exchange.
+   - Resolve the decisions the plan needs. Record confirmed decisions and their reasons in the story’s research.
+   - Close this step before you write or revise the implementation plan.
+5. Write or update the feature plan. Include the design assets and screenshots that the plan requires.
+   - Link the agreed outcomes and approved research. Keep the plan consistent with both.
+   - Get explicit owner approval of the plan before implementation.
+   - The owner can explicitly approve implementation when they request the plan update.
+6. For each feature:
+   - Write its executable specification from the agreed feature outcomes.
+   - Use a fresh review agent. Give it the agreed examples, laws, scenarios, research, executable specification, and verification skills.
+   - Fix the reported mismatches. Get the owner’s agreement on the feature document and executable specification.
    - Commit the agreed files.
    - Record them in the spec lock:
      ```bash
@@ -156,7 +164,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Rerun the check in a new fresh agent.
    - Run the mutation check through a fresh agent. It lists every production operation, changes one at a time, and proves that the locked specification kills each change. A surviving change is a failure. Report it to the owner. Never change the locked specification.
    - Run the determinism check through a fresh agent. The specification passes twice and in parallel. No test sleeps.
-5. After the last feature:
+7. After the last feature:
    - Run the releasability check through a fresh agent. It fails on skipped tests, test filters, and `continue-on-error`.
    - Run the story checks in numeric order.
    - Record the result in `progress.md`.
@@ -174,9 +182,10 @@ blob, and the SHA-256 of each file.
 - Implementation changes the system until the specification passes.
 - Implementation never changes the specification.
 - Only the owner can revise a story, an example, or a scenario.
-- The owner must identify the new behaviour or the correction and ask for the
-  revision. Then relock and commit the revision.
-- Never relock a change that the owner did not ask for.
+- If a technical choice changes an outcome, return to the story and feature discussion. Show the effect to the owner.
+- The owner must identify the new behaviour or correction and request the revision. Agree the affected examples and scenarios again.
+- Repeat the affected technical discussion and obtain approval of the revised plan. Relock and commit the approved specification.
+- Never relock a change that the owner did not request.
 - A specification that appears wrong goes back to the owner. Report that
   changing the acceptance test would be the only way to make the implementation
   pass. Do not change it.
@@ -185,6 +194,13 @@ blob, and the SHA-256 of each file.
 
 Run `checks/06-spec-lock/check.py check <repo> .workbenches/<name>/spec-lock.json`
 at every gate and before every commit that changes the system.
+
+### Resume a story
+
+Read the agreed story and features, the research notes, and the active step in `progress.md`.
+Check which technical decisions still need agreement and whether the current plan has explicit approval.
+Resume at the first incomplete step. Use the recorded approvals for completed steps that still apply.
+If new evidence affects a decision, return to that discussion. If it affects an outcome, return to the owner’s story and scenario discussion.
 
 ## 7. The check contract
 
@@ -239,12 +255,11 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 ## 10. Research approval
 
 Every research note needs evidence that the owner approved it and understood it.
-Use the quote-plus-hash rule:
+Use the quote and hash check after the owner confirms the decision and approves the note.
 
-Each research note also has a compact `## Questions and answers (Q&A)` section.
-Keep the questions and answers that shaped the research or its decision. Preserve
-material owner corrections and reasons for decisions. Combine repeated points.
-Label an unconfirmed answer as a proposal. Record a decision as settled only
+Each research note has a compact `## Questions and answers (Q&A)` section.
+Keep the questions and answers that shaped the decision. Preserve owner corrections and reasons. Combine repeated points.
+If the note includes an alternative that the owner considered, label it as a proposal. Record a decision as settled only
 after the owner confirms it. Summarize the discussion. Do not invent or present
 the section as a transcript. The Q&A section does not replace owner approval.
 
@@ -312,7 +327,8 @@ The hook reads the tool input from standard input. It blocks a write to a note u
 
 - the active unit
 - what is done
-- what is next
+- the current story step and the next action
+- the link to approved research or the approved plan, when available
 - the blockers
 - the last check report
 

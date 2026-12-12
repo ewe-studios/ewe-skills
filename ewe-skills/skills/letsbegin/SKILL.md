@@ -29,7 +29,7 @@ Then:
 3. Find the workbench in `.workbenches/`.
 4. If the workbench does not exist, create it from `templates/` with the steps in `Coordinator.md`.
 5. Read `WORKBENCH.md`, `progress.md`, and `learnings.md`.
-6. Tell the owner the next unit and the checks it needs. Start that unit.
+6. Tell the owner the next unit and the checks it needs. For an active story, follow the [resume steps](Coordinator.md#resume-a-story).
 
 ## The three units
 
@@ -50,6 +50,13 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 | --- | --- |
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
 | [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
+
+## Story decisions and plan approval
+
+Agree the story, features, and scenarios with the owner.
+Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) after agreement on the outcomes.
+Discuss one design decision per exchange. Put confirmed choices and their reasons in the story’s approved research.
+Write the implementation plan after the required decisions are settled. Get explicit owner approval before implementation.
 
 ## Story acceptance boundaries
 

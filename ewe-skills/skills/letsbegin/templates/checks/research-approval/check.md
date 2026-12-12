@@ -12,6 +12,8 @@ severity: high
 
 Fail when a research note has no evidence that the owner approved it and understood it.
 This check protects the rule that the workbench records only settled work.
+A technical decision note includes the agreed decision, its reason, and a short questions and answers section.
+The owner confirms the decision and approves the note before the coordinator records it.
 
 ## Falsifies
 

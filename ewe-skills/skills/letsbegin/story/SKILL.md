@@ -23,8 +23,10 @@ The story moves from the vague to the concrete in this order:
 4. Activities: the groups of narratives that serve one purpose.
 5. Behaviours: what the system does to make the outcome possible.
 6. Features: the state, the laws, and the scenarios for a group of behaviours.
-7. Executable specification: the scenarios, run as tests.
-8. Protocol driver: the adapter the executable specification uses to reach the system. Implementation only.
+7. Technical discussion: the owner and coordinator agree on the design choices that support the outcomes.
+8. Feature plan: the owner approves the plan and its design assets.
+9. Executable specification: the scenarios, run as tests.
+10. Protocol driver: the adapter that connects the executable specification to the system.
 
 The executable specification has one Cargo target and one host module for each required host.
 Use the Hello acceptance suite as the pattern.
@@ -72,10 +74,13 @@ An item is settled when you and the owner agree on its meaning and outcome, with
 ## Confirm clear answers
 
 Always write questions in bold. Always write each suggested or default answer in bold.
-When the earlier conversation gives clear answers, group two or three related confirmations in scope.
-State that the owner may agree with or correct each suggested answer.
+For a story outcome, you can group two or three related confirmations when the earlier conversation gives clear answers.
+During technical discussion, handle one decision per exchange.
+The owner can agree with or correct each suggested answer.
 Treat every suggested or default answer as provisional until the owner confirms it.
-For unknowns, ask one open question at a time. Do not lead with choices, suggestions, or a default answer.
+When the owner's intent is unknown, ask one open question and wait.
+Let the owner describe the outcome in their own words before you offer choices or defaults.
+After the outcome is clear, use evidence to explain technical choices in the technical discussion.
 Record the agreed item and finish the current scope before you start the next scope.
 If new facts change a decision, discuss the change with the owner. Revise affected records when you agree again.
 
@@ -282,15 +287,46 @@ Feature: Lend a tool
       And Lee still owns it
 ```
 
+## Discuss the technical design
+
+Hold this discussion with the owner after you agree the story, features, and scenarios.
+Complete the discussion before you write or revise an implementation plan.
+The coordinator presents the evidence and guides the discussion. The owner makes the decision.
+This step connects each design choice to an agreed outcome. It gives the owner time to understand its effects before they approve a plan.
+Use ASD-STE-100 Simplified Technical English. Use short sections and plain words.
+Use at most 20 words in a step sentence and 25 words in a description sentence.
+A decision can take several exchanges. Stay with that decision until the owner confirms it. Give only the detail the current question needs.
+
+For each decision:
+
+1. State the decision and why it matters. Use one concrete example from an agreed scenario.
+2. Show relevant evidence. Give the source and explain what it establishes for the example.
+3. Explain the viable approaches and their trade-offs. State your recommendation and give its reason.
+4. Ask one open question in bold. Pause for the owner's answer.
+5. Discuss one doubt or correction at a time. Ask the next question only after the owner answers the current one.
+6. Confirm the decision and its reason with the owner. Pause on unresolved decisions that the plan requires.
+7. Summarize the agreed decision in the story's research. Follow the [research approval rule](../Coordinator.md#10-research-approval).
+
+For example, the agreed outcome says, “When I select a thumbnail, the gallery shows that image.”
+The code review finds that both panels can use the same image identifier.
+A shared selection gives both panels one value. Separate selections need extra updates to keep the panels in agreement.
+Recommend shared selection because one update can reach both panels.
+Ask **Where should the gallery keep the current selection so both panels stay in agreement?** Wait for the answer.
+If the owner confirms that a shared view service owns selection, record that choice and its reason in the research note.
+Keep the story and scenario in the language of the person's experience.
+
+On resume, read the agreed outcomes and approved research. Continue with the first unresolved decision that affects the plan.
+If evidence changes a design choice, return to this discussion. Update its research after the owner confirms the change.
+If the choice changes an outcome, return to the story and scenario discussion first. Follow the owner-only revision and lock rules.
+Use the agreed choices to write the plan. Get explicit owner approval before implementation.
+
 ## Place research with the story
 
-Agree on the goal and the focus of the current story before you inspect code or present a design.
-Investigate the question from the current discussion. Share the findings with the owner in conversation before writing the research note.
-Explain what you needed to learn, what the evidence shows, and why it matters for this story.
-Use a concrete example from the story to show which outcome or decision the finding affects.
-Ask how the owner understands the finding and its effect. Discuss any doubts or corrections one at a time.
-Wait until the owner confirms the shared understanding and decision. Then record the research and update the affected story and features.
-Write the research note after you agree on what the evidence establishes and which decision it supports.
+Agree on the goal and focus of the story before you inspect code. Use research as evidence for the current question.
+Share the findings in conversation. Use a concrete example from the story to explain what the evidence shows and why it matters.
+Discuss each doubt or correction with the owner. Wait for confirmation of the understanding and the decision.
+Get approval for the research note under the [quote and hash check](../Coordinator.md#10-research-approval).
+Claim owner acceptance only when the owner reviews and confirms the finding.
 Write the note in Simplified Technical English. Start with the specific question the owner needs to answer.
 Review the note against all five requirements before you record it.
 
@@ -325,5 +361,5 @@ Link each finding to its source and the feature it supports. Record relevant cod
 Explain which unusual case the evidence supports. Verify results that affect the decision before you record them.
 Keep the story and its features focused on people, actions, and observable results.
 When earlier research exists, identify its related stories first. Move those notes when the owner asks.
-Record what you researched and what the owner said when you shared it.
-If you did not share it, state that. Never claim the owner accepted it.
+Record what you researched and what the owner confirmed after you shared it.
+Use technical choices in the research note. Keep agreed user outcomes in the story and feature scenarios.
