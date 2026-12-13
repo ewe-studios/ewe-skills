@@ -55,6 +55,9 @@ where it is labeled, ordered, scales cleanly, and honors Reduce Motion.
 
 ### 2. Performance
 
+Use the [interaction and performance report](interaction-and-performance.md) for measured user impact.
+Use [Lets Improve](../../letsimprove/SKILL.md) to profile and verify an improvement.
+
 **Check for**:
 
 - **Slow startup.** Heavy work on launch before the first frame.

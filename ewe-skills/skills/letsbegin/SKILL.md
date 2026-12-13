@@ -49,6 +49,7 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 | Guide | Use when |
 | --- | --- |
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
+| [Interface acceptance plan](guides/interface-acceptance-plan.md) | Agree the tests, performance budgets, and evidence for an interface feature. |
 | [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
 
 ## Story decisions and plan approval
@@ -58,6 +59,7 @@ Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) aft
 Discuss one design decision per exchange. Put confirmed choices and their reasons in the story’s approved research.
 After the required decisions are settled, write feature technical plans in the story’s `plans/` directory.
 Use the [plan placement and link rules](Coordinator.md#place-and-link-feature-plans).
+Record acceptance and performance test commitments with the [interface acceptance plan](guides/interface-acceptance-plan.md).
 Get explicit owner approval before implementation.
 
 ## Story acceptance boundaries

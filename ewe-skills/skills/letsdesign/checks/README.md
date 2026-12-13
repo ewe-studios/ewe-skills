@@ -14,7 +14,8 @@ Each check file names the source path it came from.
 |---|---|
 | `index.md` | Every check, grouped by category. Start here. |
 | `_template.md` | The shape of one check file. |
-| `check-<id>.md` | One check. |
+| `check-<id>.md` | One source catalog check. |
+| [Interaction and performance report](../guidance/interaction-and-performance.md) | Report evidence for project acceptance and performance checks. |
 
 ## The common `CheckResult`
 

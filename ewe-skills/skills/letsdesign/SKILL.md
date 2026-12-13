@@ -163,7 +163,8 @@ deployed site to make Live mode work. Live mode is for a local checkout.
 ## 7. Verify
 
 Re-run the checks that the edit can change. Compare the new result with the
-old one. If a check needs a rendered page, run it in the browser surface. If
+old one. Use the [interaction and performance report](guidance/interaction-and-performance.md) for user impact.
+Use [Lets Improve](../letsimprove/SKILL.md) to investigate a measured problem and verify an improvement. If a check needs a rendered page, run it in the browser surface. If
 the environment has no browser, say which check did not run. An unrun check is
 not a pass.
 

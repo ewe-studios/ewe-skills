@@ -29,6 +29,7 @@ The main model is the coordinator. It decides the order and guards each step.
 │   ├── .codex-plugin/plugin.json
 │   └── skills/
 │       ├── letsbegin/         # Coordinator, story, tasks, templates
+│       ├── letsimprove/       # Performance profiling and proof
 │       ├── rust/              # Rust skills
 │       ├── python/            # Python skills
 │       ├── systemic-implementation/
@@ -81,6 +82,8 @@ Then run the plugin install command for your client.
 
 A workbench holds one outcome. A story is a user outcome. A task is work outside a story, such as continuous integration (CI), tooling, dependencies, migrations, or hooks.
 A check is a runnable observation. A fresh agent runs every check.
+Profile or verify a performance improvement with [Lets Improve](ewe-skills/skills/letsimprove/SKILL.md).
+Use `/ewe-skills:letsimprove` in Claude Code or `$ewe-skills:letsimprove` in Codex.
 
 ## How it works
 
