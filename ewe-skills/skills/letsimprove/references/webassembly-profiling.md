@@ -58,13 +58,36 @@ Inspect generated bindings and hot paths. Instrument known copy sites and retain
 Separate observed counts from estimates. Browser, engine, and graphics driver copies can remain unknown.
 Claim zero copies only for a measured boundary. Preserve the scope of the observations.
 
-## Compare the data movement routes
+## Compare four data movement routes
+
+Compare the full operation from the original data source to the verified result.
+A sender can copy a payload before it sends a reference to a worker.
+A staging buffer is a separate area that temporarily holds bytes between the producer and consumer.
+An offset is the byte position of the first item in a memory region.
 
 | Route | What it does | What the test must prove |
 | --- | --- | --- |
-| Copy | The sender retains its bytes and the receiver gets a separate payload. | Count bytes copied per site. Identify allocation and serialization. Verify both copies keep their expected values. |
-| Transferable `ArrayBuffer` | The message transfers ownership of the buffer. The sender's original buffer becomes detached. | Verify detachment and receiver contents. Count copies into and out of the transferred buffer separately. Transfer the typed array's backing buffer only when its ownership and extent are correct. |
-| `SharedArrayBuffer` | Eligible contexts can access the same backing memory. Posting the buffer does not transfer ownership. | Verify the target supports sharing. Declare the synchronization and ownership protocol. Measure copies used to fill or consume the shared region separately. |
+| Conventional copy | The sender keeps its bytes. The receiver gets a separate payload. | Verify content and independence after a write. Count copies at each boundary, including generated bindings. |
+| Transferable `ArrayBuffer` | A message transfers ownership of the backing buffer. | Verify sender detachment and receiver contents. Include any copy into or out of the buffer. Account for replacement buffers. |
+| Separate shared staging buffer | The producer and consumer use a `SharedArrayBuffer` outside Wasm linear memory. | Measure each fill and drain. Count copies between the staging buffer and each module's memory. Verify ownership during reuse. |
+| Direct shared Wasm memory | Both participants use the same shared `WebAssembly.Memory`. The producer writes the result directly at an agreed offset. | Pass the offset and length. Verify the consumer reads the same region in place. Count any input or output copies outside it. |
+
+Transfer a backing buffer only when the sender owns its full extent and can release all views.
+For each shared route, publish the region only after the write completes.
+Check the memory identity, bounds, alignment, and operation identifier before each read.
+Prevent reuse until the final reader releases the region. Detect stale results after cancellation or reuse.
+A shared buffer alone does not prove that either participant processes the data in place.
+
+### Browser reference control
+
+When the application only displays an image, compare a browser-owned `File` or `Blob` reference separately.
+Pass the reference or use an object address from `URL.createObjectURL`.
+Check the visible result. Release the address with `URL.revokeObjectURL` after its final use.
+Record object creation, decode, presentation, retained memory, and cleanup.
+Keep this control separate from workloads that must read, hash, or transform bytes.
+A reference can avoid an application copy. Browser decoding and internal storage can still use memory.
+
+### Check sharing and memory growth
 
 Check secure context and cross-origin isolation when the browser requires them.
 Check the actual origin policy, worker support, and the fallback on each target.
@@ -80,27 +103,53 @@ Track those lifetimes and the cost of growth separately from transfer costs. [Tr
 
 ## Run comparison controls
 
-1. Use equal logical payloads and verify identical results before comparing times.
-2. Keep engine, process count, worker topology, runtime mode, input order, and error handling constant.
-3. Record allocation strategy, reuse, memory limits, and any warm-up for each route.
-4. Run a copy control, an eligible transfer run, and an eligible shared-memory run separately.
-5. Include an empty payload control to measure dispatch cost. Include representative and upper-bound payload sizes.
-6. Include saturation and cancellation. Verify ownership and resource release after a sustained run.
-7. Compare tested routes with and without diagnostic instrumentation when instrumentation can change the result.
+1. Use identical input bytes, useful computation, output requirements, and completion conditions across the four routes.
+2. Keep engine, process count, worker topology, build, input order, and error handling constant.
+3. Run empty, representative, and upper-bound payloads. Use the empty case to measure dispatch cost.
+4. Run first-use allocation and steady reuse separately. Apply the same warm-up and reuse policy where possible.
+5. Test each direction and a round trip. Repeat reads and writes with known changes on every pass.
+6. Run concurrent producers and consumers, sustained load, saturation, cancellation, and recovery.
+7. Verify every output byte against an independent expected result for every operation. Check order, length, and operation identity.
+8. Check ownership, released regions, memory retention, and errors after the run.
+9. Repeat with diagnostics disabled when instrumentation can change the result.
 
-Report unsupported modes as such and record which fallback actually ran.
-Compare wall time, CPU time, bytes, memory, and response correctness together.
-Keep timing differences between source, destination, and presentation clocks explicit.
+A check of only the first and last bytes measures message delivery. It cannot verify the full payload.
+Report unsupported routes separately. Record the reason and the fallback that actually runs.
+Keep failed, missing, duplicate, stale, and corrupted results in the report.
+
+## Measure the full operation
+
+Start timing before allocation or buffer acquisition. Stop after the consumer verifies the complete result.
+Record time to the user-visible result separately when the action includes presentation.
+Use one monotonic clock for each duration. Align trace clocks before comparing events from different workers.
+Record overlapping spans separately. Measure total elapsed time directly.
+
+| Cost | Required observations for each route and direction |
+| --- | --- |
+| Setup | Allocation count, bytes, allocation time, pool wait, initialization, growth, and reuse. |
+| Movement | Logical bytes, actual copy count, copied bytes and time per site, serialization, transfer time, and queue delay. |
+| Coordination | Publication, synchronization, lock waits, contention, ownership return, and release time. |
+| Execution | Producer and consumer work, repeated reads and writes, verification time, and CPU time. |
+| Memory | Baseline, peak, and retained memory for each process, worker, and Wasm memory where measurable. Define the accounting scope. |
+| Outcome | Total elapsed time, request rate, completed operations per second, observed errors, and time through cleanup. |
+
+Report raw samples, workload duration, concurrency, and latency percentiles with sample counts.
+Keep unobservable copies and missing measurements unknown. Check whether process totals count shared memory more than once.
+Recommend a route only when it preserves correctness and improves the agreed outcome within the resource limits.
 
 ## Worked example
 
-A test sends a 256-kibibyte image tile to a worker. One kibibyte is 1,024 bytes.
-The instrumentation observes an explicit copy into Wasm memory and an explicit copy into a worker-bound buffer.
-It records two copy sites and 524,288 copied bytes per tile.
-A transfer control detaches the sender's worker-bound buffer. This proves that handoff, but leaves both earlier copies in the count.
-A shared-memory control uses an indexed region of linear memory and records zero copies at the worker handoff.
-It records any copies that populate the region or produce a rendered result separately.
-In every row, keep unobservable engine copies unknown.
+A worker transforms every byte of a 256-kibibyte tile. One kibibyte is 1,024 bytes.
+The producer generates a different pattern for each tile. The consumer returns the transformed tile.
+Verify all 262,144 output bytes on each round trip.
+Run the same transformation and checks with each route.
+
+- A copy into Wasm and a copy into a worker buffer move 524,288 bytes before dispatch.
+- A transfer can remove a message copy while retaining both earlier copies.
+- A separate shared staging buffer can still require one copy to fill it and another to drain it.
+- Direct production in shared Wasm memory lets the consumer process the tile by offset. Verify reuse after the reply.
+
+These counts illustrate the outbound path. Measure the return path, synchronization, and total duration before choosing a route.
 
 Keep a trace row by phase, workload, revision, host, and measured boundary.
 Include the raw counts and units, the approved budget, and the claim each observation can support.
