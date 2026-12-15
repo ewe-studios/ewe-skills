@@ -120,3 +120,21 @@ It reports assignments, progress and blockers to the user. It resumes approved w
 It checks delivery before assigning new tasks. Stale messages affect only the reminder.
 The schedule stays unchanged.
 All 102 macOS tests pass, including 23 reminder checks with simulated product events. Live delivery remains unverified.
+
+## Discovery from master and pointer publication
+
+The owner approves the [plan and diagram](stories/01-resume-work/plans/05-master-discovery.md) and [examples](stories/01-resume-work/features/05-master-discovery.md).
+Version 2.12.0 checks the pointer and registered worktrees before setup on `master`.
+The main agent verifies the work branch checkpoint after each begin or resume.
+A separate pull request changes only `.agentbench/current.json`. The owner controls the merge.
+
+### Recovery evidence
+
+All 127 tests across 13 modules pass in 179.588 seconds with six parallel processes. The suite skips no tests.
+The suite includes 17 discovery tests, six pointer tests and nine routing tests.
+The tests use local Git repositories and simulate the GitHub command-line tool.
+The installed tool publishes a verified checkpoint and pointer. After a local merge, discovery selects the same session from `master`.
+An authorized Git move preserves the handover and previous path. A copied active checkout fails the ownership check.
+[Issue 38](https://github.com/ewe-studios/ewe-skills/issues/38) tracks live GitHub publication.
+The project records identify no authorized disposable GitHub repository. The live check needs an approved target and an owner-controlled merge.
+Live product handovers need separate evidence.

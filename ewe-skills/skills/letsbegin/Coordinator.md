@@ -7,7 +7,8 @@ It always runs the checks through a fresh agent.
 ## 1. Start the session
 
 Apply the owner's Simplified Technical English rules immediately on every start or resume.
-First, [check the writing reminder](SKILL.md#check-the-writing-reminder-first) for new and existing workbenches.
+On `master`, [find the checkout](SKILL.md#find-the-checkout-before-setup) before any setup writes.
+Then [check the writing reminder](SKILL.md#check-the-writing-reminder) in the selected project directory.
 Use the letsagent writing-only installer for missing or duplicate commands.
 The optional [research approval hook](#10-research-approval) remains separate.
 
@@ -28,7 +29,8 @@ For an existing workbench, read these files in order.
 2. `progress.md`
 3. `learnings.md`
 
-If the workbench does not exist, create it:
+On resume, recover missing records from the verified work branch. Never create replacement templates.
+For a new workbench, use the assigned checkout and follow these steps.
 
 1. Create the directories:
    ```bash
@@ -61,6 +63,9 @@ If the workbench does not exist, create it:
 7. Fill `WORKBENCH.md` with the purpose, the order, the gates, and the skills from `skills.md`.
 8. Fill `progress.md` with the first unit.
 9. Add the research approval hook if the owner agrees. See [Research approval](#10-research-approval).
+
+For letsagent sessions, follow [begin](../letsagent/README.md#begin) or [resume](../letsagent/README.md#resume) in the assigned checkout.
+After either action, verify the remote records and [publish the pointer](../letsagent/README.md#publish-pointer).
 
 ## 3. Workbench layout
 

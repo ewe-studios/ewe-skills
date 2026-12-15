@@ -23,7 +23,14 @@ Use the sibling letsagent directory as `SKILL`. Keep the same workbench and opti
 Do not install the writing hook, create files or change assignments before identity and ownership checks.
 Return the adoption result. Do not continue with ordinary setup.
 
-## Check the writing reminder first
+## Find the checkout before setup
+
+On every start from `master`, follow [letsagent discovery](../letsagent/README.md#discover) before installing hooks or writing records.
+Use the sibling letsagent directory for the discovery command. Enter the verified, assigned worktree first.
+Resolve conflicting claims with the owner. Obtain explicit approval before creating or renaming a checkout or branch.
+Never replace missing session records during recovery. Outside Git, use the existing project directory.
+
+## Check the writing reminder
 
 Apply the owner's Simplified Technical English rules immediately on every start and resume.
 Check both project files for the [writing reminder](../letsagent/README.md#review-the-writing-reminder).
@@ -49,7 +56,7 @@ Then:
 1. Read [Coordinator.md](Coordinator.md). Follow it.
 2. Read [skills.md](skills.md). It lists every skill, its path, and when to use it.
 3. Find the workbench in `.workbenches/`.
-4. If the workbench does not exist, create it from `templates/` with the steps in `Coordinator.md`.
+4. For new work only, create missing records from `templates/` with the steps in `Coordinator.md`.
 5. Read `WORKBENCH.md`, `progress.md`, and `learnings.md`.
 6. Tell the owner the next unit and the checks it needs. For an active story, follow the [resume steps](Coordinator.md#resume-a-story).
 

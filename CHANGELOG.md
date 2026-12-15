@@ -4,6 +4,15 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-15 - Find the workbench from master (2.12.0)
+
+On `master`, [discover](ewe-skills/skills/letsagent/README.md#discover) checks the workbench pointer and registered Git worktrees before setup.
+The main worktree and branch share the workbench name. The owner authorizes new checkouts and Git renames.
+After each begin or resume, the main agent verifies the remote checkpoint and [publishes the pointer](ewe-skills/skills/letsagent/README.md#publish-pointer).
+The owner can merge `.agentbench/current.json` separately from project changes.
+
+---
+
 ## 2026-12-15 - Keep worker records in the main worktree (2.11.0)
 
 The [main worktree](ewe-skills/skills/letsagent/README.md#use-the-assigned-worktree) holds the active session records, tools and hook settings.

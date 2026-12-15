@@ -161,6 +161,46 @@ class Routing(unittest.TestCase):
         self.assertEqual(before, self.registry.read_bytes())
         self.assertEqual(self.git(self.main, "log", "-1", "--format=%s"), "Base")
 
+    def test_resume__authorized_move__updates_route_and_preserves_history(self) -> None:
+        self.run_cli(self.main, "begin")
+        self.run_cli(self.main, "checkpoint", "--note", "Keep this handover.")
+        self.git(self.main, "add", ".")
+        self.git(self.main, "commit", "-m", "Save assignment")
+        routes = self.project / ".git/letsagent-routes.json"
+        original = routes.read_bytes()
+        moved = self.main.with_name("demo")
+        self.git(self.main, "branch", "-m", "demo")
+        self.git(self.project, "worktree", "move", self.main, moved)
+        self.run_cli(moved, "resume", fail=True)
+        self.main.mkdir()
+        self.run_cli(moved, "resume", "--takeover", fail=True)
+        self.main.rmdir()
+        self.assertEqual(routes.read_bytes(), original)
+        self.assertEqual(self.git(moved, "status", "--porcelain"), "")
+
+        result = self.run_cli(moved, "resume", "--takeover", session="new")
+        self.assertEqual(result["main_agent"]["worktree_history"], [".worktrees/gallery"])
+        self.assertEqual(result["main_agent"]["worktree_path"], ".worktrees/demo")
+        route = json.loads(routes.read_bytes())["demo"]
+        self.assertEqual(route["root"], str(moved))
+        self.assertEqual(route["git_dir"], json.loads(original)["demo"]["git_dir"])
+        self.assertEqual(route["branch"], "demo")
+        self.assertEqual(route["session"], "new")
+        self.run_cli(moved, "checkpoint", "--note", "After move.", session="new")
+        record = (moved / ".agentbench/demo/main-agent.md").read_text()
+        self.assertIn("Worktree: .worktrees/demo", record)
+        self.assertIn("Keep this handover.", record)
+        self.assertIn("After move.", record)
+
+    def test_resume__copied_active_checkout__rejects_takeover(self) -> None:
+        self.run_cli(self.main, "begin")
+        self.git(self.main, "add", ".")
+        self.git(self.main, "commit", "-m", "Save assignment")
+        self.git(self.project, "worktree", "remove", self.main)
+        copy = self.tree("demo", "gallery")
+        self.run_cli(copy, "resume", "--takeover", fail=True)
+        self.assertEqual(self.git(copy, "status", "--porcelain"), "")
+
     def test_closed_record_rebuilds_route_after_original_tree_removal(self):
         self.run_cli(self.main, "begin")
         self.run_cli(self.main, "stop", "--verified")

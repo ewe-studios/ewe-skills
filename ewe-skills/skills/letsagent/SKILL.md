@@ -14,11 +14,22 @@ Use [a temporary writer](agents/state-writer.md) only for a delegated record upd
 ## Verify the main checkout first
 
 Before any session setup, check `git rev-parse --show-toplevel` and `git branch --show-current`.
-Use the [assigned worktree](README.md#use-the-assigned-worktree) on a named feature branch before installing hooks. Never start on `master`.
+On every start from the primary checkout on `master`, run [discovery](README.md#discover) before installing hooks or changing records.
+Set `SKILL` to the absolute letsagent skill directory. Use this command from the primary checkout or a subdirectory.
+
+```sh
+python3 -B "$SKILL/scripts/letsagent.py" discover
+```
+
+Append `--workbench "$bench"` for a requested workbench. Add `--begin` only for a named new session.
+Check `.agentbench/current.json` against registered Git worktrees. Enter the single verified, assigned checkout.
+Resolve conflicts with the owner. For missing or mismatched checkouts, follow [recovery](README.md#recover-a-checkout) or [name correction](README.md#correct-a-name).
+Obtain explicit approval before creating or renaming a checkout or branch. Repeat discovery after repairs.
+Use the workbench name for the [main worktree](README.md#use-the-assigned-worktree) and branch. Keep session writes off `master`.
 Each agent must use a linked checkout at `[project]/.worktrees/<name>` on branch `<name>`, even after cloning.
 Reject the primary checkout, a detached checkout or a branch that differs from the directory name.
 Verify each record's project-relative `Worktree` field. For example, `main-agent.md` shows `.worktrees/gallery` and `workers/browser.md` shows `.worktrees/browser-check`.
-If the branch is `master` or no branch is active, ask the owner which assigned checkout to use.
+If no branch is active, ask the owner which assigned checkout to use.
 Never create or switch worktrees without authorization. An explicit `--root` must match the current session checkout.
 Keep the active registry, worker notes, project hooks and tools in the main checkout.
 On resume, verify the checkout and recheck each worker assignment. Leave earlier copies in other checkouts alone.
@@ -58,10 +69,10 @@ This option also works outside Git.
 ## Choose a session
 
 1. Parse the action and workbench from the request. Accept a space or slash after letsagent.
-2. If the workbench is unclear, ask which workbench the owner means.
+2. If discovery cannot identify one workbench, ask which workbench the owner means.
 3. Use the project root and the product's actual session identifier. Do not invent one.
 4. Check the local changes and remote branch before resuming. Preserve unpublished work.
-5. Use Python 3 and Git in a local session. Run the following commands from the project root.
+5. Use Python 3 and Git in a local session. Run session commands from the assigned worktree root.
 
 Set SKILL to the absolute directory containing this file. Use the actual product, workbench and session in place of these examples.
 Use CODEX_THREAD_ID for Codex or CLAUDE_CODE_SESSION_ID for Claude Code when available.
@@ -85,6 +96,7 @@ Begin creates the registry and installs scripts, role guides and project hooks f
 Run begin only for a new session. Run install alone to refresh an existing project.
 Review new or changed hooks with /hooks in Codex. Reload Claude Code if hooks do not appear.
 Preserve existing project hooks. Report disabled or untrusted hooks and use manual checkpoints until they run.
+After each successful `begin`, [publish the checkpoint and pointer](#publish-the-checkpoint-and-pointer).
 
 ## Resume
 
@@ -100,6 +112,24 @@ Try native recovery when the original product and history remain available.
 Otherwise launch replacements only for approved unfinished work that is ready. Keep stable names and parent links.
 Recheck paused assignments before resuming them. Honor owner stops and holds.
 Skip completed assignments and temporary writers. Report the next action before continuing.
+
+After each successful `resume`, [publish the checkpoint and pointer](#publish-the-checkpoint-and-pointer).
+
+## Publish the checkpoint and pointer
+
+1. Check the workbench records and main registry. Preserve unpublished work and review the changed paths.
+2. Save a checkpoint. Use [delivery](#delivery) to commit and verify both record directories on the work branch.
+3. Check the remote commit for `WORKBENCH.md`, `agents.json` and `main-agent.md` under the correct workbench.
+4. Run [publish-pointer](README.md#publish-pointer) from the main checkout with authenticated GitHub access.
+
+```sh
+python3 -B "$tool" publish-pointer --workbench "$bench" --session "$session"
+```
+
+Verify the pull request against `master`. Only `.agentbench/current.json` may change.
+Give the owner the link or report that the pointer is current. Leave the merge to the owner.
+Reuse an open request for the same workbench. After a merge, open a new request for a changed checkpoint.
+Report conflicts and failed steps. Keep the checkpoint and recheck remote state before retrying. Never force a push.
 
 ## Manage the coordination reminder
 
