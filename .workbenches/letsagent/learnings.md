@@ -49,3 +49,7 @@ The worker stop hook cannot guarantee immediate delivery to the main agent. Reta
 - A worker can finish while the main agent reviews an earlier result. Acknowledge only the last number the main agent reads.
 - Worker completion does not prove that the workbench is complete. Keep the timer while the main agent has ready work or unresolved blockers.
 - A local scheduler can check a deadline every minute without contacting a model. A queued request proves submission only.
+
+## Worktree selection
+
+A worker can run a command from a different checkout. Its current directory alone cannot identify the main agent’s registry.

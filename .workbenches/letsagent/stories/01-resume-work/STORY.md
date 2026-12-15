@@ -25,3 +25,8 @@ I start a conversation before I choose a workbench. I want to keep its decisions
 I also want to review worker results immediately and reduce routine reminders while work progresses.
 
 See the [approved examples](features/02-adopt-and-coordinate.md) and [design](plans/03-adopt-and-coordinate.md).
+
+## Locate worker records
+
+I want each worker record to show its worktree name. I want the main agent to keep the records in its own checkout.
+See the [proposed worktree rules and examples](plans/04-worktree-records.md).

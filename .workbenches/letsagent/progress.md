@@ -92,3 +92,7 @@ The Claude Code plugin and marketplace checks pass.
 Dark Tower lacks the client certificate file `ca.pem` in this environment. [Live Linux and Windows checks](https://github.com/ewe-studios/ewe-skills/issues/33) remain open.
 Verify live handoffs, native timer delivery and hook approval in disposable product sessions.
 The owner controls the merge.
+
+## Worktree records
+
+The [worktree plan](stories/01-resume-work/plans/04-worktree-records.md) awaits approval. Implementation has not started.
