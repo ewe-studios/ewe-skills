@@ -49,3 +49,8 @@ The owner approves the changes and both diagrams on 2026-12-15.
 
 The owner approves the [worktree plan](stories/01-resume-work/plans/04-worktree-records.md).
 The [recovery check](checks/01-recovery/check.md#main-and-worker-worktrees) covers session placement and project-relative worktree paths.
+
+## Start from master
+
+Review the proposed [examples](stories/01-resume-work/features/05-master-discovery.md) and [plan with diagram](stories/01-resume-work/plans/05-master-discovery.md).
+The owner must approve the plan and diagram before implementation.
