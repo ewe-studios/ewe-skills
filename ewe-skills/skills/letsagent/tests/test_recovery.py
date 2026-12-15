@@ -23,7 +23,10 @@ class RecoveryTests(unittest.TestCase):
     def event(self, product, event, session=None, **extra):
         settings = ".codex/hooks.json" if product == "codex" else ".claude/settings.json"
         groups = json.loads((self.root / settings).read_text())["hooks"][event]
-        handler = groups[-1]["hooks"][-1]["command"]
+        commands = [h["command"] for group in groups for h in group["hooks"]
+                    if h.get("command", "").endswith(f'letsagent.py" hook --harness {product}')]
+        self.assertEqual(len(commands), 1)
+        handler = commands[0]
         payload = dict(session_id=session or self.session, hook_event_name=event,
                        cwd=str(self.root), **extra)
         if product == "codex":

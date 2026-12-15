@@ -11,6 +11,16 @@ Run only the requested action. A normal turn ending never means stop or destroy.
 Use [the main role](agents/main-agent.md) for a user session. Workers read [their own role](agents/worker-agent.md).
 Use [a temporary writer](agents/state-writer.md) only for a delegated record update.
 
+## Install project hooks
+
+Apply the owner's Simplified Technical English rules immediately.
+Run `install` alone to set up both products without starting a session.
+Both `begin` and `resume` also install the hooks.
+Each product gets ten handlers for nine events.
+Review both `UserPromptSubmit` commands separately. One checks progress. The other supplies the [writing reminder](README.md#review-the-writing-reminder).
+For the reminder alone, run `python3 -B "$SKILL/scripts/letsagent.py" --root "$PWD" install --writing-only` from the project directory.
+This option also works outside Git.
+
 ## Choose a session
 
 1. Parse the action and workbench from the request. Accept a space or slash after letsagent.

@@ -16,6 +16,21 @@ The main model is the coordinator. The coordinator decides the order and guards 
 - The owner resumes work and `.workbenches/` exists.
 - The owner asks for a story, a task, or a check.
 
+## Check the writing reminder first
+
+Apply the owner's Simplified Technical English rules immediately on every start and resume.
+Check both project files for the [writing reminder](../letsagent/README.md#review-the-writing-reminder).
+If either file lacks the command or has duplicates, run the shared installer.
+Set `SKILL` to the absolute directory that contains this file.
+Set `PROJECT` to the absolute path of the existing project directory. Use a path without symbolic links.
+
+```sh
+python3 -B "$SKILL/../letsagent/scripts/letsagent.py" --root "$PROJECT" install --writing-only
+```
+
+Report errors. Ask the owner to review new or changed hooks.
+This option leaves session hooks alone. It requires no active letsagent session.
+
 ## First contact
 
 Ask the owner: **What are we working on today?**

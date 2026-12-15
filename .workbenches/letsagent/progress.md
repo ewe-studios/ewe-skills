@@ -42,3 +42,11 @@ The [reference check](checks/02-references/check.md) verifies local links, role 
 All 34 session tests pass on macOS. The reference check verifies 103 packaged file entries.
 The checker detects missing links, duplicate role guides and retired paths in negative tests.
 The live handover check remains separate from these local checks.
+
+## Writing prompt and scheduling
+
+The [writing task](tasks/01-writing-hook/task.md) uses one installer in letsagent.
+Letsbegin checks for the reminder during start and resume. Writing-only installation leaves session hooks unchanged.
+All 14 writing tests pass on macOS. The tests execute the exact shell command in temporary projects.
+The owner approves the [five-minute reminder](stories/01-resume-work/plans/02-coordination-reminder.md) and diagram.
+Work starts on the scheduler and session controls.

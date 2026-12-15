@@ -16,6 +16,7 @@ stack: [python]
 1. Review the [story](stories/01-resume-work/STORY.md), [scenarios](stories/01-resume-work/features/01-lifecycle.md) and [plan](stories/01-resume-work/plans/01-lifecycle.md).
 2. Obtain explicit plan approval before implementation.
 3. Verify all scenarios in both products and check the remote commit.
+4. Deliver the [writing hook task](tasks/01-writing-hook/task.md) for workbench setup and recovery.
 
 ## Skills
 
@@ -31,3 +32,7 @@ See [progress](progress.md) and [lessons](learnings.md).
 Run the [recovery check](checks/01-recovery/check.md). Record live product results separately from local simulations.
 
 Run the [skill reference check](checks/02-references/check.md) after changing role paths, skill names or guide links.
+
+## Coordination reminders
+
+The [coordination reminder plan](stories/01-resume-work/plans/02-coordination-reminder.md) has owner approval.

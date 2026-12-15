@@ -6,6 +6,11 @@ It always runs the checks through a fresh agent.
 
 ## 1. Start the session
 
+Apply the owner's Simplified Technical English rules immediately on every start or resume.
+First, [check the writing reminder](SKILL.md#check-the-writing-reminder-first) for new and existing workbenches.
+Use the letsagent writing-only installer for missing or duplicate commands.
+The optional [research approval hook](#10-research-approval) remains separate.
+
 Ask the owner: **What are we working on today?**
 
 If the owner already named the work, use their words. Do not ask again.
@@ -17,7 +22,7 @@ Then load this file and follow it. Do not write a story, a task, or a feature be
 A workbench lives at `.workbenches/<workbench-name>/` in the repository root.
 Use a short lowercase name with hyphens. Example: `.workbenches/foundation-auth/`.
 
-If the workbench exists, read these files before you do anything else:
+For an existing workbench, read these files in order.
 
 1. `WORKBENCH.md`
 2. `progress.md`

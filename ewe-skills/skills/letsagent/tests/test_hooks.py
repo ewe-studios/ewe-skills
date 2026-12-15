@@ -39,7 +39,10 @@ class Hooks(unittest.TestCase):
 
     def event(self, product, name, session="current", **values):
         groups = json.loads(self.config[product].read_text())["hooks"][name]
-        cmd = groups[-1]["hooks"][-1]["command"]
+        commands = [h["command"] for group in groups for h in group["hooks"]
+                    if h.get("command", "").endswith(f'letsagent.py" hook --harness {product}')]
+        self.assertEqual(len(commands), 1)
+        cmd = commands[0]
         payload = dict(values, hook_event_name=name, session_id=session, cwd=str(self.root))
         result = subprocess.run(cmd, cwd=self.root / ".workbenches", shell=True,
                                 input=json.dumps(payload), capture_output=True, text=True)

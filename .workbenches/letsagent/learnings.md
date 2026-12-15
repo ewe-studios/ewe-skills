@@ -19,3 +19,10 @@ Compare installed guides with the source bytes after installation and upgrades.
 The repository runner stays outside the plugin. Its guide belongs in the repository index only.
 The plugin map uses the name from each skill and resolves paths from the plugin skills directory.
 [Issue 27](https://github.com/ewe-studios/ewe-skills/issues/27) tracks outdated references.
+
+## Installing writing prompts
+
+Two handlers share UserPromptSubmit. Moving the checkpoint handler on reinstall changes the order.
+Keep the first unconditional handler in place. Preserve compatible settings and unrelated handlers.
+[Issue 29](https://github.com/ewe-studios/ewe-skills/issues/29) tracks this correction.
+A project can start outside Git. Writing-only mode uses the explicit project directory and leaves parent projects unchanged.
