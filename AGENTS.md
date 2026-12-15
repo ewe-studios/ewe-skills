@@ -7,12 +7,15 @@ last_updated: 2026-11-01
 
 # Agent Configuration
 
-1. If you are started by the user, then read [./agents/main-agent.md]
-1. If you are started by another agent then read [./agents/worker-agent.md]
+- If the user starts your session, read the [main agent guide](ewe-skills/skills/letsagent/agents/main-agent.md).
+- If another agent assigns your work, read the [worker guide](ewe-skills/skills/letsagent/agents/worker-agent.md).
+- For a delegated record update, read the [temporary state writer guide](ewe-skills/skills/letsagent/agents/state-writer.md).
 
 ## Core Principle
 
-Read your role guide in `agents/`. Load only the skills your task requires.
+The role guides live in `ewe-skills/skills/letsagent/agents/` relative to this file.
+When a project mounts this repository at `.agents/`, use `.agents/ewe-skills/skills/letsagent/agents/` from the project root.
+Load only the skills your task requires.
 All skills belong in `ewe-skills/skills/`. Read each skill from `ewe-skills/skills/<name>/SKILL.md`.
 
 ---
@@ -56,9 +59,10 @@ All skills belong in `ewe-skills/skills/`. Read each skill from `ewe-skills/skil
 ```
 .agents/
 ├── AGENTS.md           # This file
-├── agents/             # Agent documentation (read your own)
 ├── ewe-skills/         # Shared skill package
 │   └── skills/         # One directory per skill
+│       └── letsagent/
+│           └── agents/ # Main agent, worker and temporary state writer
 └── templates/          # File templates
 
 .workbenches/           # Workbenches: WORKBENCH.md, stories, tasks, checks, tools

@@ -19,7 +19,11 @@ This directory contains all project specifications. Each specification represent
 
 ## All Specifications
 
-### [01: Build HTTP Client](./01-build-http-client/)
+Replace each example path with a link to the actual specification directory.
+
+### Example 01 · Build a web client
+
+Directory: `./01-build-http-client/`
 **Status:** ✅ Completed
 **Description:** RESTful HTTP client
 

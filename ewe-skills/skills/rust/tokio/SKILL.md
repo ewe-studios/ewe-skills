@@ -30,8 +30,8 @@ Read this when **writing async/await code with tokio** (not sync or tests). This
 - Async testing with proper isolation
 
 **Do NOT read this for:**
-- Synchronous code → See [rust-clean-implementation](../implementation/SKILL.md)
-- Testing patterns → See [rust-testing-excellence](../testing/SKILL.md)
+- Synchronous code → See [Rust Clean Implementation](../implementation/SKILL.md)
+- Testing patterns → See [Rust Testing Excellence](../testing/SKILL.md)
 
 ---
 
@@ -105,7 +105,7 @@ async fn process_data(data: Vec<u8>) -> Result<Vec<u8>> {
 }
 ```
 
-**For CPU-bound algorithms and performance patterns, see [Performance Tips](../implementation/SKILL.md#performance-tips).**
+**For CPU-bound algorithms and performance patterns, see [Performance Tips](../implementation/examples/performance-tips.md).**
 
 ### 3. Async Test Isolation - MANDATORY
 
@@ -341,7 +341,7 @@ async fn best_example(data: Arc<AsyncMutex<Data>>) {
 }
 ```
 
-**For synchronous mutex patterns, see [Smart Pointer Usage](../implementation/SKILL.md#smart-pointer-usage).**
+Release synchronous locks before waiting, as the example above shows.
 
 ### Pitfall 4: Using std::thread Instead of Spawning Tasks
 
@@ -435,7 +435,7 @@ See `examples/` directory for working code:
 
 - [Rust Clean Implementation](../implementation/SKILL.md) - For sync implementation patterns
 - [Rust Testing Excellence](../testing/SKILL.md) - For testing async code
-- [DST Tokio Rust](./dst/SKILL.md) - For deterministic testing of distributed async systems
+- [Deterministic Simulation Testing (Tokio/Rust)](./dst/SKILL.md) - For deterministic testing of distributed async systems
 
 ---
 

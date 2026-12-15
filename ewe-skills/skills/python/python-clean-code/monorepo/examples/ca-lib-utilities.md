@@ -33,4 +33,4 @@ from ca_lib.ca_lib_protocols import constants_pb2
 
 ---
 
-*Related: See SKILL.md for complete utilities*
+See [Python Monorepo Structure](../SKILL.md).

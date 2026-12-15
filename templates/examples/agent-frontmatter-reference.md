@@ -26,7 +26,7 @@ tools_required: [Tool 1, Tool 2]
 skills_required: [Skill 1, Skill 2]
 spawned_by: [main-agent|sub-agent-name|both]
 spawns: [list of spawnable agents]
-related_skills: [git-workflow, code-verification]
+related_skills: ["Git Workflow", "Code Verification"]
 status: [active|deprecated|experimental]
 ---
 ```
@@ -48,9 +48,9 @@ status: [active|deprecated|experimental]
 | `metadata.tags` | array | ✅ | Searchable tags | Minimum 2 tags, lowercase-with-hyphens |
 | `tools_required` | array | ✅ | Required tools/dependencies | List of tool names |
 | `spawned_by` | string | ✅ | Who can spawn this agent | main-agent, sub-agent-name, or both |
-| `related_skills` | array | ✅ | Associated skill references | e.g., ["git-workflow", "code-verification"] |
+| `related_skills` | array | ✅ | Associated skill references | e.g., ["Git Workflow", "Code Verification"] |
 | `status` | enum | ✅ | Current status | One of: active, deprecated, experimental |
-| `skills_required` | array | ⚪ Optional | Required skills | Skills from `.agents/skills/` |
+| `skills_required` | array | ⚪ Optional | Required skills | Skills from `.agents/ewe-skills/skills/` |
 | `spawns` | array | ⚪ Optional | Agents this can spawn | List of spawnable agent names |
 
 ## Field Descriptions
@@ -145,8 +145,8 @@ status: [active|deprecated|experimental]
 
 ### `skills_required` (OPTIONAL)
 **Purpose**: Link to required skill files
-**Format**: Array of skill names from `.agents/skills/`
-**Examples**: `["git-workflow", "docker-operations"]`
+**Format**: Array of skill names from `.agents/ewe-skills/skills/`
+**Examples**: `["Git Workflow", "Code Verification"]`
 **Omit if none**: Can be excluded or empty array `[]`
 
 ### `spawned_by` (REQUIRED)
@@ -165,7 +165,7 @@ status: [active|deprecated|experimental]
 ### `related_skills` (REQUIRED)
 **Purpose**: Cross-reference relevant skills or configuration
 **Format**: Array of skill identifiers
-**Examples**: `["git-workflow", "code-verification"]`
+**Examples**: `["Git Workflow", "Code Verification"]`
 **Minimum**: Should reference at least one skill or be empty array
 
 ### `status` (REQUIRED)

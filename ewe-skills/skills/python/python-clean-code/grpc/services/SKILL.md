@@ -696,9 +696,9 @@ SERVICES_TO_REGISTER = [
 - Transaction support
 
 **Adaptation:** Integrated with existing Python skills:
-- Type hints from python-clean-implementation
-- Django patterns from python-django-models
-- Testing patterns from python-testing-excellence
+- Type hints from [Python Clean Implementation](../../implementation/SKILL.md)
+- Django patterns from [Python Django Models](../../django/models/SKILL.md)
+- Testing patterns from [Python Testing Excellence](../../testing/SKILL.md)
 
 **New Standard:** All gRPC services must follow these patterns.
 

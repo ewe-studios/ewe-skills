@@ -47,7 +47,7 @@ claude plugin install ewe-skills@ewe-studios --scope project
 ```
 
 For a local source checkout, replace `ewe-studios/ewe-skills` with its absolute path in the marketplace command.
-Check the [repository installation guide](../../../README.md) if the skill does not appear.
+Check the [repository installation guide](https://github.com/ewe-studios/ewe-skills/blob/master/README.md) if the skill does not appear.
 
 ## Install project hooks
 
@@ -284,7 +284,7 @@ Keep shared caches outside these directories. Cleanup preserves the workbench an
 
 ## Check the evidence
 
-From the source repository root, run the [recovery check](../../../.workbenches/letsagent/checks/01-recovery/check.md).
+From the source repository root, run the [recovery check](https://github.com/ewe-studios/ewe-skills/blob/master/.workbenches/letsagent/checks/01-recovery/check.md).
 
 ```sh
 python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -v
@@ -295,7 +295,7 @@ The [recovery tests](tests/test_recovery.py) use real Git pushes and fresh clone
 The [registry tests](tests/test_registry.py) check assignments. The [delivery tests](tests/test_delivery.py) check publication and cleanup.
 These tests use simulated product events.
 
-The [verification record](../../../.workbenches/letsagent/progress.md) separates product checks from these tests.
+The [verification record](https://github.com/ewe-studios/ewe-skills/blob/master/.workbenches/letsagent/progress.md) separates product checks from these tests.
 Claude Code 2.1.346 runs the project hooks with a local test model and requests one correction.
 Codex 0.177.4 discovers nine project hooks. The test leaves individual hook trust unchanged.
 A complete live handover between both products still needs verification in both directions.

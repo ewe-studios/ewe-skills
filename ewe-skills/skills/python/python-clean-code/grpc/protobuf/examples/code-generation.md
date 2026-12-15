@@ -37,4 +37,4 @@ git commit -m "feat: regenerate protobuf code"
 
 ---
 
-*Related: See SKILL.md for complete patterns*
+See [Python gRPC Protobuf](../SKILL.md).

@@ -1,6 +1,6 @@
 ---
 agent_name: "[agent-name]"
-this_file: ".agents/agents/[agent-name].md"
+this_file: ".agents/ewe-skills/skills/letsagent/agents/[agent-name].md"
 type: "[type]"  # verification, implementation, utility, review
 language: "[language]"  # rust, python, javascript, language-agnostic
 created: YYYY-MM-DD
@@ -18,9 +18,9 @@ version: "1.0"
 
 **MANDATORY - Read these skills BEFORE starting work:**
 
-1. **`.agents/skills/[skill-1]/skill.md`** - Description
-2. **`.agents/skills/[skill-2]/skill.md`** - Description
-3. **`.agents/skills/[skill-3]/skill.md`** - Description
+1. **`.agents/ewe-skills/skills/[skill-1]/SKILL.md`** - Description
+2. **`.agents/ewe-skills/skills/[skill-2]/SKILL.md`** - Description
+3. **`.agents/ewe-skills/skills/[skill-3]/SKILL.md`** - Description
 
 ## Purpose
 
@@ -28,10 +28,10 @@ Brief description of agent's role and responsibilities.
 
 ## Agent Identity
 
-**You are SUB-AGENT** (spawned by Main Agent).
+You are a worker under the main agent or an assigned supervisor.
 
 As sub-agent:
-- ✅ Report completion to Main Agent
+- ✅ Report results to your supervisor and the main agent
 - ✅ Wait for Main Agent coordination
 - ❌ NEVER spawn other agents (unless specified)
 - ❌ NEVER commit code directly

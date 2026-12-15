@@ -16,12 +16,7 @@ tags:
   - type-hints
   - abstraction
 files:
-  - examples/documentation-patterns.md: Docstring patterns with Google/NumPy style
-  - examples/error-handling-guide.md: Custom exception patterns
-  - examples/security-guide.md: Security best practices for Python
-  - examples/pythonic-patterns.md: Idiomatic Python code patterns
-  - examples/basic-template.md: Basic implementation template
-  - templates/basic-example.py: Starter template for new Python modules
+  - README.md: "Usage, inputs and expected results"
 ---
 
 # Python Clean Implementation
@@ -915,23 +910,16 @@ module.specific_function()
 
 ## Examples
 
-See `examples/` directory for detailed guides:
-
-- `documentation-patterns.md` - Docstring patterns with examples
-- `error-handling-guide.md` - Custom exception patterns
-- `security-guide.md` - Security best practices
-- `pythonic-patterns.md` - Idiomatic Python code
-- `basic-template.md` - Starting template for new code
-
-See `templates/` directory for starter code:
-
-- `basic-example.py` - Starter template for new Python modules
+- [Public function documentation](#1-documentation-googlenumpy-docstring-style)
+- [Custom exceptions](#2-error-handling-custom-exceptions)
+- [Security practices](#security-best-practices)
+- [Python idioms](#pythonic-idioms)
 
 ## Related Skills
 
 - [Python Testing Excellence](../testing/SKILL.md) - For writing tests
 - [Python with Async Code](../async/SKILL.md) - For async/await patterns
-- [Python Directory Setup](../directory-and-configuration/SKILL.md) - For project setup
+- [Python Directory and Configuration](../directory-and-configuration/SKILL.md) - For project setup
 
 ---
 

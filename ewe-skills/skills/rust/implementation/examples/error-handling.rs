@@ -1,7 +1,7 @@
 //! # Purpose (WHY)
 //!
 //! Copy this file as starting point for new error types.
-//! Follow all standards from .agents/rules/*rust*.md
+//! Follow Rust Clean Implementation in ../SKILL.md.
 
 use core::fmt;
 use std::error::Error;

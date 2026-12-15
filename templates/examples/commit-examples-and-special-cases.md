@@ -1,6 +1,8 @@
 # Commit Message Examples and Special Cases
 
-**Reference**: This document contains detailed examples for the 'git-workflow' skill (Commit and Push Requirements)
+Only the [main agent](../../ewe-skills/skills/letsagent/agents/main-agent.md) runs these delivery examples.
+Workers report the files, results and open questions to the main agent.
+Follow [Git Workflow](../../ewe-skills/skills/git-workflow/SKILL.md) to include both record directories and verify the remote branch.
 
 ---
 
@@ -23,13 +25,11 @@ Changes made:
 - Implemented error handling for invalid/expired tokens
 - Wrote comprehensive test suite
 
-Verified by JavaScript Verification Agent: All checks passed
+All JavaScript checks pass
 - Format: PASS (prettier)
 - Lint: PASS (eslint, 0 warnings)
 - Tests: 12/12 PASS
 - Build: PASS
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -50,8 +50,6 @@ git push
 ❌ Multiple unrelated changes in one commit
 ❌ Non-descriptive commit message
 ❌ No detailed explanation
-❌ No bullet points
-❌ Missing co-authorship
 ```
 
 ### Example 2: Committing incomplete work
@@ -104,7 +102,7 @@ git push --force
 ### Example 6: Committing code without verification (CRITICAL VIOLATION)
 
 ```bash
-# Implementation agent completes work
+# The main agent skips the verification review
 git add src/payment/processor.js
 git commit -m "$(cat <<'EOF'
 Add payment processing module
@@ -115,8 +113,6 @@ Changes made:
 - Created PaymentProcessor class
 - Added Stripe API integration
 - Implemented error handling
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -196,48 +192,27 @@ git push
 
 ---
 
-## Main Agent Push Verification Scenarios
+## Main agent delivery scenarios
 
-### Scenario 1: Sub-agent reports completion without mentioning push
+### A worker reports completion
 
-```
-Sub-agent: "Task completed. Files changed: [list]. Implementation done."
+The [worker](../../ewe-skills/skills/letsagent/agents/worker-agent.md) reports changed files, test results and the next action.
+A supervising worker collects its children's reports before sending its own.
 
-Main Agent MUST:
-1. Check: "Did you git push?"
-2. If not mentioned, verify git status
-3. If unpushed commits detected, remind: "You must git push per git-workflow skill requirements"
-4. Wait for push confirmation
-```
+1. The main agent checks the changes against the assignment and reviews independent verification.
+2. It returns any gap to the responsible worker.
+3. After acceptance, it includes pending changes from `.workbenches/` and `.agentbench/` with the project files.
+4. It excludes nested checkouts and unrelated edits.
+5. It commits and pushes the change. It verifies the remote commit and file list.
 
-### Scenario 2: Sub-agent commits but doesn't push
+### A worker leaves unfinished work
 
-```
-Sub-agent: "Changes committed successfully."
+On a normal stop, the main agent resolves blockers with the owner before closing the workbench.
+On an explicit destroy request, each worker saves a handover and identifies unfinished files and checks.
+The main agent preserves the work remotely and records its incomplete status.
 
-Main Agent MUST:
-1. Immediately ask: "Did you git push?"
-2. If no: "You must git push immediately per git-workflow skill requirements"
-3. If yes: "Confirm push with git status output"
-4. Verify before proceeding
-```
+### Delivery fails
 
-### Scenario 3: Sub-agent says "push failed"
-
-```
-Sub-agent: "Commit succeeded but push failed due to [error]"
-
-Main Agent MUST:
-1. Review error (network issue? merge conflict?)
-2. If recoverable error:
-   - Guide sub-agent to resolve
-   - Ensure push succeeds before proceeding
-3. If unrecoverable:
-   - Report to user
-   - Note: Changes are safe locally
-```
-
----
-
-_Reference document for git-workflow skill requirements_
-_Last Updated: 2026-01-25_
+The main agent preserves local changes and identifies the cause.
+It corrects the cause when possible, retries the push and verifies the remote branch.
+If delivery remains blocked, it reports the failure and keeps the affected checkout.

@@ -24,7 +24,8 @@ Update this table when the order changes. The coordinator runs the first unit wh
 
 The coordinator copies the rows from `letsbegin/skills.md` that this workbench needs.
 It gives an agent only the skills its task needs.
-All paths are relative to `.agents/ewe-skills/skills/`.
+Resolve paths from the installed plugin's `skills/` directory or the source checkout's `ewe-skills/skills/` directory.
+Projects with this repository at `.agents/` use `.agents/ewe-skills/skills/`.
 
 | Skill | Path | Use when |
 | --- | --- | --- |

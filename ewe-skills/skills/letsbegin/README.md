@@ -9,7 +9,7 @@ Mention constraints that affect the first decision. For example, your pictures m
 
 ## Start
 
-1. Open the project with the [plugin](../../../README.md) available.
+1. Open the project with the [plugin](https://github.com/ewe-studios/ewe-skills#install) available.
 2. Enter `$ewe-skills:lets-begin` in Codex or `/ewe-skills:letsbegin` in Claude Code.
 3. Describe your goal or name the workbench to resume.
 4. Review the proposed order of work and the checks for the first item.

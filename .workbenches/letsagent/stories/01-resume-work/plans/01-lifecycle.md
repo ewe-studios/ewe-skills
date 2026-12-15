@@ -34,12 +34,28 @@ The diagram covers the command interface. This feature has no graphical screens.
 ## Package and installation
 
 1. Add ewe-skills/skills/letsagent/SKILL.md with begin, resume, stop and destroy commands.
-2. Package the main and worker guides from agents/ and add a temporary state-writer role.
+2. Move the original main and worker instructions into ewe-skills/skills/letsagent/agents/. Keep the temporary state writer there.
 3. Include Python scripts, templates, tests and usage examples. Verify both plugin packages contain the guides.
 4. Use $letsagent resume <workbench> in Codex and /ewe-skills:letsagent resume <workbench> in Claude Code.
 5. Install project scripts under .agentbench/tools/ on begin. Initialize the current session directly.
 6. Merge managed entries into .codex/hooks.json and .claude/settings.json. Preserve unrelated settings and hooks.
 7. Reject invalid settings before writing. Repeat installation without duplicates. Report pending hook trust or reload requirements.
+
+### Role guide distribution
+
+The repository and both products use the same role guides.
+
+```mermaid
+flowchart LR
+    A[Project rules and templates] --> B[letsagent/agents]
+    B --> C[Plugin installation]
+    C --> D[.agentbench/tools/agents]
+    D --> E[Session and worker hooks]
+```
+
+Keep all original responsibilities and add session instructions in the same files.
+Remove the separate root definitions. Check the repository links and compare all three installed files byte for byte.
+Test a second installation and an upgrade. Preserve local edits.
 
 ## Data and ownership
 

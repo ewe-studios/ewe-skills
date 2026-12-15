@@ -10,8 +10,7 @@ metadata:
   tags: [rust, iterator, valtron, taskiterator, streamiterator, progress-driven]
 tools: []
 files:
-  - backends/foundation_core/src/valtron/stream_iterators.rs: "Reference implementations for StreamIterator combinators"
-  - backends/foundation_core/src/valtron/task_iterators.rs: "Reference implementations for TaskIterator combinators"
+  - ../usage/SKILL.md: "State tasks and stream adapters"
 ---
 
 # Rust Valtron Iterator Creation
@@ -24,15 +23,16 @@ Valtron's execution model is **progress-driven**: the executor polls iterators f
 
 ## When to Use
 
+Resolve source paths from the root of the ewe_platform checkout.
+
 Use these patterns when:
-- Implementing custom `TaskIterator` combinators in `backends/foundation_core/src/valtron/task_iterators.rs`
-- Implementing custom `StreamIterator` combinators in `backends/foundation_core/src/valtron/stream_iterators.rs`
+- Implementing custom `TaskIterator` combinators in `backends/foundation_core/src/valtron/extensions/tasks/`
+- Implementing custom `StreamIterator` combinators in `backends/foundation_core/src/valtron/extensions/streams/`
 - Debugging iterator implementations that block or skip progress reporting
 
 **Not** for ordinary state-machine tasks: those should be a single transition
 function behind `#[valtron::task]` (`StateTask` / `AsyncStateTask`) instead of a
-hand-written `impl TaskIterator`. See the `rust-valtron-usage` skill ("State
-Tasks: the `#[task]` Functional Approach"). Hand-writing an iterator is for
+hand-written `impl TaskIterator`. See the state tasks section in [Rust Valtron Usage](../usage/SKILL.md). Hand-writing an iterator is for
 *combinators* and *multi-source adapters*, not application state machines.
 
 ## Prerequisites
@@ -43,7 +43,7 @@ Tasks: the `#[task]` Functional Approach"). Hand-writing an iterator is for
 
 ## Usage Type
 
-**EDUCATIONAL** - Study these patterns and apply them when implementing new iterator combinators. Reference the fixed implementations in the `files:` field for working examples.
+**EDUCATIONAL** - Study these patterns and apply them when implementing new iterator combinators. See the [reference types](#references) for working examples.
 
 ## Core Principle
 
@@ -185,7 +185,7 @@ fn next(&mut self) -> Option<Self::Item> {
 }
 ```
 
-**Reference:** `TFilterReady` in `task_iterators.rs`, `SFilterState` in `stream_iterators.rs`
+**Reference:** `TFilterReady` in `extensions/tasks/`, `SFilterState` in `extensions/streams/`
 
 ---
 
@@ -231,7 +231,7 @@ fn next(&mut self) -> Option<Self::Item> {
 }
 ```
 
-**Reference:** `SFold` (lines 2638-2678) in `stream_iterators.rs`, `TFold` (lines 2406-2445) in `task_iterators.rs`
+**Reference:** `SFold` in `extensions/streams/`, `TFold` in `extensions/tasks/`
 
 ---
 
@@ -276,7 +276,7 @@ fn next(&mut self) -> Option<Self::Item> {
 }
 ```
 
-**Reference:** `SFind` (lines 2560-2592) in `stream_iterators.rs`, `TFind` (lines 2328-2362) in `task_iterators.rs`
+**Reference:** `SFind` in `extensions/streams/`, `TFind` in `extensions/tasks/`
 
 ---
 
@@ -311,7 +311,7 @@ fn next(&mut self) -> Option<Self::Item> {
 }
 ```
 
-**Reference:** `SSkipWhileState` (lines 2456-2483) in `stream_iterators.rs`, `TSkipWhileState` (lines 2225-2252) in `task_iterators.rs`
+**Reference:** `SSkipWhileState` in `extensions/streams/`, `TSkipWhileState` in `extensions/tasks/`
 
 ---
 
@@ -342,7 +342,7 @@ fn next(&mut self) -> Option<Self::Item> {
 }
 ```
 
-**Reference:** `SSkipState` (lines 2513-2540) in `stream_iterators.rs`, `TSkipState` (lines 2275-2302) in `task_iterators.rs`
+**Reference:** `SSkipState` in `extensions/streams/`, `TSkipState` in `extensions/tasks/`
 
 ---
 
@@ -433,7 +433,7 @@ fn next(&mut self) -> Option<Self::Item> {
 }
 ```
 
-**Reference:** `SAll` (lines 2688-2730), `SAny` (lines 2734-2776) in `stream_iterators.rs`; `TAll` (lines 2455-2498), `TAny` (lines 2502-2545) in `task_iterators.rs`
+**Reference:** `SAll`, `SAny` in `extensions/streams/`; `TAll`, `TAny` in `extensions/tasks/`
 
 ---
 
@@ -477,7 +477,7 @@ fn next(&mut self) -> Option<Self::Item> {
 - Outer progress (`Pending`/`Delayed`) passes through immediately
 - The nesting is explicit in the type system
 
-**Reference:** `MapIter` (lines 2117-2156), `MapIterDone` (lines 2064-2109), `MapIterPending` (lines 2013-2056) in `stream_iterators.rs`
+**Reference:** `MapIter`, `MapIterDone`, `MapIterPending` in `extensions/streams/`
 
 ---
 
@@ -565,7 +565,7 @@ fn next(&mut self) -> Option<Self::Item> {
 4. **Sort descending before swap_remove** - Prevents index invalidation
 5. **Adjust current_index after removal** - Handles index shift from swap_remove
 
-**Reference:** `CollectNextFromStreams` in `stream_iterators.rs`
+**Reference:** `CollectNextFromStreams` in `extensions/streams/`
 
 ---
 
@@ -598,23 +598,26 @@ Before submitting an iterator implementation, verify:
 
 ## References
 
+Look under `backends/foundation_core/src/valtron/extensions/` in ewe_platform.
+Use `streams/` for stream types and `tasks/` for task types. Each contains `sendable.rs` and `non_sendable.rs`.
+
 ### Fixed Implementations (StreamIterator)
-- `SAll` - lines 2688-2730
-- `SAny` - lines 2734-2776
-- `SFold` - lines 2638-2678
-- `SCountAll` - lines 2809-2845
-- `SFind` / `SFindMap` - lines 2560-2630
-- `SSkipState` / `SSkipWhileState` - lines 2456-2540
+- `SAll`
+- `SAny`
+- `SFold`
+- `SCountAll`
+- `SFind` / `SFindMap`
+- `SSkipState` / `SSkipWhileState`
 - `CollectNextFromStreams` - multi-source round-robin
-- `MapIter` / `MapIterDone` / `MapIterPending` - lines 2013-2156 (flatmap pattern)
+- `MapIter` / `MapIterDone` / `MapIterPending` (flatmap pattern)
 
 ### Fixed Implementations (TaskIterator)
-- `TAll` - lines 2455-2498
-- `TAny` - lines 2502-2545
-- `TFold` - lines 2406-2445
-- `TCount` / `TCountAll` - lines 2549-2610
-- `TFind` / `TFindMap` - lines 2328-2402
-- `TSkipState` / `TSkipWhileState` - lines 2225-2302
+- `TAll`
+- `TAny`
+- `TFold`
+- `TCount` / `TCountAll`
+- `TFind` / `TFindMap`
+- `TSkipState` / `TSkipWhileState`
 
 ## Error Handling: `foundation_errstacks` Required
 

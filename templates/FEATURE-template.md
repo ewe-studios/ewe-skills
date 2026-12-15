@@ -31,7 +31,7 @@ Brief description of what this feature implements.
 
 | Language | Purpose | Skill Location |
 |----------|---------|----------------|
-| [e.g., Rust] | [e.g., HTTP client implementation] | `.agents/skills/rust-clean-code/skill.md` |
+| [e.g., Rust] | [e.g., HTTP client implementation] | `.agents/ewe-skills/skills/rust/SKILL.md` |
 
 **If a skill for a language doesn't exist:**
 1. **STOP** - do not write code
@@ -42,7 +42,7 @@ Brief description of what this feature implements.
 ### Pre-Implementation Checklist
 
 - [ ] Identified all languages used in this feature
-- [ ] Read language skill for each language (`.agents/skills/[language]-clean-code/skill.md`)
+- [ ] Use `.agents/ewe-skills/skills/letsbegin/skills.md` to find the guides for this feature’s languages.
 - [ ] Understood all coding standards and requirements
 - [ ] Noted tools and formatters required (rustfmt, black, prettier, etc.)
 - [ ] Noted linters required (clippy, ruff, eslint, etc.)
@@ -51,8 +51,7 @@ Brief description of what this feature implements.
 
 ## Story
 
-**Read `.agents/skills/story-driven-specification/skill.md` first.** Start with sentences,
-not with types.
+**Read `.agents/ewe-skills/skills/letsbegin/story/spec-by-example/SKILL.md` first.** Describe the user action and outcome before choosing types.
 
 - **S1**: "[An actor] [does a thing] [to an object]."
 - **S2**: "[A failure story: what goes wrong during S1]."
@@ -268,7 +267,7 @@ expected outcome, stateful model, metamorphic, fault).
 - [ ] Verification checks pass
 - [ ] No TODO/FIXME/stubs
 - [ ] Each invariant and each scenario has a passing test
-- [ ] The story-driven check list of the `story-driven-specification` skill passes
+- [ ] The story meets the `spec-by-example` requirements.
 
 ---
 

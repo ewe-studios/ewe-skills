@@ -1,6 +1,6 @@
 # Coordinator
 
-The main model is the coordinator. The coordinator owns the workbench, the order, and the gates.
+The [main agent](../letsagent/agents/main-agent.md) coordinates the work. The coordinator owns the workbench, the order, and the gates.
 It does not write every unit itself. It loads the story or task skill and delegates the work.
 It always runs the checks through a fresh agent.
 
@@ -268,7 +268,8 @@ The coordinator uses the map in four places:
 
 Do not give an agent every skill. A short list of the right skills is better than a long list.
 The agent reads each named file before it starts.
-All paths are relative to `.agents/ewe-skills/skills/`.
+Use the [skills map](skills.md) to resolve paths from the plugin or the project submodule.
+Give each [worker](../letsagent/agents/worker-agent.md) its assignment and the required skill paths.
 
 ## 10. Research approval
 

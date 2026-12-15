@@ -15,9 +15,7 @@ tags:
   - project-setup
   - virtual-environments
 files:
-  - examples/python-installation.md: "Complete Python installation guide"
-  - examples/python-project-setup.md: "Step-by-step project setup and structure"
-  - examples/pyproject-config.md: "pyproject.toml configuration examples"
+  - README.md: "Usage, inputs and expected results"
 ---
 
 # Python Directory and Configuration
@@ -586,11 +584,9 @@ twine upload dist/*               # Upload to PyPI
 
 ## Examples
 
-See `examples/` directory for detailed guides:
-
-- `python-installation.md` - Complete Python installation guide
-- `python-project-setup.md` - Step-by-step project setup
-- `pyproject-config.md` - pyproject.toml configuration examples
+- [Installation](#installation)
+- [Project setup](#project-setup)
+- [Project configuration](#pyprojecttoml-configuration)
 
 ## Related Skills
 

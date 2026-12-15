@@ -17,9 +17,9 @@ After approval, write the executable specification and its protocol drivers.
 
 ## Language and platform
 
-The language skill owns the language rules. For Rust, read `rust/SKILL.md` (the index), then the
-sub-skill for the task: `rust/implementation/SKILL.md`, `rust/testing/SKILL.md`,
-`rust/tokio/SKILL.md`, or `rust/valtron/SKILL.md`.
+The language skill owns the language rules. For Rust, read the [index](../../../rust/SKILL.md) first.
+Choose [implementation](../../../rust/implementation/SKILL.md), [testing](../../../rust/testing/SKILL.md),
+[Tokio](../../../rust/tokio/SKILL.md) or [Valtron](../../../rust/valtron/SKILL.md) for the task.
 
 In `ewe_platform` or a related project, follow the platform rules as well. The Rust skills and the
 project `AGENTS.md` own them: `foundation_errstacks` for errors, `derive_more`, the `Ctx` bundle for

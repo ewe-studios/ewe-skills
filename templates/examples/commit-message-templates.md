@@ -1,23 +1,18 @@
 # Commit Message Templates and Examples
 
-Complete reference for commit message formatting with templates and real-world examples.
+Only the [main agent](../../ewe-skills/skills/letsagent/agents/main-agent.md) commits and pushes changes.
+Workers hand over files and verification evidence.
+Use the [Git Workflow skill](../../ewe-skills/skills/git-workflow/SKILL.md) for staging, delivery and remote verification.
 
-## Purpose
+## Commit message format
 
-Provides standardized commit message formats for consistency, clarity, and proper co-authorship attribution across all commits.
+1. Write a subject of at most 50 characters.
+2. Leave a blank line.
+3. Explain the change and its purpose in one or two sentences.
 
-## Commit Message Format (MANDATORY)
-
-Every commit message **MUST** include:
-
-1. **Brief summary line** (50 characters or less)
-2. **Blank line**
-3. **Detailed explanation** of what was changed and why
-4. **Bullet-point summary** of specific changes
-5. **Blank line**
-6. **Verification status** (if code changes were made)
-7. **Blank line** (if verification section included)
-8. **Co-authorship attribution**: `Co-Authored-By: Claude <noreply@anthropic.com>`
+Use the detailed examples below for longer reports. Keep the commit message short.
+Omit tool credits, attribution lines and tool links.
+Include only results you verify.
 
 ---
 
@@ -36,8 +31,6 @@ Changes made:
 - Specific change 1
 - Specific change 2
 - Specific change 3
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
 ---
@@ -58,15 +51,13 @@ Changes made:
 - Specific change 2
 - Specific change 3
 
-Verified by [Language] Verification Agent: All checks passed
+All [Language] checks pass
 - Format: PASS
 - Lint: PASS
 - Type Check: PASS (if applicable)
 - Tests: [N]/[N] PASS
 - Build: PASS
 - Coverage: [N]%
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
 ---
@@ -91,15 +82,13 @@ Changes made:
 - Added user object attachment to req.user
 - Wrote comprehensive test suite
 
-Verified by JavaScript Verification Agent: All checks passed
+All JavaScript checks pass
 - Format: PASS (prettier)
 - Lint: PASS (eslint, 0 warnings)
 - Type Check: PASS (tsc)
 - Tests: 12/12 PASS
 - Build: PASS
 - Coverage: 94%
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -119,8 +108,6 @@ Changes made:
 - Updated email regex pattern to include plus sign
 - Added test cases for plus addressing
 - Updated validation error messages
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -141,8 +128,6 @@ Changes made:
 - Removed deprecated npm install flags
 - Added troubleshooting section for common issues
 - Fixed formatting in code examples
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -166,14 +151,12 @@ Changes made:
 - Added comprehensive error handling
 - Wrote test suite with 100% coverage
 
-Verified by Rust Verification Agent: All checks passed
+All Rust checks pass
 - Format: PASS (rustfmt)
 - Lint: PASS (clippy, 0 warnings)
 - Tests: 24/24 PASS
 - Build: PASS
 - Coverage: 100%
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -196,15 +179,13 @@ Changes made:
 - Updated function signatures for better type inference
 - Maintained backward compatibility
 
-Verified by JavaScript Verification Agent: All checks passed
+All JavaScript checks pass
 - Format: PASS (prettier)
 - Lint: PASS (eslint, 0 warnings)
 - Type Check: PASS (tsc)
 - Tests: 18/18 PASS (all existing tests pass)
 - Build: PASS
 - Coverage: 98%
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -226,8 +207,6 @@ Changes made:
 - Configured explicit-function-return-type for public APIs
 - Updated max-line-length to 100 characters
 - Added custom rules for import ordering
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -247,8 +226,6 @@ Changes made:
 - Marked 3 connection pooling tasks as [x]
 - Updated frontmatter: completed: 12, uncompleted: 3
 - Updated completion_percentage to 80%
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -272,15 +249,13 @@ Changes made:
 - Added comprehensive test coverage
 - Updated API documentation
 
-Verified by TypeScript Verification Agent: All checks passed
+All TypeScript checks pass
 - Format: PASS (prettier)
 - Lint: PASS (eslint, 0 warnings)
 - Type Check: PASS (tsc, strict mode)
 - Tests: 35/35 PASS
 - Build: PASS
 - Coverage: 96%
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 git push
@@ -309,7 +284,7 @@ git push
 ### Detailed Explanation
 - ✅ Explain WHY the change was made
 - ✅ Provide context and reasoning
-- ✅ Keep paragraphs focused (3-5 sentences)
+- ✅ Use one or two sentences for the body
 - ✅ Write for someone who doesn't have context
 
 ### Changes Made Section
@@ -325,13 +300,6 @@ git push
 - ✅ Include test count and coverage
 - ✅ Only include if code was changed
 
-### Co-Authorship
-- ✅ Always include `Co-Authored-By: Claude <noreply@anthropic.com>`
-- ✅ Last line of commit message
-- ✅ Exactly this format (GitHub recognizes it)
-
----
-
 ## Common Mistakes
 
 ### ❌ Missing Verification Status (Code Changes)
@@ -342,8 +310,6 @@ Implemented JWT authentication.
 
 Changes made:
 - Created middleware
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 **Problem**: Code change but no verification status!
 
@@ -355,27 +321,12 @@ Fixed some issues.
 
 Changes made:
 - Fixed things
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 **Problem**: Not specific, no context!
-
-### ❌ Missing Co-Authorship
-```
-Add authentication middleware
-
-Implemented JWT authentication.
-
-Changes made:
-- Created middleware
-```
-**Problem**: Missing `Co-Authored-By` line!
 
 ### ❌ No Details
 ```
 Add auth
-
-Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 **Problem**: No explanation, no changes listed!
 

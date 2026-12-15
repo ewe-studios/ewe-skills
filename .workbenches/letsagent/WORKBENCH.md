@@ -29,3 +29,5 @@ See [progress](progress.md) and [lessons](learnings.md).
 ## Verification
 
 Run the [recovery check](checks/01-recovery/check.md). Record live product results separately from local simulations.
+
+Run the [skill reference check](checks/02-references/check.md) after changing role paths, skill names or guide links.

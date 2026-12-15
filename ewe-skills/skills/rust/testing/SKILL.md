@@ -34,7 +34,7 @@ files:
 
 ## When to Use This Skill
 
-Read this skill when **writing or reviewing tests**. For implementation patterns, see [rust-clean-implementation](../implementation/SKILL.md). For async code, see [rust-with-async-code](../tokio/SKILL.md).
+Read this skill when **writing or reviewing tests**. For implementation patterns, see [Rust Clean Implementation](../implementation/SKILL.md). For async code, see [Rust with Async Code](../tokio/SKILL.md).
 
 ---
 
@@ -345,5 +345,5 @@ Every test must have:
 
 ## 🔗 Related Skills
 
-- [rust-clean-implementation](../implementation/SKILL.md) - Implementation patterns and error handling
-- [rust-with-async-code](../tokio/SKILL.md) - Async code patterns and runtime management
+- [Rust Clean Implementation](../implementation/SKILL.md) - Implementation patterns and error handling
+- [Rust with Async Code](../tokio/SKILL.md) - Async code patterns and runtime management

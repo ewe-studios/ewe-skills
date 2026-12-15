@@ -7,7 +7,9 @@ last_updated: 2026-02-27
 
 # Skill Usage Examples
 
-Reference examples for how agents should use skills based on their usage type.
+These examples use hypothetical project skills for a client, a scraper and authentication.
+Set `EXAMPLE_SKILLS` to the directory with your own example files before trying the commands.
+See the [skills map](../ewe-skills/skills/letsbegin/skills.md) for the skills that ship with this plugin.
 
 ---
 
@@ -25,7 +27,7 @@ Reference examples for how agents should use skills based on their usage type.
 2. Copy helpers: `cp http-helpers.ts src/clients/http-helpers.ts`
 3. Customize for your API
 4. Import from project: `import { ApiClient } from './clients/your-api-client';`
-5. NEVER import from `.agents/skills/` in project code
+5. NEVER import from `.agents/ewe-skills/skills/` in project code
 ```
 
 ### EXECUTABLE Declaration
@@ -53,7 +55,7 @@ node scraper.js --url <URL> --selector <CSS_SELECTOR>
 **Usage**: STUDY this example, then IMPLEMENT fresh code using `jsonwebtoken`
 
 Study the pattern, install the library, write your own implementation.
-NEVER import from `.agents/skills/` directory.
+NEVER import from `.agents/ewe-skills/skills/` directory.
 ```
 
 ---
@@ -66,9 +68,9 @@ NEVER import from `.agents/skills/` directory.
 
 ```bash
 # Step 1: Copy ALL files (templates + helpers)
-cp .agents/skills/rest-api-client/api-client.ts ./src/clients/product-api.ts
-cp .agents/skills/rest-api-client/http-helpers.ts ./src/clients/http-helpers.ts
-cp .agents/skills/rest-api-client/retry-logic.ts ./src/clients/retry-logic.ts
+cp "$EXAMPLE_SKILLS/rest-api-client/api-client.ts" ./src/clients/product-api.ts
+cp "$EXAMPLE_SKILLS/rest-api-client/http-helpers.ts" ./src/clients/http-helpers.ts
+cp "$EXAMPLE_SKILLS/rest-api-client/retry-logic.ts" ./src/clients/retry-logic.ts
 
 # Step 2: Customize the COPIED files in project
 
@@ -80,7 +82,7 @@ cp .agents/skills/rest-api-client/retry-logic.ts ./src/clients/retry-logic.ts
 import { ProductApi } from './clients/product-api';
 import { handleError } from './clients/http-helpers';
 
-// ❌ NEVER: import { ... } from '.agents/skills/...'
+// ❌ NEVER: import { ... } from '.agents/ewe-skills/skills/...'
 ```
 
 ### Using EXECUTABLE Skills
@@ -88,8 +90,8 @@ import { handleError } from './clients/http-helpers';
 **Scenario**: Scrape product data from website
 
 ```bash
-# Execute script from .agents/skills/ location
-node .agents/skills/web-scraper/scraper.js \
+# Run the example script from your own directory.
+node "$EXAMPLE_SKILLS/web-scraper/scraper.js" \
   --url "https://example.com/products" \
   --output ./data/products.json
 ```
@@ -100,7 +102,7 @@ import fs from 'fs';
 const products = JSON.parse(fs.readFileSync('./data/products.json'));
 
 // ❌ NEVER copy or modify executable scripts
-// ❌ NEVER import from .agents/skills/
+// ❌ NEVER import from .agents/ewe-skills/skills/
 ```
 
 ### Using EDUCATIONAL Skills
@@ -112,12 +114,12 @@ const products = JSON.parse(fs.readFileSync('./data/products.json'));
 npm install jsonwebtoken bcrypt
 
 # Step 2: Study the skill examples (read, don't copy)
-# Read: .agents/skills/auth/jwt-example.ts
+# Read: "$EXAMPLE_SKILLS/auth/jwt-example.ts"
 ```
 
 ```typescript
 // Step 3: Implement FRESH code in project
-import jwt from 'jsonwebtoken';  // From NPM, NOT .agents/skills/
+import jwt from 'jsonwebtoken';  // From NPM, NOT .agents/ewe-skills/skills/
 
 export class AuthService {
   generateToken(userId: string): string {
@@ -125,7 +127,7 @@ export class AuthService {
   }
 }
 
-// ❌ NEVER: import { ... } from '.agents/skills/...'
+// ❌ NEVER: import { ... } from '.agents/ewe-skills/skills/...'
 ```
 
 ---
@@ -134,9 +136,7 @@ export class AuthService {
 
 ```bash
 # Efficient scan - frontmatter only
-for skill in .agents/skills/*/skill.md; do
-  head -n 20 "$skill"
-done
+find .agents/ewe-skills/skills -type f -name SKILL.md -exec head -n 20 {} \;
 ```
 
 ---
@@ -171,7 +171,7 @@ where
 ### Skill Creation Report (to Main Agent)
 ```
 Created new skill: [skill-name]
-Location: .agents/skills/[skill-name]/skill.md
+Location: .agents/ewe-skills/skills/[skill-name]/SKILL.md
 Reason: [Why this skill was necessary]
 Research sources: [Links to documentation/resources used]
 
@@ -185,7 +185,7 @@ Ready for review and user approval.
 ### Cannot Proceed - Unapproved Skill
 ```
 Cannot proceed. Required skill not approved:
-  Skill: .agents/skills/[skill-name]/skill.md
+  Skill: .agents/ewe-skills/skills/[skill-name]/SKILL.md
   Status: approved: No
   Reason needed: [Explanation]
 

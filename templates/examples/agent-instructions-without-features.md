@@ -4,7 +4,7 @@
 
 **CRITICAL REMINDERS**:
 
-1. **Read Agent Documentation**: Before starting work, read your agent documentation at `.agents/agents/main-agent.md` which specifies what skills and files you need.
+1. Read `.agents/ewe-skills/skills/letsagent/agents/main-agent.md` before assigning work.
 
 2. **Autonomous Agent Behavior**: Work autonomously without unnecessary back-and-forth. Make informed decisions based on loaded context and instructions.
 
@@ -24,15 +24,14 @@
 
 **CRITICAL REMINDERS**:
 
-1. **Read Your Agent Documentation**:
-   - **Implementation agents**: Read `.agents/agents/implementation-agent.md`
-   - **Verification agents**: Read `.agents/agents/verification-agent.md`
-   - Your documentation specifies what skills to load and files to read
+1. Read `.agents/ewe-skills/skills/letsagent/agents/worker-agent.md` for implementation and verification assignments.
+   - For implementation, follow `.agents/ewe-skills/skills/systemic-implementation/SKILL.md`.
+   - For verification, follow `.agents/ewe-skills/skills/systemic-verification/SKILL.md`.
 
 2. **Read Required Context**:
    - **MUST READ** this requirements.md file for complete context
    - **MUST READ** fundamentals/* documentation if has_fundamentals: true
-   - Read any skill files specified in metadata (e.g., skills from `.agents/skills/`)
+   - Read the assigned skills in `.agents/ewe-skills/skills/`.
 
 3. **Autonomous Execution**:
    - Execute your assigned tasks without seeking unnecessary approval

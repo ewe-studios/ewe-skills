@@ -1,6 +1,7 @@
 """Exercise real project settings and the installed command in temporary repositories."""
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 
 SKILL = Path(__file__).resolve().parents[1]
 ENTRY = SKILL / "scripts/letsagent.py"
+GUIDES = ("main-agent.md", "worker-agent.md", "state-writer.md")
 
 
 class Hooks(unittest.TestCase):
@@ -47,12 +49,60 @@ class Hooks(unittest.TestCase):
     def registry(self):
         return json.loads((self.directory / "agents.json").read_text())
 
+    def assert_role_guides(self, source=SKILL):
+        for filename in GUIDES:
+            with self.subTest(guide=filename):
+                original = source / "agents" / filename
+                installed = self.root / ".agentbench/tools/agents" / filename
+                self.assertEqual(installed.read_bytes(), original.read_bytes())
+
+    def test_role_guides_have_one_source_in_the_skill(self):
+        repository = SKILL.parents[2]
+        for filename in GUIDES:
+            with self.subTest(guide=filename):
+                source = SKILL / "agents" / filename
+                self.assertTrue(source.is_file())
+                self.assertFalse(source.is_symlink())
+                self.assertFalse((repository / "agents" / filename).is_file())
+
+    def test_managed_upgrade_refreshes_all_role_guides(self):
+        previous = self.root / "previous"
+        for directory in ("scripts", "templates"):
+            shutil.copytree(SKILL / directory, previous / directory)
+        (previous / "agents").mkdir()
+        for filename in GUIDES:
+            (previous / "agents" / filename).write_text(f"Previous guide for {filename}.\n")
+        subprocess.run([sys.executable, "-B", previous / "scripts/letsagent.py", "install"],
+                       cwd=self.root, check=True, capture_output=True)
+        self.assert_role_guides(previous)
+        self.run_command("install")
+        self.assert_role_guides()
+        self.run_command("install")
+        self.assert_role_guides()
+
+    def test_installer_preserves_local_role_edits_and_original_fingerprints(self):
+        self.run_command("install")
+        tools = self.root / ".agentbench/tools"
+        marker = tools / ".letsagent.json"
+        fingerprints = marker.read_bytes()
+        for filename in GUIDES:
+            with self.subTest(guide=filename):
+                installed = tools / "agents" / filename
+                original = installed.read_bytes()
+                edited = original + b"\nKeep local instructions.\n"
+                installed.write_bytes(edited)
+                self.run_command("install", success=False)
+                self.assertEqual(installed.read_bytes(), edited)
+                self.assertEqual(marker.read_bytes(), fingerprints)
+                installed.write_bytes(original)
+
     def test_preserves_project_settings_and_reinstalls(self):
         other = {"hooks": [{"type": "command", "command": "echo existing"}]}
         for path in self.config.values():
             path.parent.mkdir()
             path.write_text(json.dumps({"custom": True, "hooks": {"Stop": [other]}}))
         self.begin("codex")
+        self.assert_role_guides()
         snapshot = [p.read_bytes() for p in self.config.values()]
         self.begin("codex")
         self.assertEqual(snapshot, [p.read_bytes() for p in self.config.values()])
@@ -61,8 +111,7 @@ class Hooks(unittest.TestCase):
             self.assertTrue(settings["custom"])
             self.assertEqual(settings["hooks"]["Stop"][0], other)
             self.assertEqual(len(settings["hooks"]["Stop"]), 2)
-        for role in ("main-agent", "worker-agent", "state-writer"):
-            self.assertTrue((self.root / f".agentbench/tools/agents/{role}.md").is_file())
+        self.assert_role_guides()
 
     def test_rejects_bad_second_config_before_writing(self):
         path = self.config["claude"]

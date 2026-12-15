@@ -66,4 +66,4 @@ SERVICES_TO_REGISTER = [
 
 ---
 
-*Related: See SKILL.md for complete patterns*
+See [Python gRPC Services](../SKILL.md).

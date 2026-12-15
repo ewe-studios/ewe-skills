@@ -47,23 +47,23 @@ Demonstrates the ideal path where implementation is correct, verification passes
 
 6. Main Agent:
    - Receives PASS verification
-   - Spawns Specification Update Agent
-   - Instructs to mark tasks complete
+   - Checks the reviewed results against the agreed tasks
 
-7. Specification Agent (SUB-AGENT):
+7. Main Agent:
    - Updates tasks.md:
      * Marks relevant tasks [x]
      * Updates frontmatter counts
      * Updates completion_percentage
-   - Reports completion to Main Agent
+   - Checks the updated records
 
 8. Main Agent:
    - Reviews all reports
    - Creates commit with:
      * Implementation changes
-     * Updated tasks.md
+     * Updated tasks.md and pending workbench and agent records
      * Verification status in message
    - Pushes to remote immediately
+   - Verifies the remote commit and files
    - Reports success to user
 
 9. User:
@@ -121,11 +121,7 @@ Verification Agent (all checks PASS ✅)
     ↓
 Report to Main
     ↓
-Main Agent (spawn spec update)
-    ↓
-Specification Agent (mark tasks complete)
-    ↓
-Report to Main
+Main Agent (mark verified tasks complete)
     ↓
 Main Agent (commit + push)
     ↓

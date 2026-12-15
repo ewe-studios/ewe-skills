@@ -28,4 +28,4 @@ files:
 
 1. Read Code Verification for the check order.
 2. Read Headless Canvas Capture only when the change renders a canvas.
-3. Run the checks in the workbench. The check contract is in `letsbegin/Coordinator.md` section 7.
+3. Run the checks in the workbench. See the [check contract](../letsbegin/Coordinator.md#7-the-check-contract).

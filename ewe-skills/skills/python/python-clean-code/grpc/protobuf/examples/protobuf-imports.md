@@ -44,4 +44,4 @@ user = usr_mgmt_pb2.User()
 
 ---
 
-*Related: See SKILL.md for complete patterns*
+See [Python gRPC Protobuf](../SKILL.md).

@@ -15,8 +15,8 @@ metadata:
 
 ## Read By
 
-1. **[Agent Type]** reads `.agents/agents/[agent].md` which references this skill
-2. Agents load this skill as specified in their documentation
+1. Read the assigned role guide in `.agents/ewe-skills/skills/letsagent/agents/`.
+2. Load this skill when the role or assignment requires it.
 
 ## Overview
 
@@ -46,7 +46,7 @@ Brief overview of what this skill is about (2-3 paragraphs).
 **Steps**:
 1. Copy all files from templates/ to your project
 2. Customize for your use case
-3. Import from PROJECT location, NOT from .agents/skills/
+3. Import from PROJECT location, NOT from .agents/ewe-skills/skills/
 
 ### For EXECUTABLE Skills
 

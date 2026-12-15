@@ -22,7 +22,7 @@ files:
 ## Repeatable checks
 
 If an example becomes a repeatable check, add it to the workbench `checks/` directory.
-The check contract is in `letsbegin/Coordinator.md` section 7 and `letsbegin/templates/check.md`.
+The check contract is in [section 7 of the coordinator guide](../letsbegin/Coordinator.md#7-the-check-contract) and [the check template](../letsbegin/templates/check.md).
 Do not embed a one-off script in this skill.
 
 ## Verify the commit before push
@@ -130,7 +130,7 @@ Write robust async/await code using tokio with proper non-blocking patterns. Cov
 
 ## Related Skills
 
-- [`dst-tokio-rust`](tokio/dst/SKILL.md) - Distributed systems and Tokio patterns (builds on the async sub-skill)
+- [Deterministic Simulation Testing (Tokio/Rust)](tokio/dst/SKILL.md) - Distributed systems and Tokio patterns (builds on the async sub-skill)
 
 ---
 

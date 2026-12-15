@@ -1,6 +1,8 @@
 # Agent Identity and Authority Reference
 
-This document defines the critical distinction between MAIN AGENT and SUB-AGENTS, establishing clear authority hierarchy and verification spawning rules.
+The [main agent](../../ewe-skills/skills/letsagent/agents/main-agent.md) owns specifications, acceptance, delivery and closure.
+A [worker](../../ewe-skills/skills/letsagent/agents/worker-agent.md) can supervise other workers only when the main agent delegates supervision.
+The assignment names below describe duties under these roles.
 
 ## Purpose
 
@@ -33,17 +35,17 @@ Are you directly interacting with the user?
 - ✅ The agent directly interacting with the user
 - ✅ The orchestrator at the top of the agent hierarchy
 - ✅ The first agent in the conversation chain
-- ✅ The agent that spawns all other agents
+- ✅ The agent responsible for all workers
 
 **Key identifier**:
-- If you see user messages directly → You are MAIN AGENT
+- If the user starts your session, you are the main agent.
 - If you were spawned by another agent → You are SUB-AGENT
 
 ### Main Agent Authorities
 
 **MAIN AGENT CAN**:
 - ✅ Spawn implementation agents
-- ✅ Spawn specification agents
+- ✅ Write specifications and agree on changes with the owner
 - ✅ **Spawn verification agents** (ONLY Main Agent)
 - ✅ Spawn review agents
 - ✅ Commit code (after verification passes)
@@ -75,7 +77,7 @@ Are you directly interacting with the user?
 **Types of Sub-Agents**:
 - Implementation Agents (write code)
 - Verification Agents (verify code quality)
-- Specification Agents (update specifications)
+- Supervising workers (collect child handovers)
 - Review Agents (review before work starts)
 - Documentation Agents (maintain documentation)
 
@@ -115,7 +117,7 @@ Are you directly interacting with the user?
              ├───────────────┬───────────────┬──────────────┐
              ↓               ↓               ↓              ↓
       ┌─────────────┐  ┌─────────────┐  ┌─────────┐  ┌─────────┐
-      │Implementation│  │Specification│  │Verification│  │ Review  │
+      │Implementation│  │ Supervisor  │  │Verification│  │ Review  │
       │   Agent      │  │   Agent     │  │  Agent  │  │  Agent  │
       │  (SUB)       │  │   (SUB)     │  │  (SUB)  │  │  (SUB)  │
       └──────────────┘  └─────────────┘  └─────────┘  └─────────┘
@@ -126,7 +128,7 @@ Are you directly interacting with the user?
 **Key Points**:
 - Only Main Agent has direct user communication
 - Only Main Agent can spawn verification agents
-- All sub-agents report to Main Agent
+- Workers report to their supervisor and the main agent
 - No sub-agent can spawn another verification agent
 
 ---
@@ -278,7 +280,7 @@ These violations have **ZERO TOLERANCE**:
 
 When violation detected:
 1. **IMMEDIATE STOP** - All work halts
-2. **REVERT** - Any commits are reverted
+2. Preserve the changes and let the main agent review the affected commits.
 3. **DOCUMENT** - Violation logged in learnings
 4. **REPORT** - User is informed
 5. **RESTART** - Workflow restarts with correct process
@@ -309,7 +311,7 @@ Violations cause:
 ### Sub-Agent Checklist
 
 **Before starting work**:
-- [ ] I am a SUB-AGENT (spawned by Main Agent)
+- [ ] I am a worker under the main agent or an assigned supervisor.
 - [ ] I know my specific role (implementation/spec/review)
 - [ ] I will NOT spawn verification agents
 - [ ] I will NOT commit code directly

@@ -825,20 +825,20 @@ def process_many_records(records):
 
 ## Integration with Other Skills
 
-### From ../../testing
+### From [Python Testing Excellence](../../testing/SKILL.md)
 
 - **Docker/docker-compose** (FIRST): Real PostgreSQL/MySQL for tests
 - **Factory-Boy**: Generate realistic test data
 - **pytest-django**: Django-specific test fixtures
 - **Given/When/Then**: Clear test structure
 
-### From ../../implementation
+### From [Python Clean Implementation](../../implementation/SKILL.md)
 
 - **Type hints**: All model methods must have type hints
 - **Docstrings**: Document model purpose and fields
 - **Custom exceptions**: Raise specific exceptions, not generic ones
 
-### From python-with-async-code
+### From [Python with Async Code](../../async/SKILL.md)
 
 - When using Django with async views:
   - Use `sync_to_async` for ORM calls

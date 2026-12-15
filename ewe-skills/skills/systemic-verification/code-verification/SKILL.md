@@ -80,7 +80,7 @@ The workbench owns the commands. Use the check that `WORKBENCH.md` or `STORY.md`
 - `checks/04-git/`
 
 If a repeatable check is missing, add it to the workbench.
-The check contract is in `letsbegin/Coordinator.md` section 7 and `letsbegin/templates/check.md`.
+Use the [check contract](../../letsbegin/Coordinator.md#7-the-check-contract) and [check template](../../letsbegin/templates/check.md).
 Do not repeat those steps here. Do not embed a one-off script in a skill.
 
 ## Per-host acceptance
@@ -91,7 +91,8 @@ Run each host on the machine that owns it: this Mac for macOS, iOS and Android; 
 Record each host's real observation, with its command, exit code and evidence.
 A host-specific run on one machine is not gate evidence for the other hosts.
 Do not mark a host as passed without its real observation.
-Use the Hello acceptance suite as the reference pattern.
+In ewe_platform, use the Hello suite at `backends/foundation_ui_native/tests/acceptance/hello/` as the reference pattern.
+See the [executable specification guide](../../letsbegin/story/spec-by-example/SKILL.md#one-target-and-one-host-module-for-each-host) for the host layout.
 
 ## Checks are the owner's contract
 
@@ -109,8 +110,8 @@ No host filter, subset run, stub driver, or skipped test counts as evidence.
 
 ## Evidence
 
-Return the evidence that `letsbegin/templates/check.md` names:
-the command, the exit code, the full output, and the one observation that proves the claim.
+Follow the [check template](../../letsbegin/templates/check.md).
+Return the command, exit code, full output and observation that proves the claim.
 
 A check without a runnable command is not a check.
 

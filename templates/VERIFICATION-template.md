@@ -12,8 +12,8 @@ language: [language]
 
 ## Read By
 
-1. **[Implementation Agent]** reads this to understand what failed
-2. **[Main Agent]** reads this to decide next steps
+1. The assigned worker reads this to understand what failed
+2. The main agent reads this to decide next steps
 
 ## Status: FAIL ❌
 
@@ -84,10 +84,10 @@ FILE: path/to/file.ext
 
 ## Next Steps
 
-1. Implementation Agent will fix all failures
-2. Re-run verification
-3. If PASS: Main Agent commits
-4. If FAIL: Repeat
+1. The assigned worker fixes failures and reports the changes.
+2. A fresh worker repeats verification.
+3. If checks pass, the main agent commits, pushes and verifies delivery.
+4. If checks fail, the main agent returns the findings to the assigned worker.
 
 ---
 

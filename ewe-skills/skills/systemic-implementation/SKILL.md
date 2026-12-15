@@ -30,5 +30,5 @@ Read this index before you implement. It sends you to the skill that owns the de
 
 1. Read Implementation Practices for the workflow.
 2. Read Test-Driven Development for the test cycle.
-3. Read the stack skill for the language detail: `rust/testing/SKILL.md` or `python/python-clean-code/testing/SKILL.md`.
-4. Use the workbench checks. The check contract is in `letsbegin/Coordinator.md` section 7.
+3. Read the testing skill for [Rust](../rust/testing/SKILL.md) or [Python](../python/python-clean-code/testing/SKILL.md).
+4. Use the workbench checks. See the [check contract](../letsbegin/Coordinator.md#7-the-check-contract).

@@ -37,4 +37,4 @@ ca-lib = { workspace = true }
 
 ---
 
-*Related: See SKILL.md for complete patterns*
+See [Python Monorepo Structure](../SKILL.md).

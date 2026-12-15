@@ -52,14 +52,14 @@ None currently identified.
 
 | Language | Purpose | Skill Location |
 |----------|---------|----------------|
-| [e.g., Rust] | [e.g., Backend API implementation] | `.agents/skills/rust-clean-code/skill.md` |
-| [e.g., Python] | [e.g., Data processing services] | `.agents/skills/python-clean-code/skill.md` |
+| [e.g., Rust] | [e.g., Backend API implementation] | `.agents/ewe-skills/skills/rust/SKILL.md` |
+| [e.g., Python] | [e.g., Data processing services] | `.agents/ewe-skills/skills/python/python-clean-code/SKILL.md` |
 
 ### Mandatory Pre-Implementation Steps
 
 1. **Identify languages** from this section
 2. **Read language skills** - for each language:
-   - Locate skill at `.agents/skills/[language]-clean-code/skill.md`
+   - Find the language guide in `.agents/ewe-skills/skills/letsbegin/skills.md`.
    - If skill exists: read it completely before writing any code
    - If skill missing: **STOP** - launch agent to generate the skill first, then read it
 3. **Document skills** - add this item to any start.md workflow so future agents remember
@@ -87,10 +87,12 @@ The implementation is divided into features with clear dependencies. Each featur
 - Each feature contains complete requirements and tasks
 - Refer to individual feature.md files for detailed specifications
 
+Replace the sample paths with links to the feature files in your specification.
+
 | #  | Feature | Description | Dependencies | Status |
 |----|---------|-------------|--------------|--------|
-| 0  | [feature-name](./features/feature-name/feature.md) | Brief description | None | ⬜ Pending |
-| 1  | [another-feature](./features/another-feature/feature.md) | Brief description | 0 | ⬜ Pending |
+| 0  | `./features/feature-name/feature.md` | Brief description | None | ⬜ Pending |
+| 1  | `./features/another-feature/feature.md` | Brief description | 0 | ⬜ Pending |
 
 Status Key: ⬜ Pending | 🔄 In Progress | ✅ Complete
 
