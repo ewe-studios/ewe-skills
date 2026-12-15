@@ -4,6 +4,13 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-15 - Agent sessions (2.9.0)
+
+Add letsagent for Codex and Claude Code. Restore worker assignments from Git.
+The main agent includes workbench and agent records with project changes.
+
+---
+
 ## 2026-12-07 - Cached Alias
 
 **Skills:** letsbegin (story, spec-by-example)

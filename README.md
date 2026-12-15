@@ -40,6 +40,20 @@ The main model is the coordinator. It decides the order and guards each step.
 └── templates/                 # Older specification templates
 ```
 
+## Manage agent sessions
+
+Use [letsagent](ewe-skills/skills/letsagent/SKILL.md) with an existing letsbegin workbench.
+The main agent manages workers and publishes their records with project changes.
+
+| Product | Begin | Resume |
+| --- | --- | --- |
+| Codex | `$ewe-skills:letsagent begin demo` | `$ewe-skills:letsagent resume demo` |
+| Claude Code | `/ewe-skills:letsagent begin demo` | `/ewe-skills:letsagent resume demo` |
+
+Replace demo with your workbench name. Use stop for normal closure or destroy for immediate handover.
+Begin installs local Python commands and hooks in the project. Review new Codex hooks with `/hooks`.
+Another computer needs the latest pushed branch. Local reminders do not publish changes.
+
 ## Install
 
 Install `ewe-skills` from the `ewe-studios` marketplace.

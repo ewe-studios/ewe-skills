@@ -1,7 +1,7 @@
 ---
 workbench: letsagent
 created: 2026-12-15
-status: planning
+status: verification
 stack: [python]
 ---
 
@@ -25,3 +25,7 @@ Use python/python-clean-code and its testing guide for implementation and verifi
 ## Current focus
 
 See [progress](progress.md) and [lessons](learnings.md).
+
+## Verification
+
+Run the [recovery check](checks/01-recovery/check.md). Record live product results separately from local simulations.
