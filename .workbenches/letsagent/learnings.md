@@ -26,3 +26,12 @@ Two handlers share UserPromptSubmit. Moving the checkpoint handler on reinstall 
 Keep the first unconditional handler in place. Preserve compatible settings and unrelated handlers.
 [Issue 29](https://github.com/ewe-studios/ewe-skills/issues/29) tracks this correction.
 A project can start outside Git. Writing-only mode uses the explicit project directory and leaves parent projects unchanged.
+
+## Five-minute coordination
+
+- A worker can supervise several assignments. Check the whole registry before removing a job.
+- Keep timer keys in local Git metadata. A fresh checkout must never reuse another computer's job.
+- The product controls native timers. Python supplies the request and records confirmation after the main agent checks the product list.
+- A Codex queue receipt proves submission. The main session must acknowledge the key before another message enters the queue.
+- A busy session can delay delivery. Keep one pending reminder when direct delivery fails.
+- Verify a native timer again after resume. An expired timer can leave its local registration behind.

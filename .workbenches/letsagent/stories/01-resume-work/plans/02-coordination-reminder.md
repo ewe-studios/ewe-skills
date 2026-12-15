@@ -19,7 +19,9 @@ Do not let state writers start or extend a schedule.
 Every five minutes, send this checklist privately to the main agent.
 
 1. Am I coordinating and discussing architecture with the owner? Do independent assignments run in parallel?
-2. Which agents have pending work? Check progress, resolve blockers and assign ready work to idle workers.
+2. Check every agent. Do not leave any agent idle while approved work is ready.
+   Assign ready work to each idle agent now. Check progress and resolve blockers.
+   If no approved work remains, collect handovers and release finished workers.
 3. Am I doing worker tasks myself? Delegate them unless the owner specifically asks me to perform them.
 4. Which available model meets each assignment's quality requirements at the lowest practical cost?
    Consider the skills and reasoning that each assignment needs. Use the available model when only one exists.

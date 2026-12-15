@@ -35,14 +35,16 @@ If neither exists, run `python3 -B "$SKILL/scripts/letsagent.py" install` before
 Review hook trust, reload the product and submit the request again.
 The prompt hook reports the session identifier for an explicit letsagent request.
 Set session to that value when the environment variable is absent.
+Select the [coordination timer](#manage-the-coordination-reminder) for this session. The example uses a Codex terminal.
 Use `product=claude` and `session="$CLAUDE_CODE_SESSION_ID"` for Claude Code when available.
 
 ```sh
 bench=ewe_desktop_ui
 product=codex
 session="$CODEX_THREAD_ID"
+timer=auto
 tool=.agentbench/tools/letsagent.py
-python3 -B "$SKILL/scripts/letsagent.py" begin --workbench "$bench" --session "$session" --harness "$product"
+python3 -B "$SKILL/scripts/letsagent.py" begin --workbench "$bench" --session "$session" --harness "$product" --scheduler "$timer"
 ```
 
 Begin creates the registry and installs scripts, role guides and project hooks for both products.
@@ -53,7 +55,7 @@ Preserve existing project hooks. Report disabled or untrusted hooks and use manu
 ## Resume
 
 ```sh
-python3 -B "$SKILL/scripts/letsagent.py" resume --workbench "$bench" --session "$session" --harness "$product"
+python3 -B "$SKILL/scripts/letsagent.py" resume --workbench "$bench" --session "$session" --harness "$product" --scheduler "$timer"
 ```
 
 Read .workbenches/<workbench>/GOAL.md, WORKBENCH.md, progress.md, learnings.md and the current story, feature and plan.
@@ -63,6 +65,27 @@ Only add --takeover when the previous owner no longer controls the workbench.
 Try native recovery when the original product and history remain available.
 Otherwise launch replacements from their saved records. Keep stable names and parent links.
 Skip completed assignments and temporary writers. Report the next action before continuing.
+
+## Manage the coordination reminder
+
+Always select a scheduler before `begin` or `resume`. Use `timer=native` for a cancellable five-minute timer in this main session.
+Otherwise use `timer=auto` for the Codex terminal or `timer=system` when Claude Code lacks session timers.
+Never open a second coordinator. Workers and temporary writers must never manage the timer.
+
+The first ordinary worker starts the registration process. Check the `reminder` result and follow the [timer instructions](README.md#manage-the-coordination-reminder).
+Only the main agent handles native requests and verifies job creation or removal.
+Check the timer after worker handovers, before closing the session and after any failure.
+
+```sh
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" status
+```
+
+Every five minutes, review coordination privately. Discuss architecture with the owner. Delegate independent work in parallel.
+Check every agent, including supervisors and their workers. Resolve blockers. Give idle workers available approved work immediately.
+If no approved work remains, collect each finished worker's handover and release that worker.
+Wait for required owner input before restarting blocked work.
+Choose the least costly available model that meets the assignment's skill and reasoning needs.
+Verify removal after the last ordinary worker finishes. Report delayed delivery or a failed timer.
 
 ## Assign and update
 

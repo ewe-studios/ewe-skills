@@ -261,6 +261,16 @@ def checkpoint(root: Path, data: dict, args) -> dict:
     return agent
 
 
+def _with_reminder(root: Path, data: dict, args, result: dict) -> dict:
+    """Keep local scheduling details out of the shared assignment records."""
+    import reminders
+
+    main = args.command != "checkpoint" or (args.name == MAIN and not args.writer)
+    timer = reminders.reconcile(root, data, event=args.command, main=main,
+                                scheduler=getattr(args, "scheduler", None))
+    return dict(result, reminder=timer) if main and timer else result
+
+
 def start(root: Path, args) -> dict:
     """Keep a live owner until an explicit takeover or clean handover."""
     workbench = args.workbench
@@ -308,7 +318,7 @@ def start(root: Path, args) -> dict:
                 data["status"] = "active"
                 _note(root, data, main, f"Resume in {args.harness}. Check previous assignments before replacing workers.")
                 _save(root, data)
-        return report(root, data)
+        return _with_reminder(root, data, args, report(root, data))
 
 
 def report(root: Path, data: dict) -> dict:
@@ -362,8 +372,10 @@ def manage(root: Path, args) -> dict:
         if data["main_agent"]["session_id"] != args.session or data["status"] in CLOSED:
             raise ValueError("Resume the workbench with the correct main session.")
         if args.command == "register":
-            return register(root, data, args.name, args.agent_id, args.parent, args.role,
-                            args.assignment, args.resume_id, args.worktree, args.branch, args.own_worktree)
-        if args.command == "checkpoint":
-            return checkpoint(root, data, args)
-        return close(root, data, args)
+            result = register(root, data, args.name, args.agent_id, args.parent, args.role,
+                              args.assignment, args.resume_id, args.worktree, args.branch, args.own_worktree)
+        elif args.command == "checkpoint":
+            result = checkpoint(root, data, args)
+        else:
+            result = close(root, data, args)
+        return _with_reminder(root, data, args, result)

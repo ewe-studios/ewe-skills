@@ -92,6 +92,29 @@ On resume, check unpublished changes and active workers before taking control.
 Use existing session history when available. Otherwise restore unfinished assignments from Git with their names and parent links.
 Skip completed assignments and temporary writers. Verify any interrupted writer update with the requester.
 
+## Keep the main session coordinated
+
+Always select a five-minute reminder on letsagent `begin` and `resume`.
+Prefer a native timer that you can list and cancel in this main session.
+Otherwise select the local system scheduler. Follow the timer instructions in the letsagent skill.
+Verify registration when the first ordinary worker starts. Check the job after each handover and on resume.
+Count all descendants. Exclude temporary state writers. Keep the reminder private.
+
+At each reminder, check four points.
+
+1. Am I coordinating the work and discussing architecture with the owner? Run independent assignments in parallel.
+2. What is each agent doing? Check every supervisor and worker, including all descendants.
+   Resolve blockers. Give idle workers available approved work immediately.
+   If no approved work remains, collect each finished worker's handover and release that worker.
+   Wait for required owner input before restarting blocked work.
+3. Am I doing a worker's task? Delegate it unless the owner specifically asks me to perform it.
+4. Which models does this provider offer? Choose the least costly model that meets each assignment's skill and reasoning needs.
+   When only one model is available, use it for separate workers.
+
+Keep the job during `stop` while workers finish. Verify cancellation after the last ordinary assignment finishes.
+Cancel the job on `destroy` or session exit. Verify removal in the scheduler. Report failures and retry.
+Check registration again when new work starts. Never start another coordinator to deliver a reminder.
+
 ## Deliver and close
 
 Only you control acceptance, commits, pushes and closure.
