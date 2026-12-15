@@ -58,3 +58,8 @@ The primary checkout defines the base for each recorded path.
 For example, the directory `.worktrees/gallery` uses branch `gallery`. The main agent and each shared worker record the same path.
 A separate worker can have a stale tool copy. The hook uses local Git metadata to find the active main checkout.
 A fresh clone restores the published records. Resume rebuilds the local lookup in the assigned worktree.
+
+## Coordination checks
+
+[Issue 35](https://github.com/ewe-studios/ewe-skills/issues/35) shows how a warning about stale reminders can interrupt active work.
+Limit the warning to the reminder. Recheck temporary blockers separately from explicit owner holds.

@@ -88,7 +88,9 @@ Finish supervised assignments before reporting `completed`. Supply verification 
 
 Report a new blocker or completion immediately to your supervisor and the main agent.
 Include the evidence, record path and any `relay` message from the checkpoint.
-Ask the main agent to verify the results and assign ready work to idle agents.
+For the checklist in each current reminder, give the main agent a short update. Report your progress, blockers, actions and availability. Include stopped or paused child assignments.
+Honor owner stops and holds. Continue independent approved work. Leave completed assignments closed.
+Give the main agent any upstream commit or pull request link for verification.
 Only the main agent can acknowledge the review. A handover alone does not confirm acceptance.
 
 On `stop`, finish the work or report the blocker.

@@ -97,13 +97,12 @@ flowchart TD
 - Check all descendants and pending work. The main agent records whether ready, blocked or no work remains after review.
 - Keep a review pending when the last worker finishes. Deliver its final result even if the timer stops.
 - A blocked task needs attention without repeated reassignment. Start only approved work with satisfied dependencies.
-- Preserve the four [coordination questions](02-coordination-reminder.md#behaviour), including model cost, delegation and architecture.
+- Preserve the [coordination checklist](02-coordination-reminder.md#behaviour), including model cost, delegation and architecture.
 
 ## Completion notification
 
-> Gallery verification finishes. Review the evidence in the worker record. Check every worker and the pending task list.
-> Assign ready work to each idle agent now. Resolve blockers or ask the owner for direction.
-> If no approved work remains, collect handovers and release finished workers.
+Use the [coordination checklist](02-coordination-reminder.md#behaviour) once for each current review.
+Include the worker results in the same progress report.
 
 Attach this reminder to the worker report when possible. Include all affected names, outcomes and record paths.
 Keep one outstanding review per main session. Accumulate concurrent results until the main agent acknowledges them.

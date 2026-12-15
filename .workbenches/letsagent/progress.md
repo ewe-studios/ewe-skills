@@ -111,3 +111,12 @@ Two workers share the main agent's path and branch. A sibling worker updates the
 Fresh-clone recovery preserves completed records. The main agent and a reassigned worker record their new path.
 The tests simulate product events. [Issue 33](https://github.com/ewe-studios/ewe-skills/issues/33) tracks remaining live checks.
 All 101 tests across 11 modules pass on macOS. All eight delivery checks pass with real temporary linked checkouts.
+
+## Coordination reminder correction
+
+[Issue 35](https://github.com/ewe-studios/ewe-skills/issues/35) covers the ambiguous stop instruction in queued reminders.
+The main agent uses one [checklist](../../ewe-skills/skills/letsagent/README.md#coordinate-and-report) for timed reviews and worker results.
+It reports assignments, progress and blockers to the user. It resumes approved work when temporary blockers clear.
+It checks delivery before assigning new tasks. Stale messages affect only the reminder.
+The schedule stays unchanged.
+All 102 macOS tests pass, including 23 reminder checks with simulated product events. Live delivery remains unverified.

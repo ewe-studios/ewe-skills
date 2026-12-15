@@ -102,7 +102,7 @@ Include owner decisions, approvals, dependencies, open questions, worker counts,
 Record the reason for each handover. Keep credentials and private conversations out of Git.
 
 On resume, check unpublished changes and active workers before taking control.
-Use existing session history when available. Otherwise restore unfinished assignments from Git with their names and parent links.
+Use existing session history when available. Otherwise restore approved unfinished work from Git when it is ready. Keep assignment names and parent links.
 Skip completed assignments and temporary writers. Verify any interrupted writer update with the requester.
 
 ## Keep the main session coordinated
@@ -117,18 +117,9 @@ Review each completed assignment or new blocker immediately. A verified start or
 Prefer a native timer that you can list and cancel in this main session.
 Otherwise select the local system scheduler. Follow the timer instructions in the letsagent skill.
 Verify registration when the first ordinary worker starts. Check the job after each handover and on resume.
-Count all descendants. Exclude temporary state writers. Keep the reminder private.
-
-At each reminder, check four points.
-
-1. Am I coordinating the work and discussing architecture with the owner? Run independent assignments in parallel.
-2. What is each agent doing? Check every supervisor and worker, including all descendants.
-   Resolve blockers. Give idle workers available approved work immediately.
-   If no approved work remains, collect each finished worker's handover and release that worker.
-   Wait for required owner input before restarting blocked work.
-3. Am I doing a worker's task? Delegate it unless the owner specifically asks me to perform it.
-4. Which models does this provider offer? Choose the least costly model that meets each assignment's skill and reasoning needs.
-   When only one model is available, use it for separate workers.
+Count all descendants. Exclude temporary state writers. Keep timer commands and keys private.
+Follow the checklist in each current reminder.
+Report each worker's progress, blockers and your actions to the owner. Ignore stale reminders without interrupting work.
 
 Read all numbered events in `status`. Verify the evidence before accepting each result.
 Use `checkpoint --review-through N --remaining-work ready|blocked|none --note 'review outcome'`.

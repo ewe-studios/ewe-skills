@@ -93,4 +93,22 @@ Feature: Adopt an existing conversation
     When the main agent retries publication
     Then the local checkpoint and original assignments remain intact
     And the remote branch contains one adoption checkpoint
+
+  Scenario: Resume signing tests after the Mac load drops
+    Given high Mac load interrupts approved signing tests
+    When the main agent confirms capacity at the next review
+    Then it resumes the tests and reports the worker assignment to the user
+    And other work continues
+
+  Scenario: Use available workers first
+    Given one worker delivers its change in a pull request
+    And two independent approved tasks are ready
+    When the main agent verifies delivery
+    Then it assigns one task to the available worker
+    And it starts another worker for the second task if needed
+
+  Scenario: Ignore an old reminder
+    When a reminder expires or arrives twice
+    Then the main agent ignores only that reminder
+    And ongoing assignments continue without duplicate reports
 ```

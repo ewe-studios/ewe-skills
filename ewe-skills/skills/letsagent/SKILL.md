@@ -97,7 +97,8 @@ Read .agentbench/<workbench>/agents.json, main-agent.md and the open worker reco
 Report missing records. Never assume a previous worker stopped. Check its real session before takeover.
 Only add --takeover when the previous owner no longer controls the workbench.
 Try native recovery when the original product and history remain available.
-Otherwise launch replacements from their saved records. Keep stable names and parent links.
+Otherwise launch replacements only for approved unfinished work that is ready. Keep stable names and parent links.
+Recheck paused assignments before resuming them. Honor owner stops and holds.
 Skip completed assignments and temporary writers. Report the next action before continuing.
 
 ## Manage the coordination reminder
@@ -118,11 +119,8 @@ python3 -B "$tool" reminder --workbench "$bench" --session "$session" status
 Use the [adaptive schedule](README.md#adaptive-timing). Check each deadline and verify replacement of native jobs after resets.
 Review completed assignments and new blockers immediately. Read all numbered events through the last result you check.
 Acknowledge only those events with a [main checkpoint](README.md#review-worker-results). Record ready, blocked or no remaining work.
-Review coordination privately. Discuss architecture with the owner. Delegate independent work in parallel.
-Check every agent, including supervisors and their workers. Resolve blockers. Give idle workers available approved work immediately.
-If no approved work remains, collect each finished worker's handover and release that worker.
-Wait for required owner input before restarting blocked work.
-Choose the least costly available model that meets the assignment's skill and reasoning needs.
+Follow the [review checklist](README.md#coordinate-and-report) for every current result. Give the owner a brief update on assignments, blockers and actions.
+Discard stale reminders without interrupting approved work.
 Verify removal after the final review confirms no work remains. Report delayed delivery or a failed timer.
 
 ## Assign and update

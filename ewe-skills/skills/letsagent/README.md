@@ -159,7 +159,8 @@ Resuming with the same product and main session preserves worker identifiers and
 Only a change of ownership pauses active and verifying assignments and clears worker bindings for unfinished work.
 The registry keeps previous identifiers in the assignment history.
 Check interrupted writer updates with their requesters. Preserve assignment names and parent links when replacing workers.
-Leave completed assignments closed. Verify the [timer](#reminder-status) in the new session.
+[Review all assignments](#coordinate-and-report) before resuming unfinished work. Keep completed assignments closed.
+Verify the [timer](#reminder-status) in the new session.
 
 ## Stop
 
@@ -485,7 +486,7 @@ python3 -B "$tool" checkpoint --workbench "$bench" --session "$session" --note "
 ```
 
 Omit `--name` to update the main agent. A note advances that agent's revision.
-Use `--current` instead of `--note` when nothing changes. It clears the pending review without adding a note.
+Use `--current` instead of `--note` when nothing changes. It confirms that the record is current. Only the main agent can acknowledge numbered worker results.
 Do not combine `--current` with `--status`, `--evidence` or `--writer`.
 
 ```sh
@@ -521,6 +522,7 @@ If the tool rejects the destination, [check the worktrees](#recover-a-checkout) 
 
 A verified completion or a new blocker requests an immediate review. A worker ending a turn does not prove completion.
 Read `coordination.events` in [status](#status). Check each outcome and the evidence at its record path.
+[Coordinate and report](#coordinate-and-report) now. Combine simultaneous results into one short update.
 Set `number` to the last event number the main agent reviewed.
 Use `ready` for approved work with satisfied dependencies, `blocked` for unresolved work or `none` after the final check.
 
@@ -634,11 +636,29 @@ Repeat the preview after resolving the problem.
 
 The [reminder tool](scripts/reminders.py) tracks the complete worker tree.
 The first verified ordinary worker starts the timer. Reservations alone start no timer. Temporary writers do not count.
-The main agent reviews progress, architecture, delegation and model choices privately.
-It checks every agent and immediately gives available approved work to idle workers.
-If no approved work remains, it collects each finished worker's handover and releases that worker.
-Blocked work stays visible until the owner resolves it.
-Local job identifiers stay in the checkout’s Git metadata. Another computer registers its own job on resume.
+Keep timer commands and keys private. Local job identifiers stay in Git metadata. Another computer registers its own job on resume.
+
+### Coordinate and report
+
+Use this checklist for every current review, including immediate reports, native timers, queued messages and delayed hooks.
+Discard only stale, duplicate or expired reminders. Never pause ongoing work because of a reminder.
+
+Discuss architecture with the owner. Delegate unless the owner asks otherwise. Choose the least costly capable model within budget.
+
+1. Check every supervisor and worker. Recheck paused, stopped or blocked tasks.
+2. Resume approved unfinished work immediately when blockers clear. Respect owner stops, holds and approval requirements.
+3. Verify the evidence and delivery upstream. Distinguish a pushed branch, an open pull request and a merged change. Keep completed assignments closed.
+4. Give idle workers new approved assignments first. Start more workers for independent tasks. When nothing is ready, collect handovers and release finished workers.
+5. Tell the owner who is doing what, what changed, what remains blocked and what action you took.
+
+Continue coordinating until all approved work finishes or needs owner input.
+
+For example, a worker pauses signing tests because the build machine is overloaded.
+Check the load and confirm that no earlier test run is active.
+Resume the approved tests when capacity returns. If the owner imposed a hold, wait for its release.
+
+> Sam resumed the signing tests after the load dropped. Lee's installer fix is in an open pull request.
+> I assigned Lee the approved upgrade checks. The release still needs your approval.
 
 ### Adaptive timing
 
@@ -777,7 +797,9 @@ python3 -B "$tool" reminder-tick --key "$receipt" --ack
 ```
 
 A valid acknowledgement returns `current` and the checklist. It does not acknowledge worker evidence. The tool suppresses further submissions while one awaits acknowledgement.
-Ignore `duplicate` or `expired` results. Check [reminder status](#reminder-status) if the expected job no longer exists.
+For a current checklist, [coordinate and report](#coordinate-and-report) immediately.
+Discard stale, duplicate or expired receipts without interrupting work.
+Check [reminder status](#reminder-status) if the expected job no longer exists.
 
 ## How the nine events work
 

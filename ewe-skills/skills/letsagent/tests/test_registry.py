@@ -212,7 +212,7 @@ class Sessions(unittest.TestCase):
         self.worker("linux")
         blocked = ("checkpoint", "--name", "linux", "--status", "blocked", "--note")
         first = self.call(*blocked, "Need browser.")
-        self.assertIn("idle agent", first["relay"])
+        self.assertRegex(first["relay"], r"idle (agent|worker)")
         self.worker("linux")
         self.assertNotIn("relay", self.call(*blocked, "Need browser."))
         update = self.call("checkpoint", "--name", "linux", "--note", "Documented the workaround.")

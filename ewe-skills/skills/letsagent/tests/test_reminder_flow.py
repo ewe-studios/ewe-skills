@@ -113,9 +113,12 @@ class ReminderFlow(unittest.TestCase):
         self.command("begin", "--scheduler", "system")
         for name in ("linux", "mac"):
             self.command("register", "--name", name, "--agent-id", name)
-            self.assertIn("relay", self.finish(name))
+            relay = self.finish(name)["relay"]
+            self.assertIn(reminders.CHECKLIST, relay)
+            self.assertIn(f"workers/{name}.md", relay)
         self.assertEqual(len(self.jobs), 1)
         message = self.hook("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
+        self.assertEqual(message.count(reminders.CHECKLIST), 1)
         self.assertIn("workers/linux.md", message)
         self.assertIn("workers/mac.md", message)
         self.assertIn("--review-through 2", message)
