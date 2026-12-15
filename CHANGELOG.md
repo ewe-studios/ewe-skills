@@ -4,6 +4,19 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-15 - Keep worker records in the main worktree (2.11.0)
+
+The [main worktree](ewe-skills/skills/letsagent/README.md#use-the-assigned-worktree) holds the active session records, tools and hook settings.
+Workers can save checkpoints from verified linked checkouts. The main and worker records show their project-relative paths.
+Every session checkout must be a linked worktree at `[project]/.worktrees/<name>` on branch `<name>`. The primary checkout cannot host sessions.
+Each [coordination review](ewe-skills/skills/letsagent/README.md#coordinate-and-report) reports assignments, blockers and actions to the owner.
+The main agent checks upstream delivery, reassigns idle workers and resumes approved unfinished work when blockers clear.
+Owner stops and holds remain in effect. A stale reminder never pauses current work.
+Update the plugin and resume from the assigned worktree to refresh the installed tools.
+Review the new hook command and verify each worker checkout before reuse.
+
+---
+
 ## 2026-12-15 - Adopt conversations and review worker results (2.10.0)
 
 Use `letsagent overtake demo` or `letsbegin overtake demo` to manage an existing conversation.

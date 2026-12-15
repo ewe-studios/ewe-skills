@@ -44,3 +44,8 @@ Use the [coordination check](checks/03-coordination/check.md) for scheduling and
 Start with the [command guide](../../ewe-skills/skills/letsagent/README.md).
 Review the [new examples](stories/01-resume-work/features/02-adopt-and-coordinate.md) and [adoption plan](stories/01-resume-work/plans/03-adopt-and-coordinate.md).
 The owner approves the changes and both diagrams on 2026-12-15.
+
+## Main and worker worktrees
+
+The owner approves the [worktree plan](stories/01-resume-work/plans/04-worktree-records.md).
+The [recovery check](checks/01-recovery/check.md#main-and-worker-worktrees) covers session placement and project-relative worktree paths.

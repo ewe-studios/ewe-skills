@@ -10,23 +10,38 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from session_fixture import git_directory, linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 import events
 import reminders
 import registry
+import routing
 
 THREAD = "019bfe21-239f-7160-96aa-e533dccf8723"
 
 
-class Reminders(unittest.TestCase):
+class ReminderAssertions(unittest.TestCase):
+    def assert_continuation_prompt(self, prompt):
+        text = prompt.lower()
+        self.assertRegex(text, r"current check.*checklist.*continue.*approved work")
+        self.assertRegex(text, r"early.*expired.*duplicate.*ignore only.*reminder")
+        self.assertRegex(text, r"continue.*approved task.*owner.*hold.*stop")
+        self.assertNotIn("do not restart work", prompt.lower())
+        self.assertNotIn("follow only", prompt.lower())
+
+
+class Reminders(ReminderAssertions):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=SKILL / "tests", prefix="a % b's (project) ")
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.root = linked_checkout(self.root)
         self.data = dict(version=1, workbench="alpha", status="active", agents={},
-                         main_agent=dict(name="main-agent", harness="codex", session_id=THREAD))
+                         main_agent=dict(name="main-agent", harness="codex", session_id=THREAD,
+                                         branch="example", worktree_name=self.root.name,
+                                         worktree_path=".worktrees/example", worktree=".worktrees/example"))
         self.jobs = set()
         self.timer = self.replace("scheduler")
         self.timer.choose.return_value = "cron"
@@ -45,6 +60,7 @@ class Reminders(unittest.TestCase):
 
     def save(self):
         registry._save(self.root, self.data, advance=False)
+        routing.pin(self.root, self.data)
 
     def worker(self, name="first", role="worker", parent="main-agent"):
         self.data["agents"][name] = dict(name=name, role=role, parent=parent, status="active",
@@ -93,21 +109,34 @@ class Reminders(unittest.TestCase):
         self.worker("fresh")
         self.assertNotEqual(self.sync()["key"], key)
         self.assertNotIn(key, (self.root / ".agentbench/alpha/agents.json").read_text())
-        self.assertTrue((self.root / ".git/letsagent-reminders/alpha.json").is_file())
+        self.assertTrue((git_directory(self.root) / "letsagent-reminders/alpha.json").is_file())
 
     def assert_coordination_message(self, message):
-        self.assertIn(reminders.CHECKLIST, message)
-        self.assertIn("Remember to check every agent. Do not leave any agent idle while approved work is ready. "
-                      "Assign ready work to each idle agent now.", message)
-        self.assertIn("Assign only approved work.", message)
-        self.assertIn("Wait for required owner input before restarting blocked work.", message)
-        self.assertIn("If no approved work remains, collect handovers and release finished workers.", message)
+        self.assertEqual(message.count(reminders.CHECKLIST), 1)
+        text = message.lower()
+        for action in (
+            r"check every (worker|agent)",
+            r"(tell|update) the user.*who.*chang.*block",
+            r"recheck.*paused.*stopped.*blocked",
+            r"resume.*unfinished.*approved work.*blocker.*clear",
+            r"respect.*owner.*hold.*stop",
+            r"verify.*evidence.*upstream.*merge.*pull request",
+            r"keep completed.*closed",
+            r"assign.*ready.*approved.*idle (worker|agent)",
+            r"start.*(workers|agents).*independent",
+            r"continue coordinating.*approved work.*owner input",
+            r"never pause.*work.*reminder",
+        ):
+            self.assertRegex(text, action)
 
     def test_one_pending_message_only_main_hook_consumes(self):
         self.worker()
         key = self.sync(scheduler="cron")["key"]
         self.advance(300)
-        self.assertEqual(self.tick(key)["status"], "pending")
+        delayed = self.tick(key)
+        self.assertEqual(delayed["status"], "pending")
+        self.assertNotIn("Wait for the next", delayed["message"])
+        self.assertRegex(delayed["message"].lower(), r"next.*hook.*continue.*without paus")
         self.clock.time.return_value += 300
         self.assertEqual(self.tick(key)["status"], "duplicate")
         self.queue.assert_called_once()
@@ -131,6 +160,26 @@ class Reminders(unittest.TestCase):
         self.data["status"] = "destroying"
         self.save()
         self.assertEqual(self.tick(receipt, ack=True)["status"], "expired")
+
+    def test_stale_or_duplicate_reminders_leave_assignments_unchanged(self):
+        for name, status in (("running", "active"), ("owner-hold", "paused"),
+                             ("missing-access", "blocked"), ("finished", "completed")):
+            self.worker(name)
+            self.data["agents"][name].update(status=status, assignment=f"Check {name}")
+        self.queue.return_value = True
+        key = self.sync(scheduler="cron")["key"]
+        registry_file = self.root / ".agentbench/alpha/agents.json"
+        original = registry_file.read_bytes()
+        self.assertEqual(self.tick(key)["status"], "early")
+        self.advance(300)
+        self.assertEqual(self.tick(key)["status"], "submitted")
+        receipt = self.queue.call_args.args[-1]
+        self.assertEqual(self.tick(key)["status"], "duplicate")
+        self.assertEqual(registry_file.read_bytes(), original)
+        self.assert_coordination_message(self.tick(receipt, ack=True)["message"])
+        self.assertEqual(self.tick(receipt, ack=True)["status"], "expired")
+        self.assertEqual(registry_file.read_bytes(), original)
+        self.queue.assert_called_once()
 
     def test_takeover_expires_old_job_and_pending_check(self):
         self.worker()
@@ -187,6 +236,7 @@ class Reminders(unittest.TestCase):
         for word in ("CronList", "CronCreate", "recurring=false", request["key"]):
             self.assertIn(word, request["message"])
         self.assertEqual(request["status"], "requested")
+        self.assert_continuation_prompt(request["message"])
         with self.assertRaises(ValueError):
             self.control("confirm", "job", session="wrong")
         self.assertEqual(self.control("confirm", "job")["status"], "registered")
@@ -194,6 +244,7 @@ class Reminders(unittest.TestCase):
         fired = self.tick(request["key"])
         self.assert_coordination_message(fired["message"])
         self.assertIn("recurring=false", fired["message"])
+        self.assert_continuation_prompt(fired["message"])
         self.assertEqual(self.tick(request["key"])["status"], "expired")
         self.assertNotEqual(request["key"], fired["key"])
         self.control("confirm", "job")
@@ -330,7 +381,9 @@ class Reminders(unittest.TestCase):
         self.report("first", "blocked", "Missing access")
         self.assertEqual(self.sync()["deadline"], 1020)
         self.queue.assert_called_once()
-        self.assertIn("Missing access", self.sync(event="PostToolUse")["message"])
+        message = self.sync(event="PostToolUse")["message"]
+        self.assertIn("Missing access", message)
+        self.assert_coordination_message(message)
         self.assertNotIn("message", self.sync(event="PostToolUse"))
         events.review(self.data, 1, "blocked")
         self.sync(event="checkpoint")
@@ -344,7 +397,7 @@ class Reminders(unittest.TestCase):
     def test_legacy_upgrade_removes_old_job_before_registering(self):
         self.worker()
         key = self.sync(scheduler="cron")["key"]
-        path = self.root / ".git/letsagent-reminders/alpha.json"
+        path = git_directory(self.root) / "letsagent-reminders/alpha.json"
         state = json.loads(path.read_text())
         del state["generation"]
         path.write_text(json.dumps(state))
@@ -378,7 +431,7 @@ class Reminders(unittest.TestCase):
         self.assertEqual(self.tick(requested["key"])["status"], "expired")
 
 
-class Delivery(unittest.TestCase):
+class Delivery(ReminderAssertions):
     @patch("reminders.subprocess.run")
     def test_only_queue_real_thread_identifiers_without_resuming(self, run):
         root = Path.cwd()
@@ -391,5 +444,6 @@ class Delivery(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[:-1], [binary, "queue", "--thread", THREAD, "--message"])
         self.assertIn("reminder-tick --key abc --ack", command[-1])
+        self.assert_continuation_prompt(command[-1])
         run.side_effect = FileNotFoundError
         self.assertFalse(reminders._queue(root, THREAD, binary, "abc"))

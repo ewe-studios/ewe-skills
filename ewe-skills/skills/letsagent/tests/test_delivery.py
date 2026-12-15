@@ -8,9 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from session_fixture import linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 import delivery
+import routing
 
 
 class DeliveryTests(unittest.TestCase):
@@ -20,7 +23,7 @@ class DeliveryTests(unittest.TestCase):
         self.root = Path(temporary.name) / "repo"
         self.root.mkdir()
         self.remote = self.root.parent / "remote"
-        self.git("init", "-b", "example")
+        self.root = linked_checkout(self.root)
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "commit.gpgsign", "false")
@@ -32,9 +35,12 @@ class DeliveryTests(unittest.TestCase):
         self.record = self.root / ".agentbench/bench/agents.json"
         self.record.parent.mkdir(parents=True)
         self.state = {"workbench": "bench", "version": 1, "revision": 0,
-                      "main_agent": {"name": "main-agent", "session_id": "mine"},
+                      "main_agent": {"name": "main-agent", "session_id": "mine", "harness": "codex",
+                                     "branch": "example", "worktree_name": self.root.name,
+                                     "worktree": ".worktrees/example", "worktree_path": ".worktrees/example"},
                       "agents": {}, "status": "stopped"}
         self.record.write_text(json.dumps(self.state))
+        routing.pin(self.root, self.state)
         self.parser = argparse.ArgumentParser()
         delivery.add_commands(self.parser.add_subparsers())
 
@@ -129,9 +135,10 @@ class DeliveryTests(unittest.TestCase):
         self.assertTrue(folder.exists())
 
     def test_shared_worktree_remains(self):
-        tree = self.root / ".worktrees/worker"
-        tree.mkdir(parents=True)
-        agent = {"worktree": ".worktrees/worker", "worktree_owned": True, "status": "completed"}
+        tree = self.root.parent / "worker"
+        self.git("worktree", "add", "-q", "-b", "worker", tree)
+        agent = {"worktree": ".worktrees/worker", "worktree_path": ".worktrees/worker",
+                 "worktree_name": "worker", "branch": "worker", "worktree_owned": True, "status": "completed"}
         self.state["agents"]["worker"] = agent
         self.record.write_text(json.dumps(self.state))
         other = self.record.parents[1] / "second/agents.json"

@@ -92,3 +92,31 @@ The Claude Code plugin and marketplace checks pass.
 Dark Tower lacks the client certificate file `ca.pem` in this environment. [Live Linux and Windows checks](https://github.com/ewe-studios/ewe-skills/issues/33) remain open.
 Verify live handoffs, native timer delivery and hook approval in disposable product sessions.
 The owner controls the merge.
+
+## Worktree records
+
+The [worktree plan](stories/01-resume-work/plans/04-worktree-records.md) and diagram have owner approval.
+
+Version 2.11.0 keeps the registry in the main agent's assigned worktree.
+Every assigned agent records the project-relative path in Markdown and the registry.
+The branch must match the worktree directory name. Agents can share one worktree.
+Setup rejects the primary checkout, `master`, a missing branch and a branch mismatch.
+A local lookup in shared Git metadata routes worker updates to the main checkout.
+The main agent checks the branch before publication. Cleanup protects the main checkout and shared workers.
+
+### Worktree checks
+
+The macOS tests use disposable Git repositories with linked worktrees.
+Two workers share the main agent's path and branch. A sibling worker updates the main registry through the installed hook command.
+Fresh-clone recovery preserves completed records. The main agent and a reassigned worker record their new path.
+The tests simulate product events. [Issue 33](https://github.com/ewe-studios/ewe-skills/issues/33) tracks remaining live checks.
+All 101 tests across 11 modules pass on macOS. All eight delivery checks pass with real temporary linked checkouts.
+
+## Coordination reminder correction
+
+[Issue 35](https://github.com/ewe-studios/ewe-skills/issues/35) covers the ambiguous stop instruction in queued reminders.
+The main agent uses one [checklist](../../ewe-skills/skills/letsagent/README.md#coordinate-and-report) for timed reviews and worker results.
+It reports assignments, progress and blockers to the user. It resumes approved work when temporary blockers clear.
+It checks delivery before assigning new tasks. Stale messages affect only the reminder.
+The schedule stays unchanged.
+All 102 macOS tests pass, including 23 reminder checks with simulated product events. Live delivery remains unverified.

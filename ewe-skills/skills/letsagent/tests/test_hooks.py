@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+from session_fixture import git_directory, linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 ENTRY = SKILL / "scripts/letsagent.py"
 GUIDES = ("main-agent.md", "worker-agent.md", "state-writer.md")
@@ -17,7 +19,7 @@ class Hooks(unittest.TestCase):
         fixture = tempfile.TemporaryDirectory(dir=SKILL / "tests", prefix="project path ")
         self.addCleanup(fixture.cleanup)
         self.root = Path(fixture.name)
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.root = linked_checkout(self.root)
         self.config = {"codex": self.root / ".codex/hooks.json",
                        "claude": self.root / ".claude/settings.json"}
         bench = self.root / ".workbenches/demo"
@@ -40,7 +42,7 @@ class Hooks(unittest.TestCase):
     def event(self, product, name, session="current", **values):
         groups = json.loads(self.config[product].read_text())["hooks"][name]
         commands = [h["command"] for group in groups for h in group["hooks"]
-                    if h.get("command", "").endswith(f'letsagent.py" hook --harness {product}')]
+                    if h.get("command", "").endswith(f'hook --harness {product}')]
         self.assertEqual(len(commands), 1)
         cmd = commands[0]
         payload = dict(values, hook_event_name=name, session_id=session, cwd=str(self.root))
@@ -128,9 +130,9 @@ class Hooks(unittest.TestCase):
             self.assertFalse((self.root / ".agentbench/tools").exists())
 
     def test_rejects_symbolic_link(self):
-        self.config["codex"].parent.symlink_to(self.root / ".git")
+        self.config["codex"].parent.symlink_to(git_directory(self.root))
         self.run_command("install", success=False)
-        self.assertFalse((self.root / ".git/hooks.json").exists())
+        self.assertFalse((git_directory(self.root) / "hooks.json").exists())
 
     def test_claude_worker_has_bounded_reminder_and_no_automatic_completion(self):
         self.begin("claude")

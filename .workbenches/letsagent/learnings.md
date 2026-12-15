@@ -49,3 +49,17 @@ The worker stop hook cannot guarantee immediate delivery to the main agent. Reta
 - A worker can finish while the main agent reviews an earlier result. Acknowledge only the last number the main agent reads.
 - Worker completion does not prove that the workbench is complete. Keep the timer while the main agent has ready work or unresolved blockers.
 - A local scheduler can check a deadline every minute without contacting a model. A queued request proves submission only.
+
+## Worktree selection
+
+A worker can run a command from a different checkout. Its current directory alone cannot identify the main agent’s registry.
+
+The primary checkout defines the base for each recorded path.
+For example, the directory `.worktrees/gallery` uses branch `gallery`. The main agent and each shared worker record the same path.
+A separate worker can have a stale tool copy. The hook uses local Git metadata to find the active main checkout.
+A fresh clone restores the published records. Resume rebuilds the local lookup in the assigned worktree.
+
+## Coordination checks
+
+[Issue 35](https://github.com/ewe-studios/ewe-skills/issues/35) shows how a warning about stale reminders can interrupt active work.
+Limit the warning to the reminder. Recheck temporary blockers separately from explicit owner holds.

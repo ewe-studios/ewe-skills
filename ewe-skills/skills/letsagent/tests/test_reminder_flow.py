@@ -3,12 +3,14 @@
 from contextlib import redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+from session_fixture import git_directory, linked_checkout
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
@@ -21,7 +23,9 @@ class ReminderFlow(unittest.TestCase):
         fixture = tempfile.TemporaryDirectory(dir=SKILL / "tests", prefix="timer project ")
         self.addCleanup(fixture.cleanup)
         self.root = Path(fixture.name)
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.root = linked_checkout(self.root)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(self.root)
         self.jobs = set()
         self.product = "claude"
         fake = patch.object(reminders, "scheduler")
@@ -45,7 +49,7 @@ class ReminderFlow(unittest.TestCase):
         return json.loads(output.getvalue())
 
     def hook(self, event, **extra):
-        return self.command("hook", payload=dict(hook_event_name=event, session_id="owner", **extra))
+        return self.command("hook", payload=dict(hook_event_name=event, session_id="owner", cwd=str(self.root), **extra))
 
     def finish(self, name):
         return self.command("checkpoint", "--name", name, "--status", "completed",
@@ -101,7 +105,7 @@ class ReminderFlow(unittest.TestCase):
         self.command("begin")
         self.command("register", "--name", "lead")
         self.assertFalse(self.jobs)
-        self.assertFalse((self.root / ".git/letsagent-reminders").exists())
+        self.assertFalse((git_directory(self.root) / "letsagent-reminders").exists())
         records = json.loads((self.root / ".agentbench/demo/agents.json").read_text())
         self.assertNotIn("reminder", records["agents"]["lead"])
 
@@ -109,9 +113,12 @@ class ReminderFlow(unittest.TestCase):
         self.command("begin", "--scheduler", "system")
         for name in ("linux", "mac"):
             self.command("register", "--name", name, "--agent-id", name)
-            self.assertIn("relay", self.finish(name))
+            relay = self.finish(name)["relay"]
+            self.assertIn(reminders.CHECKLIST, relay)
+            self.assertIn(f"workers/{name}.md", relay)
         self.assertEqual(len(self.jobs), 1)
         message = self.hook("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
+        self.assertEqual(message.count(reminders.CHECKLIST), 1)
         self.assertIn("workers/linux.md", message)
         self.assertIn("workers/mac.md", message)
         self.assertIn("--review-through 2", message)

@@ -14,22 +14,18 @@ The [adaptive schedule](03-adopt-and-coordinate.md) supersedes the fixed interva
 ## Behaviour
 
 Register one reminder for the main session when the first ordinary worker starts.
-Keep it while any ordinary worker has outstanding work. Check all descendants.
-Cancel it when the last assignment finishes. Register it again for new work.
-Do not let state writers start or extend a schedule.
+Use the [adaptive schedule](03-adopt-and-coordinate.md#adaptive-timing). Exclude temporary state writers.
+Keep the timer command private. Give the user a progress report at each current review.
 
-Every five minutes, send this checklist privately to the main agent.
+1. Check every worker. Report who does what, recent results and remaining blockers.
+2. Recheck stopped and paused tasks. Resume approved work when the blocker clears. Respect explicit owner holds.
+3. Verify delivery in the upstream repository, a merge or a pull request. Keep completed assignments closed.
+4. Give idle workers ready tasks first. Start more workers for independent work.
+5. Continue coordinating until all approved work finishes or needs owner input. A reminder never pauses ongoing work.
 
-1. Am I coordinating and discussing architecture with the owner? Do independent assignments run in parallel?
-2. Check every agent. Do not leave any agent idle while approved work is ready.
-   Assign ready work to each idle agent now. Check progress and resolve blockers.
-   If no approved work remains, collect handovers and release finished workers.
-3. Am I doing worker tasks myself? Delegate them unless the owner specifically asks me to perform them.
-4. Which available model meets each assignment's quality requirements at the lowest practical cost?
-   Consider the skills and reasoning that each assignment needs. Use the available model when only one exists.
-
-The main agent checks blocked work without repeatedly starting workers that need owner input.
-Use the current product's model inventory. Do not require a named model that the product lacks.
+Discuss architecture with the owner. Delegate unless the owner requests direct work.
+Choose the least costly available model that meets each task's requirements.
+Ignore only the expired or duplicate reminder. Continue existing assignments.
 
 ## Design
 
@@ -37,15 +33,16 @@ The Python tool selects one scheduler and checks that the same main session stil
 
 ```mermaid
 flowchart TD
-    W[Worker or session change] --> R{Outstanding workers?}
+    W[Worker or session change] --> R{Work or reviews pending?}
     R -->|No| D[Remove owned job and verify removal]
     R -->|Yes| H{Same-session timer available?}
     H -->|Yes| N[Request native timer and verify its identifier]
-    H -->|No| C[Register a local five-minute job]
+    H -->|No| C[Register a local deadline check]
     N --> T[Check current ownership and outstanding work]
     C --> T
     T -->|Current| M[Send or queue one reminder]
-    T -->|Expired| D
+    M --> A[Review assignments and report progress]
+    T -->|Expired receipt| I[Ignore this reminder and continue work]
 ```
 
 ## Registration and delivery
