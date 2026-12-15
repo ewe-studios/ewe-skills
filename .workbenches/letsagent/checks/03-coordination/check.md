@@ -6,12 +6,12 @@ scope: 01-resume-work
 severity: high
 ---
 
-# Check five-minute coordination reminders
+# Check adaptive coordination reminders
 
 ## Purpose
 
 The [main agent](../../../../ewe-skills/skills/letsagent/agents/main-agent.md) receives one reminder while workers need coordination.
-The last completed assignment removes the job. See the [plan](../../stories/01-resume-work/plans/02-coordination-reminder.md).
+The last review removes the job when no work remains. See the [plan](../../stories/01-resume-work/plans/03-adopt-and-coordinate.md).
 
 ## Prerequisites
 
@@ -50,9 +50,14 @@ python3 -B .workbenches/letsagent/checks/03-coordination/check_scheduler.py --ba
 ## Product checks
 
 Start a disposable workbench through [letsagent](../../../../ewe-skills/skills/letsagent/README.md).
-Register a supervisor and two children. Check that only one job exists.
+Register and start a supervisor and two children. Check that only one job exists.
+Repeat the start event. Verify that this duplicate does not reset the deadline.
+Check elapsed waits of 5, 10 and 15 minutes during steady progress. The next wait returns to five minutes.
 Observe the next scheduled message in the same main session. Record its arrival time and checklist.
-Complete one child. Verify the job remains. Complete the other child and its supervisor.
+Complete one child. Verify the immediate review includes the result and requests work for idle agents.
+Check that a five-minute wait starts again. Complete the other child and its supervisor.
+Confirm that the outstanding review includes both results. Mark remaining work ready and verify the reminder continues.
+Resolve the last task and acknowledge the final review with no work left.
 Verify the job disappears. Check the product's job list or the operating system scheduler.
 Repeat after a takeover. Check that the old session cannot deliver a new reminder.
 

@@ -38,3 +38,9 @@ Run the [skill reference check](checks/02-references/check.md) after changing ro
 The [coordination reminder plan](stories/01-resume-work/plans/02-coordination-reminder.md) has owner approval.
 
 Use the [coordination check](checks/03-coordination/check.md) for scheduling and cancellation.
+
+## Command guide and session adoption
+
+Start with the [command guide](../../ewe-skills/skills/letsagent/README.md).
+Review the [new examples](stories/01-resume-work/features/02-adopt-and-coordinate.md) and [adoption plan](stories/01-resume-work/plans/03-adopt-and-coordinate.md).
+The owner approves the changes and both diagrams on 2026-12-15.

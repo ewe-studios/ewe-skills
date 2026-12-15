@@ -1,7 +1,7 @@
 ---
 name: letsagent
-description: Begin, resume, stop or destroy a workbench agent session in Codex or Claude Code. Restore worker assignments and Git records across products.
-argument-hint: "begin|resume|stop|destroy <workbench>"
+description: Adopt an existing conversation with overtake. Begin, resume, stop or destroy a workbench agent session in Codex or Claude Code. Restore worker assignments and Git records across products.
+argument-hint: "begin|resume|overtake|stop|destroy <workbench> [session-id]"
 ---
 
 # Manage workbench agents
@@ -11,11 +11,33 @@ Run only the requested action. A normal turn ending never means stop or destroy.
 Use [the main role](agents/main-agent.md) for a user session. Workers read [their own role](agents/worker-agent.md).
 Use [a temporary writer](agents/state-writer.md) only for a delegated record update.
 
+## Overtake
+
+Handle `letsagent overtake <workbench> [session-id]` and the letsbegin alias before ordinary setup.
+Apply the writing rules immediately. Do not install anything before the identity check.
+Run from the target checkout. Set `SKILL` to the absolute letsagent directory. Choose the [timer](#manage-the-coordination-reminder).
+Set `bench` to the workbench and `product` to `codex` or `claude`.
+
+For a selected conversation, pass the owner's identifier as `--session "$target"`.
+If the target differs, request the [handoff](README.md#overtake) without a note or worker details.
+Stop after submission or recovery guidance. Never impersonate another session or change product identity variables.
+
+Inside the verified conversation, read the [main role](agents/main-agent.md) and available planning records.
+Set `summary` to the decisions, explicit approvals, branch, checks, blockers, open questions and next actions.
+Flag missing history. Exclude secrets and raw transcripts. Append one [worker argument](README.md#overtake) per confirmed live worker in supervisor order.
+
+```sh
+python3 -B "$SKILL/scripts/letsagent.py" overtake --workbench "$bench" --harness "$product" --scheduler "$timer" --note "$summary"
+```
+
+Review the assignments and hooks. Keep uncertain work on hold. Replace template examples with verified information before publication.
+Save corrections with `checkpoint`. Publish both record directories with reviewed project files. Verify remote paths before claiming recovery.
+
 ## Install project hooks
 
 Apply the owner's Simplified Technical English rules immediately.
 Run `install` alone to set up both products without starting a session.
-Both `begin` and `resume` also install the hooks.
+Initial adoption, `begin` and `resume` also install the hooks.
 Each product gets ten handlers for nine events.
 Review both `UserPromptSubmit` commands separately. One checks progress. The other supplies the [writing reminder](README.md#review-the-writing-reminder).
 For the reminder alone, run `python3 -B "$SKILL/scripts/letsagent.py" --root "$PWD" install --writing-only` from the project directory.
@@ -68,11 +90,12 @@ Skip completed assignments and temporary writers. Report the next action before 
 
 ## Manage the coordination reminder
 
-Always select a scheduler before `begin` or `resume`. Use `timer=native` for a cancellable five-minute timer in this main session.
+Always select a scheduler before `begin`, `resume` or `overtake`.
+Use `timer=native` for a cancellable single run at the requested deadline in this main session.
 Otherwise use `timer=auto` for the Codex terminal or `timer=system` when Claude Code lacks session timers.
 Never open a second coordinator. Workers and temporary writers must never manage the timer.
 
-The first ordinary worker starts the registration process. Check the `reminder` result and follow the [timer instructions](README.md#manage-the-coordination-reminder).
+The first verified ordinary worker starts registration. A reservation alone starts no job. Check the `reminder` result and follow the [timer instructions](README.md#manage-the-coordination-reminder).
 Only the main agent handles native requests and verifies job creation or removal.
 Check the timer after worker handovers, before closing the session and after any failure.
 
@@ -80,12 +103,15 @@ Check the timer after worker handovers, before closing the session and after any
 python3 -B "$tool" reminder --workbench "$bench" --session "$session" status
 ```
 
-Every five minutes, review coordination privately. Discuss architecture with the owner. Delegate independent work in parallel.
+Use the [adaptive schedule](README.md#adaptive-timing). Check each deadline and verify replacement of native jobs after resets.
+Review completed assignments and new blockers immediately. Read all numbered events through the last result you check.
+Acknowledge only those events with a [main checkpoint](README.md#review-worker-results). Record ready, blocked or no remaining work.
+Review coordination privately. Discuss architecture with the owner. Delegate independent work in parallel.
 Check every agent, including supervisors and their workers. Resolve blockers. Give idle workers available approved work immediately.
 If no approved work remains, collect each finished worker's handover and release that worker.
 Wait for required owner input before restarting blocked work.
 Choose the least costly available model that meets the assignment's skill and reasoning needs.
-Verify removal after the last ordinary worker finishes. Report delayed delivery or a failed timer.
+Verify removal after the final review confirms no work remains. Report delayed delivery or a failed timer.
 
 ## Assign and update
 

@@ -7,6 +7,13 @@ A workbench is a project directory for one outcome. It keeps decisions, plans an
 Give the coordinator your project directory, the outcome and any existing workbench name.
 Mention constraints that affect the first decision. For example, your pictures must stay on your computer.
 
+## Adopt an existing conversation
+
+Use `$ewe-skills:lets-begin overtake gallery` in Codex or `/ewe-skills:letsbegin overtake gallery` in Claude Code.
+Append a session identifier to select another conversation. For example, use `letsbegin overtake gallery <session-id>` after selecting this skill.
+This alias uses [letsagent overtake](../letsagent/README.md#overtake) before ordinary setup.
+Only the verified target can create records. Check its first checkpoint and publication result.
+
 ## Start
 
 1. Open the project with the [plugin](https://github.com/ewe-studios/ewe-skills#install) available.

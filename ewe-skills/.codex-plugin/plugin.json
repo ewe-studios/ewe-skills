@@ -1,6 +1,6 @@
 {
   "name": "ewe-skills",
-  "version": "2.9.2",
+  "version": "2.10.0",
   "description": "Manage workbenches with letsbegin and resume agent sessions with letsagent.",
   "license": "MIT",
   "skills": "./skills/"

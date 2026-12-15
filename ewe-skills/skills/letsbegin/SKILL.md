@@ -1,6 +1,6 @@
 ---
 name: lets-begin
-description: Start or resume a workbench. Ask what we are working on today, create .workbenches/<name>/, and run the coordinator that orders tasks, stories, and checks.
+description: Start or resume a workbench. Use overtake to adopt an existing conversation through letsagent. Ask what we are working on today, create .workbenches/<name>/, and run the coordinator that orders tasks, stories, and checks.
 metadata:
   law: Always interact in ASD-STE-100 Simplified Technical English (STE)
 ---
@@ -15,6 +15,13 @@ The main model is the coordinator. The coordinator decides the order and guards 
 - The owner starts new work and no workbench exists.
 - The owner resumes work and `.workbenches/` exists.
 - The owner asks for a story, a task, or a check.
+
+## Route overtake before setup
+
+For `letsbegin overtake <workbench> [session-id]`, follow [letsagent overtake](../letsagent/SKILL.md#overtake) immediately.
+Use the sibling letsagent directory as `SKILL`. Keep the same workbench and optional target.
+Do not install the writing hook, create files or change assignments before identity and ownership checks.
+Return the adoption result. Do not continue with ordinary setup.
 
 ## Check the writing reminder first
 

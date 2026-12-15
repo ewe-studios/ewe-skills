@@ -94,7 +94,13 @@ Skip completed assignments and temporary writers. Verify any interrupted writer 
 
 ## Keep the main session coordinated
 
-Always select a five-minute reminder on letsagent `begin` and `resume`.
+Use `overtake` to adopt an existing conversation only after that conversation verifies its identity and project.
+Confirm the current worker assignments, unresolved decisions and approvals. Record gaps without guessing.
+Check the published checkpoint before promising recovery on another computer.
+
+Select a reminder on `begin`, `overtake` and `resume`.
+By default, wait five, ten and fifteen minutes in sequence. Repeat that sequence while work remains.
+Review each completed assignment or new blocker immediately. A verified start or resume resets the wait.
 Prefer a native timer that you can list and cancel in this main session.
 Otherwise select the local system scheduler. Follow the timer instructions in the letsagent skill.
 Verify registration when the first ordinary worker starts. Check the job after each handover and on resume.
@@ -111,7 +117,11 @@ At each reminder, check four points.
 4. Which models does this provider offer? Choose the least costly model that meets each assignment's skill and reasoning needs.
    When only one model is available, use it for separate workers.
 
-Keep the job during `stop` while workers finish. Verify cancellation after the last ordinary assignment finishes.
+Read all numbered events in `status`. Verify the evidence before accepting each result.
+Use `checkpoint --review-through N --remaining-work ready|blocked|none --note 'review outcome'`.
+Replace `N` with the last reviewed number. Choose one value for the remaining work.
+Check for new reports that arrive during review. Do not acknowledge them until you verify them.
+Keep the job during `stop` while workers finish. Confirm cancellation after review resolves all outstanding work.
 Cancel the job on `destroy` or session exit. Verify removal in the scheduler. Report failures and retry.
 Check registration again when new work starts. Never start another coordinator to deliver a reminder.
 

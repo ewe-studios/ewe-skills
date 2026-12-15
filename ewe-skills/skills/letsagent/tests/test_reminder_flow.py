@@ -53,9 +53,11 @@ class ReminderFlow(unittest.TestCase):
 
     def test_native_timer_request_confirmation_and_last_worker_cancellation(self):
         self.assertEqual(self.command("begin", "--scheduler", "native")["reminder"]["status"], "idle")
-        request = self.command("register", "--name", "lead")["reminder"]
+        reservation = self.command("register", "--name", "lead")["reminder"]
+        self.assertEqual(reservation["status"], "idle")
+        request = self.command("register", "--name", "lead", "--agent-id", "lead-worker")["reminder"]
         self.assertIn("CronCreate", request["message"])
-        self.assertIn("*/5 * * * *", request["message"])
+        self.assertIn("recurring=false", request["message"])
         self.assertNotIn("CronCreate", str(self.hook("SubagentStart", agent_id="lead-worker")))
         self.command("register", "--name", "scribe", "--role", "state-writer")
         written = self.command("checkpoint", "--writer", "scribe", "--note", "Recorded current assignments.")
@@ -63,13 +65,12 @@ class ReminderFlow(unittest.TestCase):
         self.assertIn("CronCreate", str(self.hook("PostToolUse", tool_name="Read")))
         confirmed = self.command("reminder", "confirm", "--job-id", "fake0001")
         self.assertEqual(confirmed["status"], "registered")
-        self.command("register", "--name", "child", "--parent", "lead")
-        self.assertNotIn("reminder", self.finish("child"))
-        self.assertEqual(self.command("reminder", "status")["key"], request["key"])
         self.assertEqual(self.command("stop")["reminder"]["status"], "registered")
         self.assertNotIn("reminder", self.finish("lead"))
         self.assertIn("CronDelete", self.command("reminder", "status")["message"])
         self.assertIn("CronDelete", str(self.hook("UserPromptSubmit")))
+        self.command("checkpoint", "--review-through", "1", "--remaining-work", "none",
+                     "--note", "I verify the final evidence.")
         self.assertEqual(self.command("reminder", "removed", "--job-id", "fake0001")["status"], "idle")
         self.assertEqual(self.command("reminder-tick", "--key", request["key"])["status"], "expired")
         self.assertFalse(self.jobs)
@@ -81,7 +82,9 @@ class ReminderFlow(unittest.TestCase):
         self.assertEqual(len(self.jobs), 1)
         root, backend, key = next(iter(self.jobs))
         self.assertEqual((root, backend), (self.root, "cron"))
-        self.assertEqual(self.command("reminder-tick", "--key", key)["status"], "pending")
+        due = self.command("reminder", "status")["deadline"]
+        with patch.object(reminders.time, "time", return_value=due):
+            self.assertEqual(self.command("reminder-tick", "--key", key)["status"], "pending")
         self.assertNotIn(reminders.CHECKLIST, str(self.hook("PostToolUse", agent_id="child")))
         self.assertNotIn("hookSpecificOutput", self.hook("Stop"))
         self.assertEqual(self.hook("PostCompact"), {})
@@ -101,3 +104,21 @@ class ReminderFlow(unittest.TestCase):
         self.assertFalse((self.root / ".git/letsagent-reminders").exists())
         records = json.loads((self.root / ".agentbench/demo/agents.json").read_text())
         self.assertNotIn("reminder", records["agents"]["lead"])
+
+    def test_combined_review_and_ready_work_maintain_one_timer(self):
+        self.command("begin", "--scheduler", "system")
+        for name in ("linux", "mac"):
+            self.command("register", "--name", name, "--agent-id", name)
+            self.assertIn("relay", self.finish(name))
+        self.assertEqual(len(self.jobs), 1)
+        message = self.hook("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("workers/linux.md", message)
+        self.assertIn("workers/mac.md", message)
+        self.assertIn("--review-through 2", message)
+        self.assertNotIn("workers/linux.md", str(self.hook("UserPromptSubmit")))
+        self.command("checkpoint", "--note", "Review both results.", "--review-through", "2",
+                     "--remaining-work", "ready")
+        self.assertEqual(len(self.jobs), 1)
+        self.command("checkpoint", "--note", "Finish the final review.", "--review-through", "2",
+                     "--remaining-work", "none")
+        self.assertFalse(self.jobs)

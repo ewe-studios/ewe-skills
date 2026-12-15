@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -11,6 +12,7 @@ import shutil
 import subprocess
 import time
 
+import events
 import registry
 import scheduler
 
@@ -46,11 +48,13 @@ def _save(path: Path, state: dict) -> None:
         registry._write(path, encoded)
 
 
-def _needed(data: dict) -> bool:
-    return (data["status"] in ("active", "stopping")
-            and not data["main_agent"].get("session_ended")
-            and any(agent["role"] != registry.WRITER and agent["status"] != "completed"
-                    for agent in data["agents"].values()))
+def _active(data: dict) -> bool:
+    return data["status"] in ("active", "stopping") and not data["main_agent"].get("session_ended")
+
+
+def _needed(data: dict, state: dict) -> bool:
+    keep = state.get("key") and not events.schedule(data)["cancel_when_complete"]
+    return _active(data) and (events.needed(data) or bool(keep))
 
 
 def _owner(data: dict) -> list[str]:
@@ -65,20 +69,21 @@ def _native_command(state: dict, session: str | None = None) -> str:
 
 def _request(state: dict) -> str:
     tool = ("Use CronList and CronCreate" if state["owner"][0] == "claude"
-            else "Use the current session's recurring timer and list tools")
-    return (f"{tool}. Check for this key first. Create only one cancellable job in this session. "
-            "Schedule */5 * * * *. Use this private prompt: "
+            else "Use the current session's timer and list tools")
+    deadline = datetime.fromtimestamp(state["deadline"]).astimezone().isoformat()
+    return (f"{tool}. Check for this key first. Create one cancellable job in this session. "
+            f"Schedule one run at or just after {deadline} (recurring=false). Use this private prompt: "
             f"Run python3 -B .agentbench/tools/letsagent.py reminder-tick --key {state['key']} "
-            "and follow only the returned checklist. "
+            "and follow only the returned current checklist and next timer request. "
             f"Verify the identifier in the job list. Run {_native_command(state)} confirm --job-id ID. "
-            f"If no timer is available, run {_native_command(state)} enable --scheduler system.")
+            f"If this deadline is unsupported, run {_native_command(state)} enable --scheduler system.")
 
 
 def _cancel(root: Path, state: dict) -> str:
     """Keep a failed removal on disk for the next attempt."""
     if not state.get("key"):
         return ""
-    state.update(pending=False, cancelling=True)
+    state["cancelling"] = True
     if state["backend"] == "native":
         if state.get("job_id"):
             job = shlex.quote(state["job_id"])
@@ -86,10 +91,14 @@ def _cancel(root: Path, state: dict) -> str:
             return (f"Cancellation pending. In the original session, use {tool} for job {job} only. "
                     f"Verify removal or expiry in the job list. Run {_native_command(state)} removed --job-id {job}.")
     else:
-        scheduler.remove(root, state["backend"], state["key"])
-        if scheduler.present(root, state["backend"], state["key"]):
+        args = root, state["backend"], state["key"]
+        if "generation" not in state:
+            scheduler.remove_legacy(*args)
+        else:
+            scheduler.remove(*args)
+        if scheduler.present(*args):
             raise ValueError("The coordination job still exists. Retry removal.")
-    for field in ("key", "backend", "job_id", "last_tick", "pending", "cancelling", "submitted", "codex"):
+    for field in ("key", "backend", "job_id", "last_tick", "pending", "cancelling", "submitted", "codex", "receipt"):
         state.pop(field, None)
     return ""
 
@@ -104,6 +113,19 @@ def _codex_binary(root: Path) -> str | None:
     return str(executable)
 
 
+def _deadline(state: dict, data: dict, now: float, *, reset: bool) -> None:
+    intervals = events.schedule(data)["intervals_minutes"]
+    index = 0 if reset else (state["index"] + 1) % len(intervals)
+    state.pop("timed", None)
+    state.update(sequence=events.sequence(data), intervals=intervals, index=index,
+                 generation=state.get("generation", 0) + 1, deadline=now + 60 * intervals[index])
+
+
+def _changed(state: dict, data: dict) -> bool:
+    return (state.get("sequence") != events.sequence(data)
+            or state.get("intervals") != events.schedule(data)["intervals_minutes"])
+
+
 def _activate(root: Path, path: Path, state: dict) -> str:
     if not state.get("key"):
         backend = state["mode"]
@@ -112,7 +134,7 @@ def _activate(root: Path, path: Path, state: dict) -> str:
         if backend == "system":
             backend = scheduler.choose()
         state.update(key=secrets.token_hex(16), backend=backend)
-        if backend != "native" and state["owner"][0] == "codex":
+        if state["owner"][0] == "codex":
             state["codex"] = _codex_binary(root)
         # Record the key before a scheduler can start the job.
         _save(path, state)
@@ -123,48 +145,107 @@ def _activate(root: Path, path: Path, state: dict) -> str:
         scheduler.ensure(*args)
         if not scheduler.present(*args):
             raise ValueError("Cannot verify the coordination job.")
-    if not state.get("pending"):
-        return ""
-    return "Live delivery failed. The next main-agent hook must deliver the pending coordination check."
+    return ""
 
 
-def _sync(root: Path, path: Path, data: dict, state: dict, event: str, main: bool) -> dict:
-    report = {}
-    try:
-        if (state.get("cancelling") or state["owner"] != _owner(data)
-                or not _needed(data) or not state.get("mode") or (main and event == "SessionEnd")):
-            message = _cancel(root, state)
-            if message:
-                if state["owner"] != _owner(data):
-                    command = _native_command(state, _owner(data)[1])
-                    job = shlex.quote(state["job_id"])
-                    message += (f" The old key cannot deliver. After verifying absence or expiry, "
-                                f"the current main agent can run {command} removed --job-id {job}.")
-                return dict(status="cancelling", message=message)
-        if state["owner"] != _owner(data):
-            state.update(owner=_owner(data))
-        if not _needed(data) or not state.get("mode") or (main and event == "SessionEnd"):
-            return dict(status="idle")
-        message = _activate(root, path, state)
-        if main and event in MAIN_HOOKS and state.get("pending"):
-            state["pending"] = False
-            message = "Delayed reminder. " + CHECKLIST
+def _schedule(root: Path, path: Path, data: dict, state: dict, closing: bool) -> dict:
+    """Preserve a single local wake job. Replace a native job when its deadline changes."""
+    changed_owner = state["owner"] != _owner(data)
+    enabled = state.get("mode") and not closing and _needed(data, state)
+    reset = _changed(state, data) or changed_owner
+    legacy = state.get("key") and "generation" not in state
+    if changed_owner or closing or not _active(data):
+        state.pop("notified", None)
+    if changed_owner or not enabled or legacy:
+        for field in ("deadline", "receipt", "pending"):
+            state.pop(field, None)
+    if enabled and reset and not legacy:
+        _deadline(state, data, time.time(), reset=True)
+        if not events.pending(data):
+            state.pop("pending", None)
+            state.pop("receipt", None)
+    if (legacy or state.get("cancelling") or changed_owner or not enabled
+            or (reset and state.get("backend") == "native")):
+        message = _cancel(root, state)
         if message:
-            report["message"] = message
-        requested = state["backend"] == "native" and not state.get("job_id")
-        return dict(report, status="requested" if requested else "registered",
-                    backend=state["backend"], key=state["key"], job_id=state.get("job_id"))
-    except (OSError, ValueError) as error:
-        return dict(status="unavailable", message=f"Coordination scheduler error. {error}")
-    finally:
-        _save(path, state)
+            if changed_owner:
+                command = _native_command(state, _owner(data)[1])
+                job = shlex.quote(state["job_id"])
+                message += (f" The old key cannot deliver. After verifying absence or expiry, "
+                            f"the current main agent can run {command} removed --job-id {job}.")
+            return dict(status="cancelling", message=message)
+    state["owner"] = _owner(data)
+    if not enabled:
+        return dict(status="idle")
+    if "deadline" not in state:
+        _deadline(state, data, time.time(), reset=True)
+    message = _activate(root, path, state)
+    requested = state["backend"] == "native" and not state.get("job_id")
+    report = dict(status="requested" if requested else "registered", backend=state["backend"],
+                  key=state["key"], job_id=state.get("job_id"), deadline=state["deadline"],
+                  generation=state["generation"], interval_minutes=state["intervals"][state["index"]])
+    if message:
+        report["message"] = message
+    return report
+
+
+def _deliver(data: dict, state: dict) -> str:
+    """Mark presentation locally. Only the main checkpoint acknowledges evidence in Git."""
+    if state.pop("timed", False) and state.get("deadline") and not events.pending(data):
+        state["deadline"] = time.time() + 60 * state["intervals"][state["index"]]
+    state.pop("pending", None)
+    state.pop("receipt", None)
+    outstanding = events.pending(data)
+    if not outstanding:
+        return CHECKLIST
+    state["notified"] = outstanding[-1]["number"]
+    return events.message(data) + " " + CHECKLIST
+
+
+def _submit(root: Path, state: dict) -> str:
+    if state.get("receipt") or state.get("pending"):
+        return "duplicate"
+    product, thread = state["owner"]
+    receipt = secrets.token_hex(16)
+    if product == "codex" and _queue(root, thread, state.get("codex"), receipt):
+        state["receipt"] = receipt
+        return "submitted"
+    state["pending"] = True
+    return "pending"
+
+
+def _review(root: Path, data: dict, state: dict, report: dict, event: str, main: bool) -> None:
+    if not _active(data) or event == "SessionEnd":
+        return
+    outstanding = events.pending(data)
+    unseen = outstanding and outstanding[-1]["number"] > state.get("notified", 0)
+    if not outstanding and state.get("event_waiting"):
+        for key in ("event_waiting", "receipt", "pending"):
+            state.pop(key, None)
+    retry = event == "status" and (outstanding or state.get("receipt"))
+    if main and event in (*MAIN_HOOKS, "resume", "overtake", "status", "checkpoint") and (
+            unseen or state.get("pending") or retry):
+        message = _deliver(data, state)
+        report["message"] = (message + " " + report.get("message", "")).strip()
+        report["delivery"] = "current"
+        if "deadline" in report:
+            report["deadline"] = state["deadline"]
+    elif unseen:
+        state["event_waiting"] = True
+        if state.get("mode") and state["owner"] == _owner(data) and not state.get("cancelling"):
+            _submit(root, state)
+        report["delivery"] = "submitted" if state.get("receipt") else "pending"
+    elif state.get("pending"):
+        report["delivery"] = "pending"
+    elif state.get("receipt"):
+        report["delivery"] = "submitted"
 
 
 def reconcile(root: Path, data: dict, *, event: str = "", main: bool = True,
               scheduler: str | None = None) -> dict:
     """Call with the registry lock held. Only explicit configuration enables jobs."""
     path = _state(root, data)
-    if not path.exists() and not scheduler:
+    if not path.exists() and not scheduler and not events.pending(data):
         return {}
     state = (json.loads(path.read_text(encoding="utf-8")) if path.exists()
              else dict(workbench=data["workbench"], owner=_owner(data)))
@@ -174,7 +255,13 @@ def reconcile(root: Path, data: dict, *, event: str = "", main: bool = True,
         if scheduler != state.get("mode") and state.get("key"):
             state["cancelling"] = True
         state["mode"] = scheduler
-    return _sync(root, path, data, state, event, main)
+    try:
+        report = _schedule(root, path, data, state, main and event == "SessionEnd")
+    except (OSError, ValueError) as error:
+        report = dict(status="unavailable", message=f"Coordination scheduler error. {error}")
+    _review(root, data, state, report, event, main)
+    _save(path, state)
+    return report
 
 
 def _queue(root: Path, thread: str, binary: str | None, key: str) -> bool:
@@ -198,31 +285,38 @@ def _tick(root: Path, path: Path, state: dict, ack: bool) -> dict:
         data = registry.load(root, state["workbench"])
     except FileNotFoundError:
         data = None
-    if (not data or state["owner"] != _owner(data) or not _needed(data)
+    if (not data or state["owner"] != _owner(data) or not _needed(data, state)
             or not state.get("mode") or state.get("cancelling")):
         try:
             return dict(status="expired", message=_cancel(root, state))
         finally:
             _save(path, state)
+    if _changed(state, data) or "generation" not in state:
+        report = reconcile(root, data, event="timer", main=False)
+        return dict(status="expired", reminder=report)
     if ack:
-        if not state.pop("submitted", False):
-            return dict(status="duplicate")
+        message = _deliver(data, state)
         _save(path, state)
-        return dict(status="current", message=CHECKLIST)
+        return dict(status="current", message=message)
+
     now = time.time()
-    # Allow a minute of scheduling jitter but reject adjacent ticks across a clock boundary.
-    if state.get("pending") or state.get("submitted") or now - state.get("last_tick", -300) < 240:
+    if state.get("pending") or state.get("receipt"):
         return dict(status="duplicate")
-    state["last_tick"] = now
-    product, thread = state["owner"]
+    if now < state["deadline"]:
+        return dict(status="early", deadline=state["deadline"])
+    _deadline(state, data, now, reset=False)
     if state["backend"] == "native":
-        result = dict(status="current", message=CHECKLIST)
-    elif product == "codex" and _queue(root, thread, state.get("codex"), state["key"]):
-        state["submitted"] = True
-        result = dict(status="submitted")
+        # A one-shot job has fired. Its callback key must never fire again.
+        state.pop("job_id", None)
+        state["key"] = secrets.token_hex(16)
+        message = _deliver(data, state) + " " + _request(state)
+        result = dict(status="current", message=message, key=state["key"])
     else:
-        state["pending"] = True
-        result = dict(status="pending", message="Live delivery unavailable. Wait for the next main-agent hook.")
+        state["timed"] = True
+        result = dict(status=_submit(root, state))
+        if result["status"] == "pending":
+            result["message"] = "Live delivery unavailable. Wait for the next main-agent hook."
+    result.update(deadline=state["deadline"], generation=state["generation"])
     _save(path, state)
     return result
 
@@ -235,7 +329,7 @@ def tick(root: Path, args) -> dict:
         for entry in directory.glob("*.json"):
             path = registry.path(directory, entry.name)
             state = json.loads(path.read_text(encoding="utf-8"))
-            if state.get("key") == args.key:
+            if state.get("receipt" if args.ack else "key") == args.key:
                 return _tick(root, path, state, args.ack)
     return dict(status="expired")
 
@@ -263,12 +357,12 @@ def manage(root: Path, args) -> dict:
             _save(path, state)
         elif args.action == "confirm":
             if (state.get("backend") != "native" or state.get("owner") != _owner(data)
-                    or state.get("cancelling") or not _needed(data) or not (args.job_id or "").strip()
+                    or state.get("cancelling") or not _needed(data, state) or not (args.job_id or "").strip()
                     or state.get("job_id", args.job_id) != args.job_id):
                 raise ValueError("Verify the current session's native timer identifier first.")
             state["job_id"] = args.job_id
             _save(path, state)
-        return reconcile(root, data) or dict(status="idle")
+        return reconcile(root, data, event=args.action) or dict(status="idle")
 
 
 def add_commands(subparsers) -> None:

@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import json
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
+import events
 import reminders
 import registry
 
@@ -45,7 +47,17 @@ class Reminders(unittest.TestCase):
         registry._save(self.root, self.data, advance=False)
 
     def worker(self, name="first", role="worker", parent="main-agent"):
-        self.data["agents"][name] = dict(role=role, parent=parent, status="active")
+        self.data["agents"][name] = dict(name=name, role=role, parent=parent, status="active",
+                                         agent_id=name, revision=0, record=f"workers/{name}.md")
+        events.started(self.data, self.data["agents"][name])
+
+    def report(self, name, status="completed", note="Tests pass"):
+        agent = self.data["agents"][name]
+        events.record(self.data, agent, status, note, None)
+        agent["status"] = status
+
+    def advance(self, seconds):
+        self.clock.time.return_value += seconds
 
     def sync(self, **options):
         self.save()
@@ -94,30 +106,36 @@ class Reminders(unittest.TestCase):
     def test_one_pending_message_only_main_hook_consumes(self):
         self.worker()
         key = self.sync(scheduler="cron")["key"]
+        self.advance(300)
         self.assertEqual(self.tick(key)["status"], "pending")
         self.clock.time.return_value += 300
         self.assertEqual(self.tick(key)["status"], "duplicate")
-        self.queue.assert_called_once_with(self.root, THREAD, reminders._codex_binary(self.root), key)
+        self.queue.assert_called_once()
         for options in (dict(event="PostToolUse", main=False), dict(event="Stop")):
             self.assertNotIn(reminders.CHECKLIST, self.sync(**options).get("message", ""))
         self.assert_coordination_message(self.sync(event="UserPromptSubmit")["message"])
         self.assertNotIn("message", self.sync(event="PostToolUse"))
         self.queue.return_value = True
+        self.advance(600)
         self.assertEqual(self.tick(key)["status"], "submitted")
         self.assertEqual(self.tick(key)["status"], "duplicate")
         self.clock.time.return_value += 600
         self.assertEqual(self.tick(key)["status"], "duplicate")
         self.assertEqual(self.queue.call_count, 2)
-        self.assert_coordination_message(self.tick(key, ack=True)["message"])
-        self.assertEqual(self.tick(key, ack=True)["status"], "duplicate")
+        receipt = self.queue.call_args.args[-1]
+        self.assert_coordination_message(self.tick(receipt, ack=True)["message"])
+        self.assertEqual(self.tick(receipt, ack=True)["status"], "expired")
+        self.advance(900)
         self.assertEqual(self.tick(key)["status"], "submitted")
+        receipt = self.queue.call_args.args[-1]
         self.data["status"] = "destroying"
         self.save()
-        self.assertEqual(self.tick(key, ack=True)["status"], "expired")
+        self.assertEqual(self.tick(receipt, ack=True)["status"], "expired")
 
     def test_takeover_expires_old_job_and_pending_check(self):
         self.worker()
         old = self.sync(scheduler="auto")["key"]
+        self.advance(300)
         self.tick(old)
         self.data["main_agent"]["session_id"] = "next"
         self.save()
@@ -166,14 +184,19 @@ class Reminders(unittest.TestCase):
         self.worker()
         self.data["main_agent"]["harness"] = "claude"
         request = self.sync(scheduler="auto")
-        for word in ("CronList", "CronCreate", "*/5 * * * *", request["key"]):
+        for word in ("CronList", "CronCreate", "recurring=false", request["key"]):
             self.assertIn(word, request["message"])
         self.assertEqual(request["status"], "requested")
         with self.assertRaises(ValueError):
             self.control("confirm", "job", session="wrong")
         self.assertEqual(self.control("confirm", "job")["status"], "registered")
-        self.assert_coordination_message(self.tick(request["key"])["message"])
-        self.assertEqual(self.tick(request["key"])["status"], "duplicate")
+        self.advance(300)
+        fired = self.tick(request["key"])
+        self.assert_coordination_message(fired["message"])
+        self.assertIn("recurring=false", fired["message"])
+        self.assertEqual(self.tick(request["key"])["status"], "expired")
+        self.assertNotEqual(request["key"], fired["key"])
+        self.control("confirm", "job")
         self.assertIn("CronDelete", self.control("disable")["message"])
         with self.assertRaises(ValueError):
             self.control("removed", "different")
@@ -201,9 +224,10 @@ class Reminders(unittest.TestCase):
         key = self.sync(scheduler="native")["key"]
         self.control("confirm", "job")
         self.clock.time.return_value = 899
-        self.assertEqual(self.tick(key)["status"], "current")
+        self.assertEqual(self.tick(key)["status"], "early")
         self.clock.time.return_value = 900
-        self.assertEqual(self.tick(key)["status"], "duplicate")
+        self.assertEqual(self.tick(key)["status"], "current")
+        self.assertEqual(self.tick(key)["status"], "expired")
 
     def test_session_end_fences_native_timer_until_verified_expiry(self):
         self.worker()
@@ -222,9 +246,127 @@ class Reminders(unittest.TestCase):
         self.worker()
         key = self.sync(scheduler="cron")["key"]
         self.queue.return_value = True
+        self.advance(300)
         with ThreadPoolExecutor(max_workers=2) as pool:
             statuses = [r["status"] for r in pool.map(self.tick, [key, key])]
         self.assertCountEqual(statuses, ["submitted", "duplicate"])
+        self.queue.assert_called_once()
+
+    def test_steady_hour_and_late_delivery(self):
+        self.worker()
+        key = self.sync(scheduler="cron")["key"]
+        for minute in (5, 15, 30, 35, 45, 60):
+            self.clock.time.return_value = 600 + minute * 60 - 1
+            self.assertEqual(self.tick(key)["status"], "early")
+            self.advance(1)
+            self.assertEqual(self.tick(key)["status"], "pending")
+            self.assert_coordination_message(self.sync(event="UserPromptSubmit")["message"])
+        self.assertEqual(self.queue.call_count, 6)
+        self.advance(3600)
+        self.assertEqual(self.tick(key)["deadline"], self.clock.time.return_value + 600)
+        self.assertEqual(self.tick(key)["status"], "duplicate")
+
+    def test_custom_intervals_resets_and_disabled_resets(self):
+        settings = events.initialize(self.data)["schedule"]
+        settings["intervals_minutes"] = [2, 7]
+        self.worker()
+        key = self.sync(scheduler="cron")["key"]
+        self.advance(120)
+        self.assertEqual(self.tick(key)["deadline"], 1140)
+        self.sync(event="PostToolUse")
+        self.advance(60)
+        self.worker("new")
+        reset = self.sync()
+        self.assertEqual(reset["deadline"], 900)
+        self.advance(60)
+        self.assertEqual(self.sync(event="SubagentStop")["deadline"], 900)
+        events.resumed(self.data)
+        self.assertEqual(self.sync(event="resume")["deadline"], 960)
+        settings = self.data["coordination"]["schedule"]
+        settings.update(reset_on_worker_start=False, reset_on_resume=False)
+        self.advance(10)
+        self.worker("newer")
+        events.resumed(self.data)
+        self.assertEqual(self.sync(event="resume")["deadline"], 960)
+
+    def test_coalesce_results_and_preserve_newer_event_during_review(self):
+        self.worker("lead")
+        self.worker("child", parent="lead")
+        key = self.sync(scheduler="cron")["key"]
+        self.queue.return_value = True
+        self.advance(300)
+        self.report("child")
+        self.assertEqual(self.sync(event="checkpoint", main=False)["delivery"], "submitted")
+        receipt = self.queue.call_args.args[-1]
+        self.assertEqual(self.tick(key)["status"], "duplicate")
+        self.report("lead")
+        self.sync(event="checkpoint", main=False)
+        self.queue.assert_called_once()
+        message = self.tick(receipt, ack=True)["message"]
+        self.assert_coordination_message(message)
+        for name in ("lead", "child"):
+            self.assertIn(f"workers/{name}.md", message)
+        self.assertIn("Tests pass", message)
+        self.assertIn("--review-through 2", message)
+        events.review(self.data, 1, "none")
+        self.assertEqual(len(events.pending(self.data)), 1)
+        self.assertEqual(self.sync()["status"], "registered")
+        events.review(self.data, 2, "ready")
+        self.assertEqual(self.sync()["status"], "registered")
+        events.review(self.data, 2, "none")
+        self.assertEqual(self.sync()["status"], "idle")
+        self.assertFalse(self.jobs)
+        self.assertEqual(self.tick(key)["status"], "expired")
+
+    def test_blocker_once_and_last_result_survives_failed_delivery(self):
+        self.worker()
+        self.sync(scheduler="cron")
+        self.advance(120)
+        self.report("first", "blocked", "Missing access")
+        response = self.sync(event="checkpoint", main=False)
+        self.assertEqual(response["delivery"], "pending")
+        self.assertEqual(response["deadline"], 1020)
+        self.advance(60)
+        self.report("first", "blocked", "Missing access")
+        self.assertEqual(self.sync()["deadline"], 1020)
+        self.queue.assert_called_once()
+        self.assertIn("Missing access", self.sync(event="PostToolUse")["message"])
+        self.assertNotIn("message", self.sync(event="PostToolUse"))
+        events.review(self.data, 1, "blocked")
+        self.sync(event="checkpoint")
+        self.report("first")
+        self.sync(event="checkpoint", main=False)
+        self.assertIn("--review-through 2", self.sync(event="UserPromptSubmit")["message"])
+        self.assertTrue(self.jobs)
+        events.review(self.data, 2, "none")
+        self.assertEqual(self.sync()["status"], "idle")
+
+    def test_legacy_upgrade_removes_old_job_before_registering(self):
+        self.worker()
+        key = self.sync(scheduler="cron")["key"]
+        path = self.root / ".git/letsagent-reminders/alpha.json"
+        state = json.loads(path.read_text())
+        del state["generation"]
+        path.write_text(json.dumps(state))
+        self.timer.remove_legacy.side_effect = lambda *job: self.jobs.remove(job)
+        replacement = self.sync()["key"]
+        self.timer.remove_legacy.assert_called_once_with(self.root, "cron", key)
+        self.assertNotEqual(key, replacement)
+        self.assertEqual(self.jobs, {(self.root, "cron", replacement)})
+
+    def test_explicit_status_recovers_an_unread_queue_receipt_once(self):
+        self.worker()
+        key = self.sync(scheduler="cron")["key"]
+        self.queue.return_value = True
+        self.advance(300)
+        self.assertEqual(self.tick(key)["status"], "submitted")
+        receipt = self.queue.call_args.args[-1]
+        self.advance(70)
+        recovered = self.control("status")
+        self.assert_coordination_message(recovered["message"])
+        self.assertEqual(recovered["deadline"], self.clock.time.return_value + 600)
+        self.assertEqual(self.tick(receipt, ack=True)["status"], "expired")
+        self.assertNotIn("message", self.control("status"))
         self.queue.assert_called_once()
 
     def test_native_can_fall_back_to_system(self):

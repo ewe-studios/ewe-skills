@@ -80,6 +80,11 @@ Keep credentials and private conversations out of your record.
 A turn can end while the assignment stays open. Record `waiting` for questions or `blocked` for missing prerequisites.
 Finish supervised assignments before reporting `completed`. Supply verification evidence with `--evidence`.
 
+Report a new blocker or completion immediately to your supervisor and the main agent.
+Include the evidence, record path and any `relay` message from the checkpoint.
+Ask the main agent to verify the results and assign ready work to idle agents.
+Only the main agent can acknowledge the review. A handover alone does not confirm acceptance.
+
 On `stop`, finish the work or report the blocker.
 On `destroy`, stop task work immediately. Collect child summaries and save a paused checkpoint for unfinished work.
 Tell the main agent where to find all unfinished changes and which checks remain.
