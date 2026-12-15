@@ -1,6 +1,6 @@
 ---
 skill_name: "[skill-name]"
-this_file: ".agents/skills/[skill-name]/LEARNINGS.md"
+this_file: ".agents/ewe-skills/skills/[skill-name]/LEARNINGS.md"
 created: YYYY-MM-DD
 last_updated: YYYY-MM-DD
 ---
@@ -57,6 +57,6 @@ last_updated: YYYY-MM-DD
 - ✅ Focus on actionable insights
 - ✅ Include context (when/where it matters)
 - ✅ Date entries if tracking over time
-- ❌ No lengthy explanations (belongs in skill.md)
+- ❌ No lengthy explanations (belongs in SKILL.md)
 - ❌ No obvious information
-- ❌ No duplicating what's in skill.md
+- ❌ No duplicating what's in SKILL.md

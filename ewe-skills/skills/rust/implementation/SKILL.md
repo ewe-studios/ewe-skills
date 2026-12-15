@@ -35,7 +35,7 @@ files:
 
 ## When to Use This Skill
 
-Read this skill when **implementing new Rust code** (not tests or async). For testing, see [rust-testing-excellence](../testing/SKILL.md). For async code, see [rust-with-async-code](../tokio/SKILL.md).
+Read this skill when **implementing new Rust code** (not tests or async). For testing, see [Rust Testing Excellence](../testing/SKILL.md). For async code, see [Rust with Async Code](../tokio/SKILL.md).
 
 ---
 
@@ -247,7 +247,7 @@ Write async logic as native Rust `async fn`s, all the way down. Valtron hooks in
 - valtron can drive a future (`execute(future)` → `StreamIterator`);
 - valtron streams/tasks can be used inside async code by turning them into a future or future stream (`into_ready_future`, `into_collect_future`, `into_future_stream`, `into_next_stream`).
 
-Respect valtron's existing rules for when a task may cross into async (`Send + 'static`, the `!Send` constraint, blocking only at boundaries). Native valtron `TaskIterator` state machines stay valtron-native and are exposed to async callers through those adapters. See [`rust-valtron-usage`](../valtron/usage/SKILL.md).
+Respect valtron's existing rules for when a task may cross into async (`Send + 'static`, the `!Send` constraint, blocking only at boundaries). Native valtron `TaskIterator` state machines stay valtron-native and are exposed to async callers through those adapters. See [Rust Valtron Usage](../valtron/usage/SKILL.md).
 
 ### 9. `shared/` Is Target-Agnostic — Move Native Code, Don't Gate It 🚨
 
@@ -421,6 +421,6 @@ Every new module/function must have:
 
 ## 🔗 Related Skills
 
-- [rust-testing-excellence](../testing/SKILL.md) - Writing tests
-- [rust-with-async-code](../tokio/SKILL.md) - Async patterns
-- [rust-directory-and-configuration](../directory-and-configuration/SKILL.md) - Project structure
+- [Rust Testing Excellence](../testing/SKILL.md) - Writing tests
+- [Rust with Async Code](../tokio/SKILL.md) - Async patterns
+- [Rust Directory and Configuration](../directory-and-configuration/SKILL.md) - Project structure

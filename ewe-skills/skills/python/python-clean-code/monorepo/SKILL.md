@@ -695,9 +695,9 @@ make test
 - Service categories and organization
 
 **Adaptation:** Integrated with existing Python skills:
-- gRPC patterns from python-grpc-services
-- Protobuf patterns from python-grpc-protobuf
-- Django patterns from python-django-models
+- gRPC patterns from [Python gRPC Services](../grpc/services/SKILL.md)
+- Protobuf patterns from [Python gRPC Protobuf](../grpc/protobuf/SKILL.md)
+- Django patterns from [Python Django Models](../django/models/SKILL.md)
 
 **New Standard:** All monorepo services must follow these patterns.
 

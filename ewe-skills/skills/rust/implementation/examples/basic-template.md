@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This template provides a starting point for writing clean, idiomatic Rust code following the standards defined in the rust-clean-implementation skill. Use this as a foundation for new Rust projects and modules, ensuring consistency and best practices from the start.
+This template follows [Rust Clean Implementation](../SKILL.md). Use this as a foundation for new Rust projects and modules, ensuring consistency and best practices from the start.
 
 ## Key Concepts
 
@@ -25,7 +25,7 @@ Start with this basic structure for any Rust file:
 //!
 //! This module [brief description of what it does and why it exists].
 //! Copy this file as a starting point for new implementations.
-//! Follow all standards from .agents/rules/*rust*.md
+//! Follow Rust Clean Implementation in ../SKILL.md.
 
 /// Example demonstrating clean, synchronous Rust implementation patterns.
 ///

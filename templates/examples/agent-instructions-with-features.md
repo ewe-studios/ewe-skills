@@ -4,7 +4,7 @@
 
 **CRITICAL REMINDERS**:
 
-1. **Read Agent Documentation**: Before starting work, read your agent documentation at `.agents/agents/main-agent.md` which specifies what skills and files you need.
+1. Read `.agents/ewe-skills/skills/letsagent/agents/main-agent.md` before assigning work.
 
 2. **Autonomous Agent Behavior**: Work autonomously without unnecessary back-and-forth. Make informed decisions based on loaded context and instructions.
 
@@ -22,6 +22,6 @@
 
 ### For Sub-Agents (Implementation/Verification)
 
-> **Note**: Sub-agents should read their documentation from `.agents/agents/[agent-name].md` and the assigned `features/*/feature.md` file, not from this requirements.md.
+Read `.agents/ewe-skills/skills/letsagent/agents/worker-agent.md` and the assigned `features/*/feature.md` file.
 
 ---

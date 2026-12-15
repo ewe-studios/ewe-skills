@@ -1,7 +1,7 @@
 //! # Purpose (WHY) {name}
 //!
 //! Copy this file as starting point for new implementations.
-//! Follow all standards from .agents/rules/*rust*.md
+//! Follow Rust Clean Implementation in ../SKILL.md.
 
 /// Example demonstrating clean, synchronous Rust implementation patterns.
 

@@ -12,7 +12,7 @@ created: 2026-02-28
 1. Read `requirements.md` (high-level overview + feature index)
 2. **Identify language stack** from requirements.md "Language Stack" section - document languages clearly
 3. **Read/generate language skills** - for each language in stack:
-   - If skill exists: `.agents/skills/[language]-clean-code/skill.md` → read it
+   - Find each language in `.agents/ewe-skills/skills/letsbegin/skills.md`. Read the listed guide.
    - If skill missing: launch agent to generate one first, then read it
    - Add this item to the workflow list so future agents remember
 4. Read `./PROGRESS.md` (last progress of this feature if present)

@@ -789,4 +789,4 @@ def test_update_user_profile__invalidates_cache():
 
 ---
 
-*Related: See `SKILL.md` for complete Django configuration guide*
+See [Python Django Configuration](../SKILL.md).

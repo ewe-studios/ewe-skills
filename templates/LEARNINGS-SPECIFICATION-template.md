@@ -11,15 +11,15 @@ last_updated: YYYY-MM-DD
 
 ## Read By
 
-1. **[Implementation Agent]** reads this for context on previous discoveries
-2. **[Main Agent]** reads this when resuming work on specification
+1. The assigned worker reads this for context on previous discoveries
+2. The main agent reads this when resuming work on specification
 3. **Future agents** read this to avoid repeating mistakes
 
 ## Purpose
 
 Document non-obvious discoveries, critical decisions, and gotchas specific to THIS specification.
 
-**Note**: Generic language patterns go in `.agents/skills/[language]-clean-code/` instead.
+Keep reusable patterns in the language guide listed in `.agents/ewe-skills/skills/letsbegin/skills.md`.
 
 ---
 

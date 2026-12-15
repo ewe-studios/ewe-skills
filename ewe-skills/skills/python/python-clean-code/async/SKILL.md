@@ -14,7 +14,7 @@ tags:
   - async
   - concurrency
 files:
-  - examples/async-best-practices.py: "Complete async/await patterns and examples"
+  - README.md: "Usage, inputs and expected results"
 ---
 
 # Python with Async Code
@@ -569,9 +569,9 @@ asyncio_mode = "auto"
 
 ## Examples
 
-See `examples/` directory for working code:
-
-- `async-best-practices.py` - Complete async/await patterns with asyncio
+- [Task management](#task-management)
+- [Queue patterns](#queue-patterns)
+- [Timeout and cancellation](#timeout-and-cancellation)
 
 ## Related Skills
 

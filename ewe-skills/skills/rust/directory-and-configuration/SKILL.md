@@ -511,7 +511,7 @@ checks/10-stack-rust/run.sh <crate>
 ```
 
 It runs format, lint, test, and the feature sweep.
-The check contract is in `letsbegin/Coordinator.md` section 7.
+The check contract is in [section 7 of the coordinator guide](../../letsbegin/Coordinator.md#7-the-check-contract).
 
 ---
 

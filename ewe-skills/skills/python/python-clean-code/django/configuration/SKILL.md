@@ -876,19 +876,19 @@ def use_named_cache():
 
 ## Integration with Other Skills
 
-### From python-testing-excellence
+### From [Python Testing Excellence](../../testing/SKILL.md)
 
 - Use `@override_settings` to test different configurations
 - Test feature flags with both enabled/disabled states
 - Use Docker for testing with real Redis/PostgreSQL
 
-### From python-clean-implementation
+### From [Python Clean Implementation](../../implementation/SKILL.md)
 
 - Type hints for all configuration methods
 - Docstrings explaining configuration purpose
 - Validate configuration in `pre_setup`/`post_setup`
 
-### From python-django-models
+### From [Python Django Models](../models/SKILL.md)
 
 - Database configuration with connection pooling
 - Cache configuration for query optimization
@@ -993,9 +993,9 @@ def test_feature_disabled():
 - Production inheriting from Staging pattern
 
 **Adaptation:** Integrated with existing Python skills:
-- Type hints and docstrings from python-clean-implementation
-- Testing patterns from python-testing-excellence
-- Integration with python-django-models for database config
+- Type hints and docstrings from [Python Clean Implementation](../../implementation/SKILL.md)
+- Testing patterns from [Python Testing Excellence](../../testing/SKILL.md)
+- Integration with [Python Django Models](../models/SKILL.md) for database config
 
 **New Standard:** All Django projects must use django-configurations.
 

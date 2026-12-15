@@ -1,27 +1,22 @@
 # Git Workflow Examples
 
-This document provides examples of proper git commit and push practices for specification work.
-
-## Overview
-
-To ensure no work is lost and maintain safety, follow these git practices during specification implementation.
+Only the [main agent](../../ewe-skills/skills/letsagent/agents/main-agent.md) runs these examples.
+Workers update their records locally and hand over changed files, check results and blockers.
+Use [Git Workflow](../../ewe-skills/skills/git-workflow/SKILL.md) to verify each remote commit.
+The examples show project files. Include pending changes in `.workbenches/` and `.agentbench/` with each commit.
+Exclude unrelated files and nested worktrees.
 
 ## 1. Atomic Commits During Implementation
 
-### When to Commit
+### When to commit
 
-**MUST commit and push frequently** during work:
-- ✅ After completing each major task or primitive
-- ✅ After each logical unit of work (file, module, feature)
-- ✅ After tests pass for that unit
-- ✅ Every 30-60 minutes of active work
-- ✅ Before taking breaks or ending sessions
+Commit each verified unit when the main agent accepts it.
+Routine checkpoints and elapsed time do not trigger commits.
 
 ### Atomic Commit Guidelines
 
 - Each commit should be self-contained and buildable
 - Commit message explains what was added/changed
-- Include "WIP:" prefix if work is incomplete
 - Push immediately after each commit
 
 ### Example: Atomic Commit
@@ -47,7 +42,7 @@ git push origin feature/concurrency-primitives
 **AFTER 100% completion and verification PASS**:
 
 1. ✅ Verify all checks pass (tasks 100%, tests 100%, clippy 0 warnings)
-2. ✅ Create final commit with all remaining changes
+2. ✅ Commit any remaining files for this unit and the pending records
 3. ✅ Push to remote IMMEDIATELY - DO NOT DELAY
 4. ✅ Verify push succeeded
 
@@ -112,30 +107,12 @@ git log origin/feature/http-client --oneline -1
 - ❌ DO NOT leave completed work unpushed
 - ❌ DO NOT forget to push after final commit
 
-## 4. Work-in-Progress Commits
+## 4. Unfinished work
 
-### WIP Prefix Convention
-
-Use "WIP:" prefix for incomplete work:
-
-```bash
-git commit -m "WIP: implement connection pooling
-
-Partial implementation of connection pool manager.
-Still need to add:
-- Connection reaping
-- Health checks
-- Metrics
-"
-git push origin feature/http-client
-```
-
-### When to Use WIP
-
-- Work is partially complete
-- Tests not yet passing
-- Taking a break but want to save progress
-- End of work session with incomplete task
+Workers save unfinished changes locally and report the remaining checks.
+During a normal stop, the main agent asks the owner about unresolved work.
+On an explicit destroy request, the main agent publishes the handover without claiming completion.
+Preserve local files until the remote branch contains all intended changes.
 
 ## 5. Multi-File Commits
 
@@ -222,8 +199,8 @@ git push origin feature-branch
 ## Summary
 
 **Key Principles**:
-1. Commit frequently (every logical unit of work)
+1. Commit each verified unit
 2. Push immediately after every commit
 3. Use clear, descriptive commit messages
-4. Create comprehensive final commit when 100% complete
+4. Publish remaining records during final handover
 5. Never leave completed work unpushed

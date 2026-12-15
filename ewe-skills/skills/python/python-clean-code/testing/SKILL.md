@@ -19,7 +19,7 @@ tags:
   - factory-boy
   - freezegun
 files:
-  - examples/intro-to-property-based-testing.md: "Complete beginner to advanced guide on property-based testing with Hypothesis"
+  - README.md: "Usage, inputs and expected results"
 ---
 
 # Python Testing Excellence
@@ -31,7 +31,7 @@ Read this when **writing or reviewing tests** (not implementation or async code)
 - Unit tests, integration tests, test organization
 - Validating both valid AND invalid inputs
 - pytest patterns and fixtures
-- Property-based testing with Hypothesis
+- [Property-based testing with Hypothesis](#property-based-testing-with-hypothesis)
 - Avoiding false-positive tests
 - Real code over mocks
 

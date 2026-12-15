@@ -36,9 +36,9 @@ related_specs:
 
 ### `metadata.skills` (REQUIRED)
 - **Type**: Array of strings
-- **Purpose**: Lists skill names from `.agents/skills/` that agents should use
+- **Purpose**: Lists skill names from `.agents/ewe-skills/skills/` that agents should use
 - **Format**: Skill name only (e.g., `skill-name`)
-- **Example**: `["git-workflow", "docker-deploy"]`
+- **Example**: `["Git Workflow", "Code Verification"]`
 - **If no skills**: Empty array `[]`
 
 ### `has_features` (REQUIRED)
@@ -67,7 +67,7 @@ Before committing requirements.md, verify:
 - ✅ `has_fundamentals` present (true/false)
 - ✅ Skill references are correct and files exist
 - ✅ Skill names match actual skill files
-- ✅ All skills from `.agents/skills/`
+- ✅ All skills from `.agents/ewe-skills/skills/`
 
 ## Why This Matters
 

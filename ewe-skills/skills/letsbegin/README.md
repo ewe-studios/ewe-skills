@@ -9,13 +9,16 @@ Mention constraints that affect the first decision. For example, your pictures m
 
 ## Start
 
-1. Open the project with the [plugin](../../../README.md) available.
+1. Open the project with the [plugin](https://github.com/ewe-studios/ewe-skills#install) available.
 2. Enter `$ewe-skills:lets-begin` in Codex or `/ewe-skills:letsbegin` in Claude Code.
 3. Describe your goal or name the workbench to resume.
 4. Review the proposed order of work and the checks for the first item.
 5. Confirm the outcome before discussing how to build it.
 
-The [coordinator](Coordinator.md) checks for an existing workbench first.
+The [coordinator](Coordinator.md) applies the Simplified Technical English rules immediately on each start or resume.
+It [checks the writing reminder](SKILL.md#check-the-writing-reminder-first) before it looks for a workbench.
+For missing or duplicate commands, it runs the letsagent installer with `--writing-only`.
+[Review the writing reminder](../letsagent/README.md#review-the-writing-reminder) for both products. You need no active letsagent session.
 For new work, it uses [templates](templates/README.md) and selects checks for the project language.
 A missing prerequisite can become the first task.
 

@@ -1,10 +1,15 @@
 # Coordinator
 
-The main model is the coordinator. The coordinator owns the workbench, the order, and the gates.
+The [main agent](../letsagent/agents/main-agent.md) coordinates the work. The coordinator owns the workbench, the order, and the gates.
 It does not write every unit itself. It loads the story or task skill and delegates the work.
 It always runs the checks through a fresh agent.
 
 ## 1. Start the session
+
+Apply the owner's Simplified Technical English rules immediately on every start or resume.
+First, [check the writing reminder](SKILL.md#check-the-writing-reminder-first) for new and existing workbenches.
+Use the letsagent writing-only installer for missing or duplicate commands.
+The optional [research approval hook](#10-research-approval) remains separate.
 
 Ask the owner: **What are we working on today?**
 
@@ -17,7 +22,7 @@ Then load this file and follow it. Do not write a story, a task, or a feature be
 A workbench lives at `.workbenches/<workbench-name>/` in the repository root.
 Use a short lowercase name with hyphens. Example: `.workbenches/foundation-auth/`.
 
-If the workbench exists, read these files before you do anything else:
+For an existing workbench, read these files in order.
 
 1. `WORKBENCH.md`
 2. `progress.md`
@@ -268,7 +273,8 @@ The coordinator uses the map in four places:
 
 Do not give an agent every skill. A short list of the right skills is better than a long list.
 The agent reads each named file before it starts.
-All paths are relative to `.agents/ewe-skills/skills/`.
+Use the [skills map](skills.md) to resolve paths from the plugin or the project submodule.
+Give each [worker](../letsagent/agents/worker-agent.md) its assignment and the required skill paths.
 
 ## 10. Research approval
 

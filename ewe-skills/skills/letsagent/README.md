@@ -47,7 +47,7 @@ claude plugin install ewe-skills@ewe-studios --scope project
 ```
 
 For a local source checkout, replace `ewe-studios/ewe-skills` with its absolute path in the marketplace command.
-Check the [repository installation guide](../../../README.md) if the skill does not appear.
+Check the [repository installation guide](https://github.com/ewe-studios/ewe-skills/blob/master/README.md) if the skill does not appear.
 
 ## Install project hooks
 
@@ -63,16 +63,38 @@ python3 -B /path/to/ewe-skills/ewe-skills/skills/letsagent/scripts/letsagent.py 
 
 The installer copies four Python scripts, three role guides and a checkpoint template to `.agentbench/tools/`.
 It records file fingerprints in `.agentbench/tools/.letsagent.json` to detect local changes.
-It adds nine event handlers to each project settings file.
+Each product gets ten handlers for nine events. A handler runs one command.
+Nine handlers call the Python script. A separate command supplies the writing reminder on `UserPromptSubmit`.
 
-| Product | Project file | Handler argument |
+| Product | Project file | Python handler argument |
 | --- | --- | --- |
 | Codex | `.codex/hooks.json` | `--harness codex` |
 | Claude Code | `.claude/settings.json` | `--harness claude` |
 
-The installer reads both files before writing. It preserves unrelated settings and removes exact duplicates of its own handler.
+The installer reads both files before writing. It preserves unrelated settings and removes duplicate copies of its own handlers.
 Review the changes with `git status --short`. Inspect new files directly because a normal Git diff omits untracked files.
 Resolve invalid settings or local script edits before retrying. Installation alone creates no workbench session.
+
+## Review the writing reminder
+
+The owner supplies this exact command for Simplified Technical English.
+Compare the command in each product's hook browser with this text. The settings files escape quotes and backslashes.
+
+```sh
+printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"Write every response in ASD-STE100 Simplified Technical English (STE). Rules: at most 20 words in a step sentence and 25 words in a description sentence; active voice; simple present tense; one idea in each sentence; common words, each word with one meaning; no idioms; spell out each abbreviation at its first use in each document. This applies to all text for the user: explanations, plans, reports, specification documents, code comments, commit messages and pull request text."}}'
+```
+
+The command supplies instructions for future prompts. It cannot change the prompt that installs it.
+To install only this reminder, run the following command from the target project root.
+Use an existing directory without symbolic links. With an explicit root, this option works without Git.
+
+```sh
+python3 -B /path/to/ewe-skills/ewe-skills/skills/letsagent/scripts/letsagent.py --root "$PWD" install --writing-only
+```
+
+[letsbegin](../letsbegin/README.md) uses this option for missing or duplicate reminders.
+It keeps one writing command per product and leaves session hooks alone.
+For this option, review only the writing command under `UserPromptSubmit` in the steps below.
 
 ## Activate and check the hooks
 
@@ -81,7 +103,7 @@ Resolve invalid settings or local script edits before retrying. Installation alo
 1. Start or restart interactive `codex` in the target project root.
 2. Review the project and its scripts before you trust the project.
 3. Enter `/hooks`. Select an event from the table below and press Enter to review its handlers.
-4. Select the entry from this project's `.codex/hooks.json`. Compare the command with this exact text.
+4. Select the entry from this project's `.codex/hooks.json`. Compare each Python command with this text.
 
 ```sh
 python3 -B "$(git rev-parse --show-toplevel)/.agentbench/tools/letsagent.py" hook --harness codex
@@ -89,8 +111,9 @@ python3 -B "$(git rev-parse --show-toplevel)/.agentbench/tools/letsagent.py" hoo
 
 5. For a new or changed entry, press `t` inside the handler view only after review.
 6. Confirm that the handler shows `Trusted` and `[x]`. Use Space to enable a trusted but disabled handler.
-7. Press Escape to return. Repeat for all nine events. Confirm that each project handler is active.
-8. Restart the session to exercise `SessionStart` if it missed the first launch.
+7. Review and trust the [writing command](#review-the-writing-reminder) separately under `UserPromptSubmit`.
+8. Press Escape to return. For a full installation, verify all ten handlers across the nine events.
+9. Restart the session to exercise `SessionStart` if it missed the first launch.
 
 In Codex 0.177.4, `t` on the event list trusts all pending entries.
 Use the individual handler view to avoid changing unrelated hooks.
@@ -105,7 +128,8 @@ See [Codex hook review](https://learn.chatgpt.com/docs/hooks#review-and-trust-ho
 
 1. Start or restart `claude` in the project and review its workspace trust request.
 2. Enter `/hooks`. Inspect the project entries from `.claude/settings.json`.
-3. Check all nine events. Each command uses the same script with `--harness claude`.
+3. Check the [writing command](#review-the-writing-reminder) under `UserPromptSubmit`.
+   For a full installation, also verify nine Python handlers with `--harness claude`.
 4. Reload the session if the entries do not appear.
 
 Claude Code provides a [read-only hook browser](https://code.claude.com/docs/en/hooks#the-hooks-menu).
@@ -144,7 +168,7 @@ The report lists the files to read, missing records, local record changes and wo
 | `.agentbench/gallery/main-agent.md` | Main agent's decisions, coordination notes and handover |
 | `.agentbench/gallery/workers/<name>.md` | Each worker's assignment and checkpoints |
 
-## How the nine hooks work
+## How the nine events work
 
 The product passes an event to the script as JavaScript Object Notation (JSON) on standard input.
 The script matches the product and session to an open registry.
@@ -154,7 +178,7 @@ The product adds this text to the agent's context. The agent decides what belong
 | Event | What the installed script does |
 | --- | --- |
 | `SessionStart` | Supplies the role and record paths. For an unknown session, suggests begin or resume without claiming a workbench. |
-| `UserPromptSubmit` | Requests a review of new decisions. An explicit letsagent request can supply an unbound session identifier. |
+| `UserPromptSubmit` | The writing command supplies the writing rules. The script requests a review of new decisions. An explicit letsagent request can supply an unbound session identifier. |
 | `SubagentStart` | Links a worker to its assignment or creates a new record. Supplies the worker or writer instructions. |
 | `PostToolUse` | Requests a checkpoint review. Skips recognized maintenance commands, selected read operations and temporary writers. |
 | `SubagentStop` | Requests a correction for a pending review. The event alone never proves completion. |
@@ -284,7 +308,7 @@ Keep shared caches outside these directories. Cleanup preserves the workbench an
 
 ## Check the evidence
 
-From the source repository root, run the [recovery check](../../../.workbenches/letsagent/checks/01-recovery/check.md).
+From the source repository root, run the [recovery check](https://github.com/ewe-studios/ewe-skills/blob/master/.workbenches/letsagent/checks/01-recovery/check.md).
 
 ```sh
 python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -v
@@ -295,7 +319,8 @@ The [recovery tests](tests/test_recovery.py) use real Git pushes and fresh clone
 The [registry tests](tests/test_registry.py) check assignments. The [delivery tests](tests/test_delivery.py) check publication and cleanup.
 These tests use simulated product events.
 
-The [verification record](../../../.workbenches/letsagent/progress.md) separates product checks from these tests.
+The [verification record](https://github.com/ewe-studios/ewe-skills/blob/master/.workbenches/letsagent/progress.md) separates product checks from these tests.
 Claude Code 2.1.346 runs the project hooks with a local test model and requests one correction.
-Codex 0.177.4 discovers nine project hooks. The test leaves individual hook trust unchanged.
+The earlier test with Codex 0.177.4 covers nine Python handlers. It leaves individual hook trust unchanged.
+That test excludes the new writing command.
 A complete live handover between both products still needs verification in both directions.

@@ -100,7 +100,7 @@ Do not repeat the cycle here.
 ## Checks
 
 The workbench owns the checks. Use the checks that `WORKBENCH.md` or `STORY.md` names.
-The check contract is in [Coordinator.md](../../letsbegin/Coordinator.md) section 7 and `letsbegin/templates/check.md`.
+Use the [check contract](../../letsbegin/Coordinator.md#7-the-check-contract) and [check template](../../letsbegin/templates/check.md).
 Do not repeat the check steps here.
 
 If a repeatable check is missing, add it to the workbench.

@@ -773,4 +773,4 @@ jobs:
 
 ---
 
-*Related: See `SKILL.md` for complete Django models guide*
+See [Python Django Models](../SKILL.md).

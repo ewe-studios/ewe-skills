@@ -14,7 +14,7 @@ Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.m
 ## What is here
 
 - **`AGENTS.md`** is the entry point. It sends the main model and the worker to their role guide.
-- **`agents/`** holds the main agent and worker agent guides.
+- The [main agent](ewe-skills/skills/letsagent/agents/main-agent.md), [worker](ewe-skills/skills/letsagent/agents/worker-agent.md) and [temporary state writer](ewe-skills/skills/letsagent/agents/state-writer.md) share one set of role guides.
 - **`ewe-skills/skills/`** holds the skills. A skill is a directory with a `SKILL.md` file.
 - **`ewe-skills/skills/letsbegin/`** holds the coordinator, the story skill, the task skill, and the workbench templates.
 - **`templates/`** holds older specification templates. New work uses `letsbegin/templates/`.
@@ -26,14 +26,15 @@ Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.m
 ├── README.md
 ├── AGENTS.md
 ├── CHANGELOG.md
-├── agents/
-│   ├── main-agent.md          # The coordinator role
-│   └── worker-agent.md        # The worker role
 ├── ewe-skills/
 │   ├── .claude-plugin/plugin.json
 │   ├── .codex-plugin/plugin.json
 │   └── skills/
 │       ├── letsagent/         # Agent sessions and recovery
+│       │   └── agents/
+│       │       ├── main-agent.md
+│       │       ├── worker-agent.md
+│       │       └── state-writer.md
 │       ├── letsbegin/         # Coordinator, story, tasks, templates
 │       ├── letsimprove/       # Performance profiling and proof
 │       ├── rust/              # Rust skills
@@ -85,8 +86,11 @@ Start a session and enter `/ewe-skills:letsbegin`.
 
 ### Local checkout
 
-In either marketplace command, replace `ewe-studios/ewe-skills` with the absolute path to this checkout.
-Then run the plugin install command for your client.
+Run the marketplace command from your target project.
+Replace `ewe-studios/ewe-skills` with the absolute path to the repository root that contains the marketplace files.
+If this repository is a submodule, use the path to that submodule, such as `/path/to/project/.agents`.
+The marketplace selects the nested `ewe-skills/` plugin directory.
+Run the plugin installation command for your client in the target project.
 
 ## Skill guides
 
@@ -105,7 +109,7 @@ Each guide explains when to use the skill and what to provide. Start with the ta
 ### Implement, verify and deliver
 
 - [Implementation](ewe-skills/skills/systemic-implementation/README.md) · [Implementation practices](ewe-skills/skills/systemic-implementation/implementation-practices/README.md) · [Test-driven development](ewe-skills/skills/systemic-implementation/test-driven-development/README.md) · [Verification](ewe-skills/skills/systemic-verification/README.md)
-- [Code verification](ewe-skills/skills/systemic-verification/code-verification/README.md) · [Canvas capture](ewe-skills/skills/systemic-verification/headless-canvas-capture/README.md) · [Git workflow](ewe-skills/skills/git-workflow/README.md)
+- [Code verification](ewe-skills/skills/systemic-verification/code-verification/README.md) · [Canvas capture](ewe-skills/skills/systemic-verification/headless-canvas-capture/README.md) · [Git workflow](ewe-skills/skills/git-workflow/README.md) · [Performance measurement](ewe-skills/skills/letsimprove/README.md)
 
 ### Rust
 
@@ -224,15 +228,20 @@ Do not add an index that only repeats the index one level down.
 
 ### Add an agent role
 
-Create `agents/<role>.md` and follow the format of `main-agent.md` or `worker-agent.md`.
+Keep role definitions in `ewe-skills/skills/letsagent/agents/`. Use the [worker guide](ewe-skills/skills/letsagent/agents/worker-agent.md) as a model.
+Projects that mount this repository at `.agents/` use `.agents/ewe-skills/skills/letsagent/agents/`.
+The installer copies the three supported roles into `.agentbench/tools/agents/`.
+For a new role, update the [installer and hooks](ewe-skills/skills/letsagent/scripts/hooks.py) and [installation tests](ewe-skills/skills/letsagent/tests/test_hooks.py).
+Edit the packaged guides. Local edits to installed copies can prevent an upgrade.
 
 ## Key documents
 
 | Document | Purpose |
 | --- | --- |
 | `AGENTS.md` | The entry point and the role guide selection |
-| `agents/main-agent.md` | The coordinator role |
-| `agents/worker-agent.md` | The worker role |
+| [Main agent](ewe-skills/skills/letsagent/agents/main-agent.md) | The coordinator role |
+| [Worker agent](ewe-skills/skills/letsagent/agents/worker-agent.md) | An assignment or supervision of other workers |
+| [Temporary state writer](ewe-skills/skills/letsagent/agents/state-writer.md) | One delegated record update |
 | `ewe-skills/skills/letsbegin/SKILL.md` | The coordinator skill |
 | `ewe-skills/skills/letsbegin/Coordinator.md` | The order, the gates, and the check contract |
 | `ewe-skills/skills/letsbegin/skills.md` | The skills map |

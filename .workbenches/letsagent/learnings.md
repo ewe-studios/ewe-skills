@@ -8,3 +8,21 @@
 - Codex reviews hook definitions separately from project trust. Discovery alone does not prove execution.
 - Installing the plugin makes the skill available. The project needs a separate hook installation before Codex can list its entries.
 - The repository contains one runner skill outside the plugin. Include it separately in the [skill index](../../README.md).
+
+## Shared role guides
+
+The plugin includes only its own directory. Separate repository guides let the two versions diverge.
+Keep the three role sources together in [letsagent](../../ewe-skills/skills/letsagent/agents/).
+Compare installed guides with the source bytes after installation and upgrades.
+[Issue 26](https://github.com/ewe-studios/ewe-skills/issues/26) tracks the original duplication.
+
+The repository runner stays outside the plugin. Its guide belongs in the repository index only.
+The plugin map uses the name from each skill and resolves paths from the plugin skills directory.
+[Issue 27](https://github.com/ewe-studios/ewe-skills/issues/27) tracks outdated references.
+
+## Installing writing prompts
+
+Two handlers share UserPromptSubmit. Moving the checkpoint handler on reinstall changes the order.
+Keep the first unconditional handler in place. Preserve compatible settings and unrelated handlers.
+[Issue 29](https://github.com/ewe-studios/ewe-skills/issues/29) tracks this correction.
+A project can start outside Git. Writing-only mode uses the explicit project directory and leaves parent projects unchanged.

@@ -4,6 +4,21 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-15 - Shared agent roles (2.9.1)
+
+The letsagent installer adds the [writing reminder](ewe-skills/skills/letsagent/README.md#review-the-writing-reminder) to both products on `install`, `begin` and `resume`.
+Each letsbegin start or resume checks the reminder. It uses `install --writing-only` for missing or duplicate commands.
+This option preserves existing session hooks and settings.
+
+The repository and both plugins now use the same [main](ewe-skills/skills/letsagent/agents/main-agent.md) and [worker](ewe-skills/skills/letsagent/agents/worker-agent.md) guides.
+The guides cover work with and without an active letsagent session.
+Projects with direct links to `agents/` must point to `ewe-skills/skills/letsagent/agents/` instead.
+
+Update the plugin. Run [the project installer](ewe-skills/skills/letsagent/README.md#install-project-hooks) from the updated skill to refresh local guides.
+The installer preserves local edits and reports conflicts.
+
+---
+
 ## 2026-12-15 - Agent sessions (2.9.0)
 
 Add letsagent for Codex and Claude Code. Restore worker assignments from Git.

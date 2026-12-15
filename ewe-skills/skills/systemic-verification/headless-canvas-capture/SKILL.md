@@ -21,8 +21,8 @@ to prove that they work offline. It covers the waits that make a WebGL frame
 stable, the flags that enable software rendering, and the checks that catch a
 blank panel before a screenshot ships.
 
-The same pattern produces documentation images, board thumbnails, and the
-`verify-sampler-offline.mjs` report.
+Use the pattern for documentation images, board thumbnails and offline checks.
+The examples call the project script `verify-sampler-offline.mjs`.
 
 ## When to Use
 
@@ -148,7 +148,7 @@ documentation claim.
 
 ### 7. Capture inside an iframe
 
-The springboard hosts explorations in an iframe. Use `frameLocator`.
+The [Local Research Hub](../../researching/local-research-hub/SKILL.md) displays each page in an embedded frame. Use `frameLocator`.
 
 ```js
 const frame = page.frameLocator('#stage');
@@ -209,5 +209,5 @@ reader will use, and state which ones passed.
 
 - Playwright screenshots: <https://playwright.dev/docs/screenshots>
 - Chrome SwiftShader flag: `--enable-unsafe-swiftshader`
-- Existing scripts: `src.wavedash/tooling/shot-sampler.mjs`,
-  `src.wavedash/tooling/capture-island.mjs`
+- Example script names from the external `src.wavedash` project include `tooling/shot-sampler.mjs` and `tooling/capture-island.mjs`.
+  This plugin supplies the examples above. Create your own capture script in the target project.

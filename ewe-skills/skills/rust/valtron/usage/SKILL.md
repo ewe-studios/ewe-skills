@@ -10,10 +10,9 @@ metadata:
   last_updated: "2026-04-06"
   tags: [rust, valtron, async, task-iterator, stream-iterator, foundation-core, execution-model]
 tools: []
-assets:
-  - "bin/platform/src/gen_model_descriptors/mod.rs: Reference implementation of parallel task composition"
-  - "backends/foundation_db/src/backends/async_utils.rs: exec_future helper (sync escape hatch)"
-  - "infrastructure/foundation_core/src/valtron/: Valtron source code"
+files:
+  - ../iterators/SKILL.md: "Custom iterator adapters"
+  - ../../implementation/SKILL.md: "Streaming and generated types"
 ---
 
 # Rust Valtron Usage
@@ -32,7 +31,7 @@ Blocking should happen at **boundaries** — the outermost point where a concret
 
 Valtron's own rules on when a task may cross into async still apply — `Send + 'static` bounds, the `!Send` constraint (`run_future_iter`), and blocking only at boundaries (see the sections below). Native valtron `TaskIterator` state machines (e.g. protocol clients) stay valtron-native and are exposed to async callers through these adapters, not rewritten.
 
-**Streams, not buffers:** I/O bodies (HTTP, RPC, Docker, downloads) are returned as streams. Check the status first; never collect a whole body into memory except in tests or for a small body whose contents feed the next step. See `rust-clean-code/implementation` §6–7 (streaming bodies, generated types).
+**Streams, not buffers:** I/O bodies (HTTP, RPC, Docker, downloads) are returned as streams. Check the status first; never collect a whole body into memory except in tests or for a small body whose contents feed the next step. See sections 6 and 7 of [Rust Clean Implementation](../../implementation/SKILL.md).
 
 ### When Blocking Internally IS Acceptable
 
@@ -86,7 +85,7 @@ pub fn list_models(&self) -> Result<impl StreamIterator<D = Result<ModelInfo>, P
 ## State Tasks: the `#[task]` Functional Approach
 
 For an ordinary state machine, do **not** hand-write `impl TaskIterator` (see
-`rust-valtron-iterator` for when that is still the right call — combinators and
+[Rust Valtron Iterator Creation](../iterators/SKILL.md) for when that is still the right call — combinators and
 multi-source adapters). Instead write a single **transition function** and mark
 it `#[task]`:
 
@@ -354,7 +353,7 @@ let config_results = collect_result(config_stream); // Vec<Option<Config>>
 
 When multiple tasks have the same output type, compose them with `execute_collect_all` for parallel execution with synchronized collection.
 
-**Reference implementation:** `bin/platform/src/gen_model_descriptors/mod.rs`
+In ewe_platform, see `execute_collect_all` in `backends/foundation_core/src/valtron/executors/sendables.rs`.
 
 ```rust
 // Each task is a Box<dyn TaskIterator<Ready=Vec<ModelEntry>, Pending=FetchPending, ...>>
@@ -739,9 +738,9 @@ A task that returns `TaskStatus::Depends(readiness)` parks. The executor then gi
 the readiness a **waker for that task** (`EventReadiness::register(&ReadinessWaker)`),
 the same pattern as `std::task::Waker`. The source keeps the waker and calls
 `waker.wake()` when it becomes ready or closes. The wake reaches only that task's
-executor thread. Nothing outside `foundation_core/src/valtron/` calls an executor
-function (`request_executor_resume`, `resume_idle`, `idle_wake` are private; a CI guard,
-`scripts/ci/check_executor_wake.py`, fails the build if they appear elsewhere).
+executor thread. Keep executor wake calls inside `backends/foundation_core/src/valtron/`.
+In ewe_platform, the `check-executor-wake` task checks this rule.
+See `backends/foundation_ci/src/execution/guards.rs`.
 
 - Parking on a queue: use `EventQueue<T>` (`push`, `pop`, `close` wake the right side);
   park on `queue.readiness()` (waits for an item) or `queue.vacancy()` (waits for room).
@@ -1123,7 +1122,7 @@ pub fn list_models(client: &SimpleHttpClient) -> Result<ApiStream<ModelInfo>> {
 
 ### Reference Implementation Pattern
 
-From `backends/foundation_deployment/src/providers/prisma_postgres/clients/mod.rs`:
+This example shows how a generated client returns a stream.
 
 ```rust
 pub fn get_v1_compute_services_execute(
@@ -1269,7 +1268,7 @@ pub async fn get_user_async(conn: Arc<DbConn>, id: &str) -> Result<Option<User>>
 
 ### Pattern 4: Using `schedule_future` helper (when available)
 
-If `schedule_future` is available (e.g., in `foundation_db::async_utils`), it wraps the `from_future` + `execute` + `map` pipeline:
+If the project provides `schedule_future`, it wraps the `from_future` + `execute` + `map` pipeline:
 
 ```rust
 pub async fn get_async<V: DeserializeOwned>(&self, key: &str) -> StorageResult<Option<V>> {
@@ -1554,4 +1553,4 @@ All valtron pool tests use unnamed `#[serial_test::serial]` because the pool is 
 ---
 
 _Created: 2026-03-28_
-_Reference implementations: bin/platform/src/gen_model_descriptors/mod.rs, backends/foundation_db/src/backends/_
+See `backends/foundation_core/src/valtron/` in ewe_platform for the current implementation.

@@ -15,13 +15,21 @@ files: []
 
 # Git Workflow
 
+## Assign delivery
+
+Only the [main agent](../letsagent/agents/main-agent.md) stages, commits, pushes and verifies remote delivery.
+[Workers](../letsagent/agents/worker-agent.md) report changes, checks, evidence and blockers to their supervisor and main agent.
+A worker who supervises other workers keeps the same delivery limits.
+Local checkpoint reminders never trigger a commit.
+
 ## Commit and push
 
 1. Verify the unit with the workbench checks.
-2. Stage only the files for the unit.
+2. Stage the unit and pending changes from `.workbenches/` and `.agentbench/`. Review additions, edits and deletions.
+   Keep unrelated changes, `.worktrees/` and other nested checkouts out of the parent commit.
 3. Commit with a short subject and a short body.
 4. Push the branch.
-5. Confirm the commit on the remote.
+5. Confirm the commit and intended files on the remote branch.
 
 Do not commit on the default branch. Create a branch first.
 Commit one unit at a time. Do not mix two units in one commit.
@@ -43,7 +51,7 @@ The SuperAdmin can transfer the sole TenantOwner. The transfer replaces
 the former owner's policies in one transaction.
 ```
 
-No artificial-intelligence attribution. Do not add `Co-Authored-By: Claude`, `Co-Authored-By: Codex`, `Generated with Claude Code`, `Generated with Codex`, or a tool link.
+Omit tool credits, attribution lines and tool links.
 Write the commit as a person wrote it.
 
 ## Safety
@@ -64,20 +72,8 @@ Allowed:
 
 ## Correct your own commit
 
-Before the push:
-
-1. `git reset --soft HEAD~1`. The changes stay staged.
-2. Make the fix.
-3. `git add` the files.
-4. Commit again.
-5. Push.
-
-After the push on your own feature branch:
-
-1. Amend the commit.
-2. `git push --force-with-lease`.
-
-Do not rewrite a branch that another person uses.
+Review any correction and repeat the affected checks. Commit the correction separately.
+Push the new commit and verify the remote files. Preserve existing shared history.
 
 ## Merge conflict
 
@@ -94,5 +90,8 @@ Report a failure that you cannot fix. Do not retry without end and do not force.
 
 ## Confirm
 
-After the push, run `git status` and `git log origin/<branch>..HEAD`.
-An empty log means the remote has the commit.
+Compare `git rev-parse HEAD` with the identifier from `git ls-remote origin refs/heads/<branch>`.
+Replace `<branch>` with the assigned branch name.
+Check the file list with `git show --name-status HEAD`. Report the verified commit and any remaining local changes.
+If the remote identifier differs, inspect the branch before reporting success.
+Keep local files until you verify delivery.

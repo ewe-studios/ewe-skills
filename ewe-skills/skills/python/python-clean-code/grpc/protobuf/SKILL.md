@@ -457,8 +457,8 @@ make protoc
 - Integration with Django (ProtobufEnumField)
 
 **Adaptation:** Integrated with existing Python skills:
-- Type hints from python-clean-implementation
-- Django patterns from python-django-models
+- Type hints from [Python Clean Implementation](../../implementation/SKILL.md)
+- Django patterns from [Python Django Models](../../django/models/SKILL.md)
 
 **New Standard:** All protobuf imports must follow these patterns.
 

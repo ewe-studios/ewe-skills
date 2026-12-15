@@ -688,21 +688,21 @@ exclude_lines = [
 
 ## Integration with Other Skills
 
-### From python-testing-excellence
+### From [Python Testing Excellence](../../testing/SKILL.md)
 
 - Docker/docker-compose for real databases (FIRST priority)
 - Real code over mocks philosophy
 - pytest patterns and fixtures
 - Property-based testing with Hypothesis
 
-### From python-django-models
+### From [Python Django Models](../models/SKILL.md)
 
 - Test base model classes (UUID, timestamps, soft delete)
 - Test query optimization (select_related, prefetch_related)
 - Test N+1 query prevention
 - Factory-Boy for model instances
 
-### From python-django-configuration
+### From [Python Django Configuration](../configuration/SKILL.md)
 
 - Test feature flags with @override_settings
 - Test multi-tenancy with BRAND settings
@@ -842,9 +842,9 @@ def test_get_posts_with_authors__no_n_plus_one():
 - Test organization (unit/ and integration/ directories)
 
 **Adaptation:** Integrated with existing Python skills:
-- Docker testing from python-testing-excellence
-- Model testing from python-django-models
-- Configuration testing from python-django-configuration
+- Docker testing from [Python Testing Excellence](../../testing/SKILL.md)
+- Model testing from [Python Django Models](../models/SKILL.md)
+- Configuration testing from [Python Django Configuration](../configuration/SKILL.md)
 - Real code over mocks philosophy throughout
 
 **New Standard:** All Django tests must follow these patterns.

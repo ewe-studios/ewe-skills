@@ -1,7 +1,11 @@
 # Skills map
 
 The coordinator reads this map. It gives an agent only the skills that the task needs.
-All paths are relative to `.agents/ewe-skills/skills/`.
+Resolve the paths below from the directory that contains `letsbegin/`.
+An installed plugin uses its own `skills/` directory.
+A source checkout uses `ewe-skills/skills/`. A project with the repository at `.agents/` uses `.agents/ewe-skills/skills/`.
+Use the [main agent](../letsagent/agents/main-agent.md) or [worker](../letsagent/agents/worker-agent.md) guide for the assigned role.
+Use the [state writer](../letsagent/agents/state-writer.md) guide for a delegated record update.
 
 ## How to use the map
 
@@ -41,7 +45,7 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 | Rust Valtron | `rust/valtron/SKILL.md` | Use or extend Valtron. It indexes the Valtron skills. |
 | Rust Valtron Iterator Creation | `rust/valtron/iterators/SKILL.md` | Implement a `TaskIterator` or `StreamIterator`. |
 | Rust Valtron Usage | `rust/valtron/usage/SKILL.md` | Use Valtron in sync or async code. |
-| Deterministic Simulation Testing | `rust/tokio/dst/SKILL.md` | Test a distributed Rust system with turmoil. |
+| Deterministic Simulation Testing (Tokio/Rust) | `rust/tokio/dst/SKILL.md` | Test a distributed Rust system with turmoil. |
 
 ## Python
 
@@ -63,6 +67,7 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 
 | Skill | Path | Use when |
 | --- | --- | --- |
+| Lets Design | `letsdesign/SKILL.md` | Design or review an interface and verify the result. |
 | Mobile Designing | `mobile-designing/SKILL.md` | Choose the Android or iOS design skill. |
 | Games | `games/SKILL.md` | Choose a game design skill. |
 | Researching | `researching/SKILL.md` | Choose a research skill. |

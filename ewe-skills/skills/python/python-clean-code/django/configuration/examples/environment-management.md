@@ -674,4 +674,4 @@ Staging and Production require:
 
 ---
 
-*Related: See `SKILL.md` for complete Django configuration guide*
+See [Python Django Configuration](../SKILL.md).

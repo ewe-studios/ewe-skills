@@ -38,7 +38,7 @@ already present.
 
 ## Usage Type
 
-**TEMPLATE.** Copy `serve.mjs` and adapt the route table and rail items.
+**Template.** Create `serve.mjs` from the server example below. Adapt the route table and navigation to your project.
 
 ## Core Concepts
 
@@ -200,7 +200,7 @@ on the shell. The stage stays full width. Close the drawer after a route change.
 
 ## Step-by-Step Guide
 
-1. Put `serve.mjs` at the repository root.
+1. Create `serve.mjs` and `index.html` in the directory you want to serve.
 2. Run `node serve.mjs` and confirm `index.html` loads.
 3. Create the portal shell: rail, top bar, stage.
 4. Write the route table with every page.
@@ -249,4 +249,4 @@ The rail and the router drift. Keep one map.
 
 - Node HTTP: <https://nodejs.org/api/http.html>
 - HTTP range requests: <https://developer.mozilla.org/en-US/docs/Web/HTTP/Range_requests>
-- Example portal: `index.html` at the repository root
+- Follow the [local site guide](README.md) to prepare your own portal files.

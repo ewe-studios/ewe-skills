@@ -28,4 +28,4 @@ def HealthCheck(self, request, context):
 
 ---
 
-*Related: See SKILL.md for complete patterns*
+See [Python gRPC Services](../SKILL.md).

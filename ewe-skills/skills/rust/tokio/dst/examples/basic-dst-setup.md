@@ -598,5 +598,5 @@ This guide covered:
 
 ---
 
-*This guide is part of the DST Tokio Rust skill*
+*See [Deterministic Simulation Testing (Tokio/Rust)](../SKILL.md).*
 *Last Updated: 2026-01-28*

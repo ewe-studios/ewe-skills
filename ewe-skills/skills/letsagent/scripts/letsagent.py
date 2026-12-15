@@ -69,9 +69,14 @@ def commands() -> argparse.ArgumentParser:
 def main() -> int:
     args = commands().parse_args()
     try:
-        root = Path(registry.git(args.root or Path.cwd(), "rev-parse", "--show-toplevel")).resolve()
-        if args.root and args.root.resolve() != root:
-            raise ValueError("Pass the Git checkout root to --root.")
+        if args.command == "install" and args.writing_only and args.root:
+            root = args.root
+            if not root.is_dir() or root.resolve() != root.absolute():
+                raise ValueError("Pass an existing project directory without symbolic links to --root.")
+        else:
+            root = Path(registry.git(args.root or Path.cwd(), "rev-parse", "--show-toplevel")).resolve()
+            if args.root and args.root.resolve() != root:
+                raise ValueError("Pass the Git checkout root to --root.")
         result = args.handler(root, args)
         print(json.dumps(result, ensure_ascii=False))
         return 0

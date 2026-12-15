@@ -38,4 +38,4 @@ uv add --dev pytest       # Add dev dependency
 
 ---
 
-*Related: See SKILL.md for complete workflows*
+See [Python Monorepo Structure](../SKILL.md).
