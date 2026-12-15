@@ -63,3 +63,10 @@ A fresh clone restores the published records. Resume rebuilds the local lookup i
 
 [Issue 35](https://github.com/ewe-studios/ewe-skills/issues/35) shows how a warning about stale reminders can interrupt active work.
 Limit the warning to the reminder. Recheck temporary blockers separately from explicit owner holds.
+
+## Discovery and pointer publication
+
+- The [pointer](stories/01-resume-work/plans/05-master-discovery.md) identifies a remote checkpoint. The assigned checkout owns the active registry.
+- A retry can follow a successful push and an interrupted request. Check the remote branch and open request before retrying.
+- A Git worktree move preserves its private Git directory. A separate checkout can contain identical records but has another Git directory.
+- Verify the Git directory, previous owner and vacant old path before changing the session route after an authorized move.

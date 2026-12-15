@@ -1,7 +1,7 @@
 # Start from master and publish the current workbench
 
-This draft and diagram await owner approval. See the [proposed examples](../features/05-master-discovery.md).
-This proposal extends the [worktree rules](04-worktree-records.md). Discovery precedes the request for an assigned checkout.
+The owner approves this plan and diagram on 2026-12-15. See the [examples](../features/05-master-discovery.md).
+This plan extends the [worktree rules](04-worktree-records.md). Discovery precedes the request for an assigned checkout.
 
 ## What the owner merges
 

@@ -52,5 +52,5 @@ The [recovery check](checks/01-recovery/check.md#main-and-worker-worktrees) cove
 
 ## Start from master
 
-Review the proposed [examples](stories/01-resume-work/features/05-master-discovery.md) and [plan with diagram](stories/01-resume-work/plans/05-master-discovery.md).
-The owner must approve the plan and diagram before implementation.
+Review the [examples](stories/01-resume-work/features/05-master-discovery.md) and [plan with diagram](stories/01-resume-work/plans/05-master-discovery.md).
+The owner approves the plan and diagram on 2026-12-15.

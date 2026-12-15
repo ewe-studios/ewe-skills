@@ -3,7 +3,7 @@
 Context: I want to start on `master` and continue the right [assignment](../STORY.md).
 A pointer in `.agentbench` identifies the workbench, its main worktree, branch and saved session records.
 
-These examples accompany the [draft plan](../plans/05-master-discovery.md). They await owner review.
+The owner approves these examples with the [plan](../plans/05-master-discovery.md) on 2026-12-15.
 
 ## Laws
 

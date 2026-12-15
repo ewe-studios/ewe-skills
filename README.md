@@ -51,10 +51,11 @@ Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.m
 ## Manage agent sessions
 
 Use [letsagent](ewe-skills/skills/letsagent/README.md) with an existing letsbegin workbench.
-A worktree is a directory that holds one checkout. Start in the main agent's assigned Git worktree.
+A worktree is a directory that holds one checkout. On `master`, [find the assigned checkout](ewe-skills/skills/letsagent/README.md#discover) before setup.
 Use a linked checkout at `[project]/.worktrees/<name>` for every agent, even after cloning.
 The branch must match `<name>` exactly. For example, use branch `gallery` in `.worktrees/gallery`.
-Use a named feature branch. Never start on `master`. Letsagent does not create worktrees automatically.
+Use the workbench name for the main branch and directory. Ask the owner before creating or renaming a checkout.
+After each begin or resume, the main agent [publishes the pointer](ewe-skills/skills/letsagent/README.md#publish-pointer) separately from project changes.
 The main and worker records show each worktree path relative to the primary project directory.
 The main agent manages workers and publishes their records with project changes.
 Workers in linked checkouts [save their records in the main worktree](ewe-skills/skills/letsagent/README.md#use-the-assigned-worktree).
