@@ -1,0 +1,162 @@
+"""Exercise recovery through the installed command and isolated Git repositories."""
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SKILL = Path(__file__).resolve().parents[1]
+
+
+class Sessions(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(dir=SKILL)
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.git("init", "-q")
+        (self.root / ".workbenches/demo").mkdir(parents=True)
+        self.session = "first"
+        self.script = SKILL / "scripts/letsagent.py"
+        self.call("begin", "--harness", "claude")
+        self.script = self.root / ".agentbench/tools/letsagent.py"
+        self.records = self.root / ".agentbench/demo"
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.root, text=True)
+
+    def call(self, command, *args, error=False):
+        result = subprocess.run(
+            [sys.executable, str(self.script), command, "--workbench", "demo",
+             "--session", self.session, *args],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        if error:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("Traceback", result.stderr)
+            return result.stderr
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def state(self):
+        return json.loads((self.records / "agents.json").read_text())
+
+    def worker(self, name, *args):
+        return self.call("register", "--name", name, "--agent-id", "id-" + name, *args)
+
+    def test_decision_survives_repeated_begin_without_commit(self):
+        self.call("checkpoint", "--note", "Owner selects one main agent.", "--revision", "0")
+        self.call("begin", "--harness", "claude")
+        self.call("checkpoint", "--note", "stale", "--revision", "0", error=True)
+        text = (self.records / "main-agent.md").read_text()
+        self.assertIn("Owner selects one main agent.", text)
+        self.assertNotIn("stale", text)
+        self.assertFalse(self.git("ls-files"))
+
+    def test_concurrent_registration_and_delegated_notes(self):
+        self.worker("lead")
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda name: self.worker(name, "--parent", "lead"), ["a", "b"]))
+        self.worker("scribe", "--role", "state-writer", "--parent", "a")
+        self.call("register", "--name", "bad", "--parent", "scribe", error=True)
+        with ThreadPoolExecutor(2) as pool:
+            a = pool.submit(self.call, "checkpoint", "--name", "a", "--writer", "scribe", "--note", "delegated")
+            b = pool.submit(self.call, "checkpoint", "--name", "b", "--note", "direct")
+            a.result()
+            b.result()
+        self.assertIn("delegated", (self.records / "workers/a.md").read_text())
+        self.assertIn("direct", (self.records / "workers/b.md").read_text())
+        self.assertEqual(self.state()["agents"]["scribe"]["status"], "completed")
+        self.call("checkpoint", "--name", "scribe", "--note", "repeat", error=True)
+
+    def test_recover_nested_workers_on_another_product(self):
+        self.worker("lead")
+        self.worker("linux", "--parent", "lead")
+        self.worker("mac", "--parent", "lead")
+        self.call("checkpoint", "--name", "linux", "--status", "blocked", "--note", "Need browser.")
+        self.call("checkpoint", "--name", "mac", "--status", "completed", "--note", "done", error=True)
+        self.call("checkpoint", "--name", "mac", "--status", "completed", "--note", "done", "--evidence", "131 checks pass")
+        self.git("add", ".")
+        self.git("-c", "user.email=fixture@example.com", "-c", "user.name=Fixture", "commit", "-qm", "Save records")
+        clone = self.root / "clone"
+        self.git("clone", "-q", "--no-local", ".", str(clone))
+        self.root = clone
+        self.records = clone / ".agentbench/demo"
+        self.script = clone / ".agentbench/tools/letsagent.py"
+        self.session = "replacement"
+        self.call("stop", "--verified", error=True)
+        self.call("resume", "--harness", "codex", error=True)
+        response = self.call("resume", "--harness", "codex", "--takeover")
+        self.assertEqual(set(response["resume"]), {"lead", "linux"})
+        self.assertEqual(self.state()["agents"]["linux"]["parent"], "lead")
+        self.assertIn("Need browser.", (self.records / "workers/linux.md").read_text())
+        self.assertEqual(self.state()["main_agent"]["session_id"], "replacement")
+        self.assertIn("first", str(self.state()["main_agent"]["history"]))
+
+    def test_destroy_requires_handover_and_stop_requires_verification(self):
+        self.worker("test")
+        self.call("checkpoint", "--name", "test", "--status", "waiting", "--note", "Which browser?")
+        self.call("stop", "--verified")
+        self.assertEqual(self.state()["status"], "stopping")
+        self.call("destroy")
+        self.assertEqual(self.state()["status"], "destroying")
+        self.call("checkpoint", "--name", "test", "--status", "paused", "--note", "Save tests.")
+        self.call("destroy", "--reason", "Owner leaves.")
+        self.assertEqual(self.state()["status"], "destroyed")
+        self.call("resume", "--harness", "claude")
+        self.call("checkpoint", "--name", "test", "--status", "completed", "--note", "done", "--evidence", "Tests pass.")
+        self.call("stop")
+        self.assertEqual(self.state()["status"], "stopping")
+        self.call("stop", "--verified")
+        self.assertEqual(self.state()["status"], "stopped")
+
+    def test_reject_path_escape_and_symlink(self):
+        self.call("register", "--name", "../x", error=True)
+        self.call("register", "--name", "x", "--worktree", "../external", error=True)
+        self.call("begin", "--workbench", "../x", "--harness", "claude", error=True)
+        target = self.root / "target"
+        target.mkdir()
+        (self.records / "workers").mkdir(exist_ok=True)
+        (self.records / "workers/x.md").symlink_to(target / "note")
+        self.call("register", "--name", "x", error=True)
+        self.assertFalse((target / "note").exists())
+
+    def test_acknowledgement_never_writes_a_note_or_increments_revision(self):
+        original = self.state()
+        note = (self.records / "main-agent.md").read_bytes()
+        result = subprocess.run(
+            [sys.executable, str(self.script), "hook", "--harness", "claude"],
+            input=json.dumps({"hook_event_name": "UserPromptSubmit", "session_id": self.session}),
+            cwd=self.root, text=True, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.state()["main_agent"]["pending"])
+        self.call("checkpoint", "--current", "--status", "blocked", error=True)
+        self.call("checkpoint", "--current", "--note", "change", error=True)
+        self.call("checkpoint", "--current")
+        self.assertEqual(self.state(), original)
+        self.assertEqual((self.records / "main-agent.md").read_bytes(), note)
+
+    def test_takeover_preserves_failed_delegation_and_rejects_retired_identity(self):
+        self.worker("test")
+        self.worker("writer", "--parent", "test", "--role", "state-writer")
+        self.session = "new-main"
+        report = self.call("resume", "--harness", "claude", "--takeover")
+        self.assertEqual(report["resume"], ["test"])
+        self.assertTrue(report["agents"]["test"]["pending"])
+        self.assertIsNone(report["agents"]["test"]["agent_id"])
+        self.call("register", "--name", "test", "--agent-id", "id-test", error=True)
+        self.call("register", "--name", "test", "--agent-id", "new")
+        self.assertEqual(self.state()["agents"]["test"]["agent_id"], "new")
+
+    def test_owner_resumes_while_worker_remains_active(self):
+        self.worker("test")
+        subprocess.run([sys.executable, str(self.script), "hook", "--harness", "claude"],
+                       input=json.dumps({"hook_event_name": "SessionEnd", "session_id": self.session}),
+                       cwd=self.root, text=True, capture_output=True, check=True)
+        self.assertTrue(self.state()["main_agent"]["session_ended"])
+        self.call("resume", "--harness", "claude")
+        self.assertFalse(self.state()["main_agent"]["session_ended"])
+        self.assertEqual(self.state()["agents"]["test"]["agent_id"], "id-test")

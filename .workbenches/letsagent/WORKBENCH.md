@@ -1,0 +1,31 @@
+---
+workbench: letsagent
+created: 2026-12-15
+status: verification
+stack: [python]
+---
+
+# Manage agent sessions
+
+## Purpose
+
+[Continue a workbench from Git](GOAL.md).
+
+## Order
+
+1. Review the [story](stories/01-resume-work/STORY.md), [scenarios](stories/01-resume-work/features/01-lifecycle.md) and [plan](stories/01-resume-work/plans/01-lifecycle.md).
+2. Obtain explicit plan approval before implementation.
+3. Verify all scenarios in both products and check the remote commit.
+
+## Skills
+
+Use letsbegin for coordination and letsbegin/story for the story.
+Use python/python-clean-code and its testing guide for implementation and verification.
+
+## Current focus
+
+See [progress](progress.md) and [lessons](learnings.md).
+
+## Verification
+
+Run the [recovery check](checks/01-recovery/check.md). Record live product results separately from local simulations.

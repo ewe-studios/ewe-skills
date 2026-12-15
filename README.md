@@ -1,10 +1,15 @@
 # Ewe Skills
 
-> Skills and a workbench coordinator for AI coding agents.
+> Guides for planning, building and checking software with coding agents.
 
 This repository holds the `ewe-skills` plugin.
-It gives an agent a workbench: a place for stories, tasks, checks, and shared tools.
+A workbench keeps the stories, tasks, checks and shared tools for one outcome together.
 The main model is the coordinator. It decides the order and guards each step.
+
+Start with [letsbegin](ewe-skills/skills/letsbegin/README.md) to organize the work.
+Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.md)** to manage workers and resume from Git.
+
+[Install the plugin](#install) · [Manage agent sessions](#manage-agent-sessions) · [Browse all skill guides](#skill-guides)
 
 ## What is here
 
@@ -28,6 +33,7 @@ The main model is the coordinator. It decides the order and guards each step.
 │   ├── .claude-plugin/plugin.json
 │   ├── .codex-plugin/plugin.json
 │   └── skills/
+│       ├── letsagent/         # Agent sessions and recovery
 │       ├── letsbegin/         # Coordinator, story, tasks, templates
 │       ├── letsimprove/       # Performance profiling and proof
 │       ├── rust/              # Rust skills
@@ -40,6 +46,20 @@ The main model is the coordinator. It decides the order and guards each step.
 │       └── git-workflow/
 └── templates/                 # Older specification templates
 ```
+
+## Manage agent sessions
+
+Use [letsagent](ewe-skills/skills/letsagent/README.md) with an existing letsbegin workbench.
+The main agent manages workers and publishes their records with project changes.
+
+| Product | Begin | Resume |
+| --- | --- | --- |
+| Codex | `$ewe-skills:letsagent begin demo` | `$ewe-skills:letsagent resume demo` |
+| Claude Code | `/ewe-skills:letsagent begin demo` | `/ewe-skills:letsagent resume demo` |
+
+Replace demo with your workbench name. Use stop for normal closure or destroy for immediate handover.
+Begin installs local Python commands and hooks in the project. Review new Codex hooks with `/hooks`.
+Another computer needs the latest pushed branch. Local reminders do not publish changes.
 
 ## Install
 
@@ -67,6 +87,42 @@ Start a session and enter `/ewe-skills:letsbegin`.
 
 In either marketplace command, replace `ewe-studios/ewe-skills` with the absolute path to this checkout.
 Then run the plugin install command for your client.
+
+## Skill guides
+
+Each guide explains when to use the skill and what to provide. Start with the task you want to complete.
+
+### Plan and coordinate work
+
+- [Workbenches](ewe-skills/skills/letsbegin/README.md) · [Stories](ewe-skills/skills/letsbegin/story/README.md) · [Specification by example](ewe-skills/skills/letsbegin/story/spec-by-example/README.md) · [Tasks](ewe-skills/skills/letsbegin/tasks/README.md)
+- [Agent sessions](ewe-skills/skills/letsagent/README.md) · [Research](ewe-skills/skills/researching/README.md) · [Local research hub](ewe-skills/skills/researching/local-research-hub/README.md)
+
+### Design screens and games
+
+- [Interface design](ewe-skills/skills/letsdesign/README.md) · [Ewe applications](ewe-skills/skills/letseweui/README.md) · [Mobile design](ewe-skills/skills/mobile-designing/README.md) · [Android](ewe-skills/skills/mobile-designing/android-material-design/README.md)
+- [iPhone](ewe-skills/skills/mobile-designing/ios-human-interface-design/README.md) · [Games](ewe-skills/skills/games/README.md) · [Reference art direction](ewe-skills/skills/games/reference-art-direction/README.md)
+
+### Implement, verify and deliver
+
+- [Implementation](ewe-skills/skills/systemic-implementation/README.md) · [Implementation practices](ewe-skills/skills/systemic-implementation/implementation-practices/README.md) · [Test-driven development](ewe-skills/skills/systemic-implementation/test-driven-development/README.md) · [Verification](ewe-skills/skills/systemic-verification/README.md)
+- [Code verification](ewe-skills/skills/systemic-verification/code-verification/README.md) · [Canvas capture](ewe-skills/skills/systemic-verification/headless-canvas-capture/README.md) · [Git workflow](ewe-skills/skills/git-workflow/README.md)
+
+### Rust
+
+- [Rust guide](ewe-skills/skills/rust/README.md) · [Directories and configuration](ewe-skills/skills/rust/directory-and-configuration/README.md) · [Implementation](ewe-skills/skills/rust/implementation/README.md) · [Testing](ewe-skills/skills/rust/testing/README.md)
+- [Tokio](ewe-skills/skills/rust/tokio/README.md) · [Deterministic simulation testing](ewe-skills/skills/rust/tokio/dst/README.md) · [Valtron](ewe-skills/skills/rust/valtron/README.md) · [Iterator creation](ewe-skills/skills/rust/valtron/iterators/README.md)
+- [Valtron usage](ewe-skills/skills/rust/valtron/usage/README.md)
+
+### Python
+
+- [Python guide](ewe-skills/skills/python/python-clean-code/README.md) · [Directories and configuration](ewe-skills/skills/python/python-clean-code/directory-and-configuration/README.md) · [Implementation](ewe-skills/skills/python/python-clean-code/implementation/README.md) · [Testing](ewe-skills/skills/python/python-clean-code/testing/README.md)
+- [Asynchronous code](ewe-skills/skills/python/python-clean-code/async/README.md) · [Shared repositories](ewe-skills/skills/python/python-clean-code/monorepo/README.md) · [Django configuration](ewe-skills/skills/python/python-clean-code/django/configuration/README.md) · [Django models](ewe-skills/skills/python/python-clean-code/django/models/README.md)
+- [Django testing](ewe-skills/skills/python/python-clean-code/django/testing/README.md) · [Protocol Buffers](ewe-skills/skills/python/python-clean-code/grpc/protobuf/README.md) · [Remote procedure call services](ewe-skills/skills/python/python-clean-code/grpc/services/README.md)
+
+### Repository only
+
+The [GitHub runners guide](skills/ci-github-runners/README.md) covers virtualization in continuous integration jobs.
+Use it from this checkout. The plugin excludes this guide.
 
 ## Use the workbench
 
@@ -136,7 +192,7 @@ Codex scans the `skills/` tree recursively.
 Both clients require the exact file name `SKILL.md`.
 
 When you add a nested skill, add its directory to the Claude `skills` list.
-Run `claude plugin validate .agents/ewe-skills` to see the list of skills that the plugin provides.
+From this repository root, run `claude plugin validate ./ewe-skills` to see the list of skills that the plugin provides.
 
 ## Core principles
 
@@ -154,10 +210,11 @@ Run `claude plugin validate .agents/ewe-skills` to see the list of skills that t
 ### Add a skill
 
 1. Create `ewe-skills/skills/<group>/<name>/SKILL.md`.
-2. Write the front matter: `name`, `description`, and `metadata.law`.
+2. Write the front matter with `name`, `description` and `metadata.law`.
+   Add a sibling `README.md` and link it from the skill guides above.
 3. Add the skill to `ewe-skills/skills/letsbegin/skills.md`.
 4. If the skill is nested, add its directory to the `skills` list in `.claude-plugin/plugin.json`.
-5. Run `claude plugin validate .agents/ewe-skills`.
+5. From this repository root, run `claude plugin validate ./ewe-skills`.
 
 ### Add a group index
 
@@ -188,7 +245,7 @@ Create `agents/<role>.md` and follow the format of `main-agent.md` or `worker-ag
 - Check the file name. It must be `SKILL.md`, exactly.
 - Check the folder. Claude Code scans one level under `skills/`.
 - Add a nested skill directory to the Claude `skills` list.
-- Run `claude plugin validate .agents/ewe-skills`.
+- From this repository root, run `claude plugin validate ./ewe-skills`.
 
 ### A check fails
 

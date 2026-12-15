@@ -1,7 +1,7 @@
 {
   "name": "ewe-skills",
-  "version": "2.8.0",
-  "description": "Run a workbench. Coordinate tasks, stories, and checks with letsbegin.",
+  "version": "2.9.0",
+  "description": "Manage workbenches with letsbegin and resume agent sessions with letsagent.",
   "license": "MIT",
   "author": {
     "name": "Ewe Studios"

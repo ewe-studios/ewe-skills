@@ -15,6 +15,7 @@ All paths are relative to `.agents/ewe-skills/skills/`.
 | Skill | Path | Use when |
 | --- | --- | --- |
 | lets-begin | `letsbegin/SKILL.md` | Start or resume a workbench. |
+| letsagent | `letsagent/SKILL.md` | Manage agent sessions and resume unfinished assignments. |
 | lets-begin-story | `letsbegin/story/SKILL.md` | Discuss and write a story. |
 | spec-by-example | `letsbegin/story/spec-by-example/SKILL.md` | Write a story and its features. |
 | lets-begin-task | `letsbegin/tasks/SKILL.md` | Run a task outside a story. |
