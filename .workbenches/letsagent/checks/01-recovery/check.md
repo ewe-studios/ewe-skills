@@ -41,6 +41,14 @@ Commit the work and both record directories. Resume in Codex from a fresh clone.
 Check that only the unfinished assignment resumes. Repeat with the products in reverse order.
 Record the product versions and evidence separately from simulated events.
 
+## Adoption
+
+Exercise both [adoption forms](../../stories/01-resume-work/features/02-adopt-and-coordinate.md) in isolated projects.
+Start with decisions and an active worker. Confirm the checkpoint retains the worker and its supervisor.
+Verify that the selected target adopts itself. Compare files before and after a rejected ownership conflict.
+Repeat the request. Confirm that the registry contains one assignment and one initial checkpoint.
+Fail the first publication, then retry. Clone the remote in a fresh directory and review the saved state.
+
 ## Failure meaning
 
 A missing checkpoint can lose an owner decision. An incorrect assignment state can repeat completed work.

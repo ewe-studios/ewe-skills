@@ -90,6 +90,10 @@ class Sessions(unittest.TestCase):
         self.call("resume", "--harness", "codex", error=True)
         response = self.call("resume", "--harness", "codex", "--takeover")
         self.assertEqual(set(response["resume"]), {"lead", "linux"})
+        reports = response["coordination"]["events"]
+        self.assertEqual([(row["number"], row["name"], row["status"]) for row in reports],
+                         [(1, "linux", "blocked"), (2, "mac", "completed")])
+        self.assertEqual(self.call("status")["coordination"]["events"], reports)
         self.assertEqual(self.state()["agents"]["linux"]["parent"], "lead")
         self.assertIn("Need browser.", (self.records / "workers/linux.md").read_text())
         self.assertEqual(self.state()["main_agent"]["session_id"], "replacement")
@@ -109,6 +113,9 @@ class Sessions(unittest.TestCase):
         self.call("checkpoint", "--name", "test", "--status", "completed", "--note", "done", "--evidence", "Tests pass.")
         self.call("stop")
         self.assertEqual(self.state()["status"], "stopping")
+        self.assertEqual(self.call("stop", "--verified")["status"], "stopping")
+        self.call("checkpoint", "--review-through", "1", "--remaining-work", "none",
+                  "--note", "I verify the results.")
         self.call("stop", "--verified")
         self.assertEqual(self.state()["status"], "stopped")
 
@@ -160,3 +167,52 @@ class Sessions(unittest.TestCase):
         self.call("resume", "--harness", "claude")
         self.assertFalse(self.state()["main_agent"]["session_ended"])
         self.assertEqual(self.state()["agents"]["test"]["agent_id"], "id-test")
+
+    def test_concurrent_completions_and_review_cursor(self):
+        self.worker("linux")
+        self.worker("mac")
+        def finish(name):
+            return self.call("checkpoint", "--name", name, "--status", "completed",
+                             "--note", "Finished.", "--evidence", name + " checks pass.")
+
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(finish, ("linux", "mac")))
+        reports = self.call("status")["coordination"]["events"]
+        self.assertEqual([row["number"] for row in reports], [1, 2])
+        self.assertEqual({row["name"] for row in reports}, {"linux", "mac"})
+        for row in reports:
+            self.assertTrue((self.root / row["record"]).is_file())
+        review = ("checkpoint", "--note", "Results verified.", "--remaining-work", "none", "--review-through")
+        for invalid in ("-1", "3"):
+            self.call(*review, invalid, error=True)
+        self.call(*review, "1", "--name", "linux", error=True)
+        self.call(*review, "1")
+        state = self.state()
+        self.assertEqual(state["coordination"]["events"], reports[1:])
+        self.assertEqual(state["coordination"]["remaining_work"], "unknown")
+        self.call(*review, "1")
+        self.assertEqual(self.state(), state)
+        self.call(*review, "2")
+        self.assertEqual(self.state()["coordination"]["events"], [])
+
+    def test_legacy_settings_and_repeat_blocker(self):
+        source = self.records / "agents.json"
+        state = self.state()
+        del state["coordination"]
+        source.write_text(json.dumps(state))
+        self.worker("linux")
+        blocked = ("checkpoint", "--name", "linux", "--status", "blocked", "--note")
+        first = self.call(*blocked, "Need browser.")
+        self.assertIn("idle agent", first["relay"])
+        self.worker("linux")
+        self.assertNotIn("relay", self.call(*blocked, "Need browser."))
+        update = self.call("checkpoint", "--name", "linux", "--note", "Documented the workaround.")
+        self.assertNotIn("relay", update)
+        self.assertEqual(self.state()["coordination"]["sequence"], 2)
+        self.call(*blocked, "Need display.")
+        state = self.state()
+        self.assertEqual(state["coordination"]["last_event"], 2)
+        for invalid in ([], [True], [0], ["5"]):
+            state["coordination"]["schedule"]["intervals_minutes"] = invalid
+            source.write_text(json.dumps(state))
+            self.assertIn("minutes", self.call("status", error=True))

@@ -1,6 +1,6 @@
 # Adopt a conversation and coordinate open work
 
-Draft for review with the [technical plan](../plans/03-adopt-and-coordinate.md).
+The owner approves these examples with the [technical plan](../plans/03-adopt-and-coordinate.md).
 
 As the owner, I want to make an existing conversation resumable without repeating its decisions.
 I want prompt attention when workers finish and fewer routine reminders during steady progress.
@@ -77,7 +77,6 @@ Feature: Adopt an existing conversation
     When the final review confirms no pending work
     Then the main agent receives the last result once
     And the system removes the owned timer and rejects stale messages
-```
 
   Scenario: A review overlaps a new completion
     Given the main agent reads events through number 7
@@ -94,3 +93,4 @@ Feature: Adopt an existing conversation
     When the main agent retries publication
     Then the local checkpoint and original assignments remain intact
     And the remote branch contains one adoption checkpoint
+```

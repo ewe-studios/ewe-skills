@@ -41,3 +41,11 @@ A project can start outside Git. Writing-only mode uses the explicit project dir
 An identifier alone does not establish control. The target conversation needs to confirm its project and session before it adopts work.
 A worker can finish a turn while its assignment remains open. Use assignment state and evidence before announcing completion.
 The worker stop hook cannot guarantee immediate delivery to the main agent. Retain unacknowledged results for the next supported main hook.
+
+## Session adoption and worker reviews
+
+- A session identifier selects a conversation. Only the selected conversation can confirm its identity and take ownership.
+- Check existing records before installing hooks. Repeat the ownership check under the registry lock to handle simultaneous requests.
+- A worker can finish while the main agent reviews an earlier result. Acknowledge only the last number the main agent reads.
+- Worker completion does not prove that the workbench is complete. Keep the timer while the main agent has ready work or unresolved blockers.
+- A local scheduler can check a deadline every minute without contacting a model. A queued request proves submission only.

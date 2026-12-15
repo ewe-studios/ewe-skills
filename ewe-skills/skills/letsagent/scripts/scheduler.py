@@ -47,12 +47,13 @@ def _quote(value: str) -> str:
     return r'''"$(printf '\045')"'''.join(map(shlex.quote, value.split("%")))
 
 
-def _cron(root, label, args, wanted):
+def _cron(root, label, args, wanted, minutes):
     import fcntl
 
     marker = f"# {label}".encode()
     command = " ".join(map(_quote, args))
-    line = f"*/5 * * * * {command} >/dev/null 2>&1 ".encode() + marker + b"\n"
+    minute = "*" if minutes == 1 else "*/5"
+    line = f"{minute} * * * * {command} >/dev/null 2>&1 ".encode() + marker + b"\n"
     if len(line) >= 1000:
         raise ValueError("The reminder exceeds the cron line length limit.")
     # Serialize changes from different repositories for this user.
@@ -84,12 +85,12 @@ def _cron(root, label, args, wanted):
         os.close(handle)
 
 
-def _launchd(root, label, args, wanted):
+def _launchd(root, label, args, wanted, minutes):
     domain = f"gui/{os.getuid()}"
     service = f"{domain}/{label}"
     metadata = Path(registry.git(root, "rev-parse", "--absolute-git-dir"))
     path = registry.path(metadata, label + ".plist")
-    expected = plistlib.dumps(dict(Label=label, ProgramArguments=args, StartInterval=300))
+    expected = plistlib.dumps(dict(Label=label, ProgramArguments=args, StartInterval=60 * minutes))
     if path.exists() and path.read_bytes() != expected:
         raise ValueError("Another job owns this launchd file.")
     result = _run(["launchctl", "print", service])
@@ -109,7 +110,7 @@ def _launchd(root, label, args, wanted):
             raise ValueError("Cannot load the launchd reminder.")
     if not wanted and loaded and _run(["launchctl", "bootout", service]).returncode:
         raise ValueError("Cannot unload the launchd reminder.")
-    if loaded != wanted and _launchd(root, label, args, None) != wanted:
+    if loaded != wanted and _launchd(root, label, args, None, minutes) != wanted:
         raise ValueError("Cannot verify the launchd change.")
     if not wanted:
         path.unlink(missing_ok=True)
@@ -126,7 +127,7 @@ function Find-Reminder {
     if ($task.Principal.UserId -notin @($user.Name, $user.User.Value) -or
         $task.Actions.Count -ne 1 -or $task.Actions[0].Execute -cne $env:LETS_EXE -or
         $task.Actions[0].Arguments -cne $env:LETS_ARGS -or $task.Triggers.Count -ne 1 -or
-        $task.Triggers[0].Repetition.Interval -ne 'PT5M') { throw 'Unexpected task owner or action' }
+        $task.Triggers[0].Repetition.Interval -ne 'PT1M') { throw 'Unexpected task owner or action' }
     if ($env:LETS_MODE -ne 'remove' -and (!$task.Settings.Enabled -or !$task.Triggers[0].Enabled)) {
         throw 'Task disabled'
     }
@@ -135,7 +136,7 @@ function Find-Reminder {
 $found = Find-Reminder
 if ($env:LETS_MODE -eq 'ensure' -and !$found) {
     $action = New-ScheduledTaskAction -Execute $env:LETS_EXE -Argument $env:LETS_ARGS
-    $timer = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 5)
+    $timer = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
     $owner = New-ScheduledTaskPrincipal -UserId $user.Name -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $name -Action $action -Trigger $timer -Principal $owner | Out-Null
 } elseif ($env:LETS_MODE -eq 'remove' -and $found) {
@@ -145,9 +146,10 @@ if (Find-Reminder) { 'present' } else { 'absent' }
 """
 
 
-def _windows(root, label, args, wanted):
+def _windows(root, label, args, wanted, minutes):
     mode = {None: "check", True: "ensure", False: "remove"}[wanted]
-    result = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _WINDOWS],
+    script = _WINDOWS if minutes == 1 else _WINDOWS.replace("PT1M", "PT5M")
+    result = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
                   LETS_MODE=mode, LETS_NAME=label, LETS_EXE=args[0],
                   LETS_ARGS=subprocess.list2cmdline(args[1:]))
     state = result.stdout.strip()
@@ -156,7 +158,7 @@ def _windows(root, label, args, wanted):
     return state == b"present"
 
 
-def _job(root, backend, key, wanted):
+def _job(root, backend, key, wanted, *, legacy=False):
     if not re.fullmatch("[a-f0-9]{32}", key):
         raise ValueError("Invalid reminder key.")
     if not root.is_absolute() or any(c in str(root) + sys.executable for c in "\n\r\0"):
@@ -167,7 +169,7 @@ def _job(root, backend, key, wanted):
     if backend not in handlers or (backend == "windows") != (sys.platform == "win32") or (
             backend == "launchd" and sys.platform != "darwin"):
         raise ValueError(f"Scheduler {backend} is unavailable on this platform.")
-    found = handlers[backend](root, f"org.ewe-studios.letsagent.{key}", args, wanted)
+    found = handlers[backend](root, f"org.ewe-studios.letsagent.{key}", args, wanted, 5 if legacy else 1)
     if wanted is not None and found != wanted:
         raise ValueError("The scheduler did not confirm the change.")
     return found
@@ -183,3 +185,8 @@ def ensure(root: Path, backend: str, key: str) -> None:
 
 def remove(root: Path, backend: str, key: str) -> None:
     _job(root, backend, key, False)
+
+
+def remove_legacy(root: Path, backend: str, key: str) -> None:
+    """Remove only a verified five-minute job from the previous version."""
+    _job(root, backend, key, False, legacy=True)

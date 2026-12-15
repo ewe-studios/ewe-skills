@@ -29,7 +29,7 @@ Choose the existing workbench, such as `.workbenches/gallery/`. Use [letsbegin](
 | Leave unfinished work safely | [destroy](#destroy) | [Preview cleanup](#preview-cleanup) |
 | Check reminders | [Manage the coordination reminder](#manage-the-coordination-reminder) | [reminder](#reminder), [reminder-tick](#reminder-tick) |
 | Diagnose an event | [How the nine events work](#how-the-nine-events-work) | [hook](#hook) |
-| Review a future command | [Proposed overtake](#proposed-overtake) | Unavailable in this version |
+| Adopt an existing conversation | [overtake](#overtake) | [Review worker results](#review-worker-results), [adaptive timing](#adaptive-timing) |
 
 The conversation examples use the plugin. Select the skill with `$` in Codex if your installation shows a different name.
 The skill also understands requests like `letsagent/resume gallery` after selection.
@@ -37,7 +37,7 @@ That spelling does not register a new command in either product.
 See [Codex skill selection](https://learn.chatgpt.com/docs/build-skills) and [Claude Code skill names](https://code.claude.com/docs/en/skills).
 
 Use the conversation examples for normal work. The agent runs the Python commands.
-For manual recovery, [install the project tools](#install) and [set the shell variables](#start-with-a-real-session-identifier) first.
+For adoption, [check identity first](#overtake). For manual recovery, [install the project tools](#install) and [set the shell variables](#start-with-a-real-session-identifier) first.
 Run only the command you need. The examples show different choices for the same workbench.
 
 ## Begin
@@ -62,7 +62,7 @@ The command installs the project tools and creates `.agentbench/gallery/agents.j
 It leaves project planning to letsbegin. The first ordinary worker triggers timer registration.
 Repeating `begin` for the same active owner preserves the registry.
 If another session owns this workbench, check that session before using [resume](#resume).
-Both `begin` and `resume` can update project hooks before reporting an ownership conflict.
+Both `begin` and `resume` check ownership before updating project hooks.
 
 ## Resume
 
@@ -116,7 +116,7 @@ python3 -B "$tool" stop --workbench "$bench" --session "$session" --reason "Gall
 ```
 
 Without `--verified`, or with unfinished workers, the result is `stopping`. Check `remaining` and `action`.
-Workers can still save checkpoints. The timer continues while ordinary assignments remain.
+Workers can still save checkpoints. [Review outstanding results](#review-worker-results) and resolve remaining work before closing.
 Repeat `stop` after verification. Expect `stopped` and a final main-agent handover.
 [Publish and verify](#commit) the final changes before [cleanup](#cleanup).
 
@@ -143,34 +143,63 @@ The final result is `destroyed`. The registry and handovers remain available to 
 [Publish and verify](#commit) unfinished changes before [cleanup](#cleanup).
 Neither closure command kills product processes, pushes commits or deletes files.
 
-## Proposed overtake
+## Overtake
 
-**Draft only. Neither skill nor the Python tool implements this command yet.**
-The proposal adds agent management to an existing conversation. The proposed letsbegin alias uses the same checks.
+Use `overtake` to put an existing conversation under letsagent management.
+Use [resume](#resume) to transfer or reopen a managed workbench. Adoption never replaces a conflicting owner.
 
 | Target | letsagent request | letsbegin alias |
 | --- | --- | --- |
 | Current conversation | `letsagent overtake gallery` | `letsbegin overtake gallery` |
 | Selected conversation | `letsagent overtake gallery <session-id>` | `letsbegin overtake gallery <session-id>` |
 
-Under this proposal, the selected conversation verifies its identity, checkout and workbench before installing hooks or creating records.
-A missing target or conflicting owner stops adoption. The requesting conversation cannot take the place of an unavailable target.
-The first checkpoint preserves confirmed decisions, approvals, known workers, missing information and next actions.
-The main agent publishes and verifies that checkpoint. Repeating the request preserves the same records.
+Select `$ewe-skills:letsagent` in Codex or `/ewe-skills:letsagent` in Claude Code.
+The [letsbegin alias](../letsbegin/README.md#adopt-an-existing-conversation) uses the same [adoption checks](scripts/adoption.py).
 
-Today, ask the agent to [begin](#begin) and [record the initial decisions](#checkpoint) when the workbench has no registry.
-Use [resume](#resume) to recover managed work. The existing `--takeover` flag transfers ownership of an open registry.
+1. Open the intended checkout in the product. Use the current conversation or supply the target identifier.
+2. Let the target verify its identity and ownership. Never copy another conversation's identifier into an environment variable.
+3. Check the handover. Include decisions, explicit approvals, branch, checks, blockers, missing history and next actions.
+4. Review worker assignments and supervisors. Keep uncertain assignments on hold. Omit secrets and raw transcripts.
+5. [Review the hooks](#activate-and-check-the-hooks). Complete new workbench templates with confirmed facts before publishing. Mark unknowns explicitly.
+6. [Commit](#commit) both record directories with reviewed project files. Check the remote paths and [verify](#verify) the branch.
 
-### Proposed timing
+### Run inside the current conversation
 
-Today, the [coordination reminder](#manage-the-coordination-reminder) uses a fixed five-minute schedule.
-The proposal repeats waits of 5, 10 and 15 minutes while work remains.
-Starting at 09:00 gives reviews at 09:05, 09:15, 09:30, 09:35, 09:45 and 10:00.
-In this proposal, a new worker or a resumed session resets the wait to five minutes.
-Verified completions and new blockers request immediate review and reset the wait.
-One review collects simultaneous results. A worker ending a turn leaves the schedule unchanged.
-The final review checks for ready work before cancelling the timer.
-Delivery can wait for the next main-agent hook when the product cannot wake the session.
+Use the packaged script before project installation. Set `SKILL` to the absolute letsagent skill directory.
+Use the [product and timer variables](#start-with-a-real-session-identifier). Skip the installation fallback if the product cannot verify identity.
+The tool uses `CODEX_THREAD_ID` or `CLAUDE_CODE_SESSION_ID` for the chosen product. It checks the current Git checkout.
+Supply the confirmed summary with `--note`. This example assumes the owner selected local storage.
+
+```sh
+python3 -B "$SKILL/scripts/letsagent.py" overtake --workbench gallery --harness "$product" --scheduler "$timer" --note "Owner selects local storage. Approval pending. Check offline access next."
+```
+
+For verified live workers, append one `--worker` argument per assignment to this initial command.
+Supply a JavaScript Object Notation (JSON) object for each worker. Replace the identifiers with actual product values.
+
+```text
+--worker '{"name":"lead","agent_id":"actual-lead-id","assignment":"Review storage"}'
+--worker '{"name":"browser","agent_id":"actual-child-id","assignment":"Check offline access","parent":"lead"}'
+```
+
+List supervisors first. Optional fields include `resume_id`, `branch` and a project-relative `worktree` for an existing checkout.
+The initial result lists the registry, assignments and missing records. The installer preserves existing workbench files.
+A repeated request by the same active owner returns the saved report. Use [register](#register) or [checkpoint](#checkpoint) for later changes.
+If publication fails, keep the local checkpoint and retry [commit](#commit).
+
+### Request another conversation
+
+Set `target` to the selected identifier. Run this example only when the target differs from the current conversation.
+
+```sh
+python3 -B "$SKILL/scripts/letsagent.py" overtake --workbench gallery --harness "$product" --session "$target"
+```
+
+For a local Codex thread, the tool checks [thread metadata](https://learn.chatgpt.com/docs/app-server) against the checkout before requesting a handoff.
+It sends only the workbench request and target identifier. A `submitted` result confirms queue acceptance. Wait for the target's checkpoint.
+If delivery fails, open the intended checkout and use `codex resume <session-id>` or `claude --resume <session-id>`.
+Repeat the request in that conversation with its own summary. If the session remains inaccessible, report the missing history.
+Resolve conflicting ownership or orphaned records before retrying. Never adopt the requesting conversation as a substitute.
 
 ## Install the plugin
 
@@ -198,7 +227,7 @@ Check the [repository installation guide](https://github.com/ewe-studios/ewe-ski
 ### install
 
 A hook runs a command when the product reports an event.
-The [Python entry point](scripts/letsagent.py) calls the [installer](scripts/hooks.py) on `begin` and `resume`.
+The [Python entry point](scripts/letsagent.py) calls the [installer](scripts/hooks.py) on `begin`, `resume` and initial `overtake`.
 You can also install the hooks before the first session.
 
 From the **target project root**, run this command. Replace `/path/to/ewe-skills` with your source checkout.
@@ -207,7 +236,7 @@ From the **target project root**, run this command. Replace `/path/to/ewe-skills
 python3 -B /path/to/ewe-skills/ewe-skills/skills/letsagent/scripts/letsagent.py install
 ```
 
-The installer copies six Python scripts, three role guides and a checkpoint template to `.agentbench/tools/`.
+The installer copies eight Python scripts, three role guides, five workbench templates and a checkpoint template to `.agentbench/tools/`.
 It records file fingerprints in `.agentbench/tools/.letsagent.json` to detect local changes.
 Each product gets ten handlers for nine events. A handler runs one command.
 Nine handlers call the Python script. A separate command supplies the writing reminder on `UserPromptSubmit`.
@@ -284,7 +313,8 @@ Project policy can restrict hooks. Keep manual checkpoints if a product cannot r
 ## Start with a real session identifier
 
 The examples below use a shell. Set these variables once for the current project and product.
-Put `--root /absolute/project/path` before the command name when you run the tool from another directory.
+For commands other than `overtake`, put `--root /absolute/project/path` before the command name to select another checkout.
+For `overtake`, run inside the intended checkout. An explicit root must match that checkout.
 Use the Git checkout root for full installation and session commands.
 Use the main agent's actual session identifier.
 
@@ -296,16 +326,22 @@ session="$CODEX_THREAD_ID"
 timer=auto
 ```
 
-Use `timer=native` if the current main session can create, list and cancel a five-minute timer.
+Use `timer=native` if the current main session can create, list and cancel a single run at the requested deadline.
 Otherwise keep `timer=auto` for the Codex terminal. Use `timer=system` for Claude Code without session timers.
 For Claude Code, set `product=claude` and `session="$CLAUDE_CODE_SESSION_ID"` instead.
-If the variable is empty, install and activate the hooks first.
+
+**For overtake**, the selected product must supply its own environment variable.
+The tool treats `--session` only as the target. Neither a command argument nor a prompt hook proves identity.
+If the variable is missing, keep the project unchanged. Reopen the intended conversation from its checkout.
+Use `codex resume <session-id>` or `claude --resume <session-id>`. Retry only when the product supplies its own identifier.
+
+**For begin or resume**, install and activate the hooks first if the variable is empty.
 Submit the intended request, such as `letsagent resume gallery`, in the product. The prompt hook supplies the actual session identifier to the agent.
 Use that value for `session`. Never invent a value or use a worker identifier.
 
-The session commands can read `CODEX_THREAD_ID` or `CLAUDE_CODE_SESSION_ID`. The first value takes precedence.
+Session commands other than `overtake` can read `CODEX_THREAD_ID` or `CLAUDE_CODE_SESSION_ID`. The first value takes precedence.
 Pass `--session` explicitly when both exist. Publication, verification, cleanup and reminder management require that flag.
-Choose `--harness codex` or `--harness claude` for `begin` and `resume`. See the [scheduler options](#reminder-enable).
+Choose `--harness codex` or `--harness claude` for `begin`, `resume` and `overtake`. See the [scheduler options](#reminder-enable).
 
 ### status
 
@@ -387,6 +423,21 @@ python3 -B "$tool" checkpoint --workbench "$bench" --session "$session" --name b
 ```
 
 Finish child assignments first. Use `waiting` for an open question or `paused` for an unfinished handover.
+
+### Review worker results
+
+A verified completion or a new blocker requests an immediate review. A worker ending a turn does not prove completion.
+Read `coordination.events` in [status](#status). Check each outcome and the evidence at its record path.
+Set `number` to the last event number the main agent reviewed.
+Use `ready` for approved work with satisfied dependencies, `blocked` for unresolved work or `none` after the final check.
+
+```sh
+python3 -B "$tool" checkpoint --workbench "$bench" --session "$session" --review-through "$number" --remaining-work ready --note "Storage tests pass. Assign the offline check."
+```
+
+Supply both flags with a main-agent note. Never delegate this review to a writer.
+Later results stay pending. If a number exceeds the latest event, read the registry again.
+Check for pending results again before closure.
 
 ### Delegate one update
 
@@ -486,12 +537,27 @@ Repeat the preview after resolving the problem.
 ## Manage the coordination reminder
 
 The [reminder tool](scripts/reminders.py) tracks the complete worker tree.
-The first ordinary assignment starts a five-minute timer. Temporary writers do not count.
+The first verified ordinary worker starts the timer. Reservations alone start no timer. Temporary writers do not count.
 The main agent reviews progress, architecture, delegation and model choices privately.
 It checks every agent and immediately gives available approved work to idle workers.
 If no approved work remains, it collects each finished worker's handover and releases that worker.
 Blocked work stays visible until the owner resolves it.
 Local job identifiers stay in the checkout’s Git metadata. Another computer registers its own job on resume.
+
+### Adaptive timing
+
+The default waits repeat every 5, 10 and 15 minutes during steady progress.
+Starting at 09:00 gives reviews at 09:05, 09:15, 09:30, 09:35, 09:45 and 10:00.
+A verified worker start or a resume with open work restarts the first wait.
+A verified completion or new blocker requests [immediate review](#review-worker-results) and restarts the wait.
+Simultaneous reports share a review. Repeating an unchanged blocker or ending a turn leaves the deadline intact.
+After a delay, the next wait starts from delivery. The tool skips missed checks.
+
+The registry stores `coordination.schedule`. Older workbenches use the defaults.
+To change the waits, set `intervals_minutes` to a nonempty list of positive whole minutes.
+For example, use `[3, 6, 9]` with the `repeating_backoff` strategy.
+Keep `reset_on_worker_start`, `reset_on_resume` and `cancel_when_complete` true for the default behavior.
+Run [reminder status](#reminder-status) to check the local deadline. Commit reviewed schedule changes with the registry.
 
 ### reminder
 
@@ -500,7 +566,7 @@ Each action takes `--workbench` and `--session`. Match the job identifier to thi
 
 #### reminder status
 
-The skill always selects a timer on `begin` and `resume`. Direct commands without `--scheduler` do not enable new schedules.
+The skill always selects a timer on `begin`, `resume` and initial `overtake`. Direct commands without `--scheduler` do not enable new schedules.
 Use this command to check the current job and retry a failed operation.
 
 ```sh
@@ -517,10 +583,10 @@ A native timer runs in the current main session. The product must let that sessi
 
 #### reminder confirm
 
-1. Select `--scheduler native` when the product can run a recurring job in the same main session.
+1. Select `--scheduler native` when the main session can schedule one run at the requested deadline.
 2. Check the returned `reminder` after registration. A `requested` status means the timer still needs setup.
 3. In Claude Code, use `CronList` to check for the exact key. Reuse a matching job.
-4. Otherwise use `CronCreate` with the returned private prompt and recurring schedule `*/5 * * * *`.
+4. Otherwise use `CronCreate` with the returned prompt, local deadline and `recurring=false`.
 5. Verify the job in `CronList`. Set `job` to its actual identifier. Confirm it with this command.
 
 ```sh
@@ -529,6 +595,7 @@ python3 -B "$tool" reminder --workbench "$bench" --session "$session" confirm --
 
 Use equivalent tools in other products only when they target the same main session.
 [Claude Code timers](https://code.claude.com/docs/en/scheduled-tasks) can run between turns and expire. Check the list again on resume.
+After a reset, [confirm removal](#reminder-removed) of the old timer before creating the replacement.
 A matching identifier changes `requested` to `registered`. Check the job list again if confirmation fails.
 
 #### reminder enable
@@ -550,7 +617,7 @@ python3 -B "$tool" reminder --workbench "$bench" --session "$session" enable --s
 
 #### Use a local timer
 
-The [local scheduler](scripts/scheduler.py) uses the current account.
+The [local scheduler](scripts/scheduler.py) uses the current account. It wakes Python each minute to check the deadline.
 It selects cron on Linux and macOS when available, launchd on macOS or Task Scheduler on Windows.
 A supported [Codex terminal](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-queue) can queue a request in the original thread.
 A receipt only confirms submission. The request checks ownership again before it returns the checklist.
@@ -569,7 +636,8 @@ Expect `idle` after successful removal. Complete a pending native cancellation b
 
 #### Verify cancellation
 
-The last completed assignment cancels the job. New work starts a new job.
+The timer stays active through the last review. Record `none` only when all assignments and pending work are complete.
+Verify cancellation after that review. New work starts a new job.
 `stop` retains the timer while workers finish. `destroy` and session exit request cancellation immediately.
 Check the local scheduler after removal. Retry failed removals with [reminder status](#reminder-status).
 
@@ -604,15 +672,15 @@ Use the exact 32-character lowercase hexadecimal key from the registration. Neve
 python3 -B "$tool" reminder-tick --key "$key"
 ```
 
-A native tick returns the checklist. A local job reports `submitted` for a queue receipt or `pending` for delayed delivery.
+A due native tick returns the checklist and a new registration request. An early tick returns `early` without a review. A local job reports `submitted` for a queue receipt or `pending` for delayed delivery.
 The next supported main-session event can deliver a pending reminder through `SessionStart`, `UserPromptSubmit` or `PostToolUse`.
-Only the receiving session runs the following acknowledgement when the queued request asks for it.
+Only the receiving session runs the following acknowledgement. Set `receipt` to the single-use key from the queued message.
 
 ```sh
-python3 -B "$tool" reminder-tick --key "$key" --ack
+python3 -B "$tool" reminder-tick --key "$receipt" --ack
 ```
 
-A valid acknowledgement returns `current` and the checklist. The tool suppresses further submissions while one awaits acknowledgement.
+A valid acknowledgement returns `current` and the checklist. It does not acknowledge worker evidence. The tool suppresses further submissions while one awaits acknowledgement.
 Ignore `duplicate` or `expired` results. Check [reminder status](#reminder-status) if the expected job no longer exists.
 
 ## How the nine events work
@@ -626,7 +694,7 @@ The following example prints help without processing a live event.
 python3 -B "$tool" hook --help
 ```
 
-The product passes an event to the script as JavaScript Object Notation (JSON) on standard input.
+The product passes a JSON event to the script on standard input.
 For example, the Codex handler runs `python3 -B "$tool" hook --harness codex` and reads the event from standard input.
 The event needs `hook_event_name` and a valid `session_id`. Check the product's event data if either field is missing.
 Avoid replaying recorded events. They can change agent records and timers.

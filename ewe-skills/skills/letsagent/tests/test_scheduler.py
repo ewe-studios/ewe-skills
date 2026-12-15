@@ -73,13 +73,13 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(len(writes), 1)
         self.assertTrue(scheduler.present(*args))
         line = table[0][len(original):].decode()
-        self.assertTrue(line.startswith("*/5 * * * * "))
+        self.assertTrue(line.startswith("* * * * * "))
         self.assertNotIn("%", line)
         script = self.root / ".agentbench/tools/letsagent.py"
         script.parent.mkdir(parents=True)
         script.write_text("import json,sys,pathlib\n"
                           "pathlib.Path(__file__).with_suffix('.json').write_text(json.dumps(sys.argv))")
-        subprocess.run(["/bin/sh", "-c", line[len("*/5 * * * * "):]], check=True)
+        subprocess.run(["/bin/sh", "-c", line[len("* * * * * "):]], check=True)
         self.assertEqual(json.loads(script.with_suffix(".json").read_text()),
                          [str(script), "--root", str(self.root), "reminder-tick", "--key", KEY])
         other = "cd" * 16
@@ -88,6 +88,11 @@ class SchedulerTests(unittest.TestCase):
         scheduler.remove(*args)
         self.assertTrue(scheduler.present(self.root, "cron", other))
         scheduler.remove(self.root, "cron", other)
+        self.assertEqual(table[0], original)
+        table[0] += line.replace("* * * * * ", "*/5 * * * * ", 1).encode()
+        with self.assertRaises(ValueError):
+            scheduler.remove(*args)
+        scheduler.remove_legacy(*args)
         self.assertEqual(table[0], original)
 
     @unittest.skipIf(os.name == "nt", "Cron requires a Unix shell.")
@@ -112,7 +117,7 @@ class SchedulerTests(unittest.TestCase):
         scheduler.ensure(*args)
         scheduler.ensure(*args)
         spec = plistlib.loads(path.read_bytes())
-        self.assertEqual(spec["StartInterval"], 300)
+        self.assertEqual(spec["StartInterval"], 60)
         self.assertEqual(spec["ProgramArguments"], [
             sys.executable, "-B", str(self.root / ".agentbench/tools/letsagent.py"),
             "--root", str(self.root), "reminder-tick", "--key", KEY])
@@ -121,6 +126,10 @@ class SchedulerTests(unittest.TestCase):
             scheduler.remove(*args)
         self.assertTrue(path.exists())
         scheduler.remove(*args)
+        self.assertFalse(path.exists())
+        path.write_bytes(plistlib.dumps({**spec, "StartInterval": 300}))
+        self.command.side_effect = [loaded, response(), response(113)]
+        scheduler.remove_legacy(*args)
         self.assertFalse(path.exists())
         path.write_bytes(b"foreign")
         with self.assertRaises(ValueError):
@@ -136,7 +145,8 @@ class SchedulerTests(unittest.TestCase):
         command, env = self.command.call_args
         script = command[0][-1]
         self.assertNotIn(str(self.root), script)
-        self.assertIn("New-TimeSpan -Minutes 5", script)
+        self.assertIn("New-TimeSpan -Minutes 1", script)
+        self.assertIn("PT1M", script)
         self.assertIn("-LogonType Interactive", script)
         self.assertNotIn("-Force", script)
         self.assertEqual(env["LETS_ARGS"], subprocess.list2cmdline([
@@ -147,3 +157,6 @@ class SchedulerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             scheduler.present(*args)
         scheduler.remove(*args)
+        self.command.side_effect = [response(output=b"absent")]
+        scheduler.remove_legacy(*args)
+        self.assertIn("PT5M", self.command.call_args.args[0][-1])

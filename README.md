@@ -58,7 +58,14 @@ The main agent manages workers and publishes their records with project changes.
 | Codex | `$ewe-skills:letsagent begin demo` | `$ewe-skills:letsagent resume demo` |
 | Claude Code | `/ewe-skills:letsagent begin demo` | `/ewe-skills:letsagent resume demo` |
 
-Replace demo with your workbench name. Use stop for normal closure or destroy for immediate handover.
+Replace `demo` with your workbench name. Use `stop` for normal closure or `destroy` for immediate handover.
+To manage an existing conversation, use `letsagent overtake demo` or `letsbegin overtake demo`.
+Add the conversation's session identifier after `demo` to select it. The selected conversation must confirm its identity and project.
+The [command guide](ewe-skills/skills/letsagent/README.md) explains each command and its recovery steps.
+
+The main agent reviews completed assignments and new blockers as workers report them.
+During steady work, routine checks repeat after waits of 5, 10 and 15 minutes.
+
 Begin installs local Python commands and hooks in the project. Review new Codex hooks with `/hooks`.
 Another computer needs the latest pushed branch. Local reminders do not publish changes.
 

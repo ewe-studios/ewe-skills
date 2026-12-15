@@ -1,7 +1,7 @@
 # Adopt a session and adapt coordination reminders
 
-**Draft for owner approval.** Review the [examples](../features/02-adopt-and-coordinate.md) and both diagrams before implementation.
-This proposal extends [session management](01-lifecycle.md) and replaces the fixed cadence in the [timer plan](02-coordination-reminder.md) after approval.
+The owner approves the [examples](../features/02-adopt-and-coordinate.md), plan and both diagrams on 2026-12-15.
+This plan extends [session management](01-lifecycle.md) and replaces the fixed cadence in the [timer plan](02-coordination-reminder.md).
 
 ## Terms
 
@@ -55,7 +55,7 @@ flowchart TD
 
 ## Adaptive timing
 
-Store the proposed settings in the workbench registry at `.agentbench/<workbench>/agents.json`.
+Store the settings in the workbench registry at `.agentbench/<workbench>/agents.json`.
 Existing workbenches use defaults when this section is absent. Validate a nonempty list of positive whole minutes.
 
 ```json
@@ -134,7 +134,7 @@ Separate product skill commands from Python maintenance commands.
 Show both adoption forms and the letsbegin alias. Mark proposed behaviour until it ships.
 Check each command against the parser. Run representative examples in a temporary project.
 
-## Proposed implementation details
+## Implementation details
 
 ### Check identity before setup
 
@@ -152,7 +152,7 @@ Use a stable assignment name and execution identity to identify a new worker.
 Count the first verified start once. Reserving an assignment does not count as a start.
 Deduplicate repeated reports by execution, status transition and evidence. Exclude temporary writers.
 
-Propose two optional arguments for the main agent's existing checkpoint command.
+Use two optional arguments for the main agent's existing checkpoint command.
 Use `--review-through <number>` with `--remaining-work ready|blocked|none` and a handover note.
 Show the outstanding events and their numbers in status and resume output.
 Acquire the registry lock. Verify the main session and reject numbers beyond the last event.

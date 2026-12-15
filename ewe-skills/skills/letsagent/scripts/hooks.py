@@ -138,10 +138,14 @@ def _runtime(root: Path) -> dict[Path, bytes]:
     scripts = Path(__file__).resolve().parent
     package = scripts.parent if scripts.name == "scripts" else scripts
     sources = {name: scripts / name for name in (
-        "letsagent.py", "registry.py", "delivery.py", "hooks.py", "reminders.py", "scheduler.py")}
+        "letsagent.py", "registry.py", "delivery.py", "hooks.py", "reminders.py", "scheduler.py", "events.py", "adoption.py")}
     for guide in ("main-agent", "worker-agent", "state-writer"):
         sources[f"agents/{guide}.md"] = package / "agents" / f"{guide}.md"
     sources["templates/checkpoint.md"] = package / "templates/checkpoint.md"
+    templates = (package.parent / "letsbegin/templates" if package != scripts
+                 else package / "templates/letsbegin")
+    for name in ("WORKBENCH.md", "GOAL.md", "RELEASE.md", "progress.md", "learnings.md"):
+        sources[f"templates/letsbegin/{name}"] = templates / name
     files = {_checked(root, f".agentbench/tools/{name}"): path.read_bytes()
              for name, path in sources.items()}
     marker = _checked(root, ".agentbench/tools/.letsagent.json")
@@ -293,6 +297,11 @@ def hook(root: Path, args) -> dict:
     session = payload.get("session_id")
     if not isinstance(session, str) or not session:
         raise ValueError("Missing session identifier")
+    prompt = str(payload.get("prompt", ""))
+    if (payload["hook_event_name"] == "UserPromptSubmit" and not payload.get("agent_id")
+            and re.search(r"\b(?:letsagent|letsbegin|lets-begin)[ /]+overtake\b", prompt)):
+        return _context("UserPromptSubmit", f"Use letsagent overtake in the verified target conversation. "
+                        f"This {args.harness} session is {session}. Check identity and ownership before setup.")
     name = _bench(root, args.harness, session)
     if not name:
         if payload["hook_event_name"] == "SessionStart" and not payload.get("agent_id"):
@@ -304,7 +313,8 @@ def hook(root: Path, args) -> dict:
             return _context("UserPromptSubmit", f"Use session {session}. Ask for the workbench if unclear.")
         return {}
     with registry.edit(root, name) as data:
-        if data["main_agent"]["session_id"] != session or data["status"] in {"stopped", "destroyed"}:
+        if (data["main_agent"]["session_id"] != session or data["main_agent"]["harness"] != args.harness
+                or data["status"] in registry.CLOSED):
             return {}
         result = _handle(root, data, payload)
         event = payload["hook_event_name"]

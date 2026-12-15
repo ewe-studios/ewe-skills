@@ -72,6 +72,7 @@ class Hooks(unittest.TestCase):
         previous = self.root / "previous"
         for directory in ("scripts", "templates"):
             shutil.copytree(SKILL / directory, previous / directory)
+        shutil.copytree(SKILL.parent / "letsbegin/templates", previous.parent / "letsbegin/templates")
         (previous / "agents").mkdir()
         for filename in GUIDES:
             (previous / "agents" / filename).write_text(f"Previous guide for {filename}.\n")
@@ -138,6 +139,7 @@ class Hooks(unittest.TestCase):
             start = self.event("claude", "SubagentStart", **worker)
             self.assertIn("worker-agent.md", start["hookSpecificOutput"]["additionalContext"])
         self.assertEqual(len(self.registry()["agents"]), 1)
+        self.assertEqual(self.registry()["coordination"]["sequence"], 1)
         self.event("claude", "PostToolUse", tool_name="Write", **worker)
         stop = self.event("claude", "SubagentStop", **worker)
         self.assertEqual(stop["decision"], "block")
@@ -246,3 +248,11 @@ class Hooks(unittest.TestCase):
         self.assertEqual(self.event("claude", "SubagentStop", **worker), {})
         self.assertEqual(self.event("claude", "SubagentStop", agent_id="supervisor-1"), {})
         self.assertIn("Next, check the gallery.", (self.directory / "workers/supervisor.md").read_text())
+
+    def test_overtake_aliases_do_not_change_the_owner_or_pending_state(self):
+        self.begin("codex")
+        before = self.registry()
+        for prompt in ("letsagent overtake demo", "letsbegin overtake demo", "/ewe-skills:lets-begin overtake demo"):
+            result = self.event("codex", "UserPromptSubmit", prompt=prompt)
+            self.assertIn("verified target conversation", str(result))
+        self.assertEqual(self.registry(), before)

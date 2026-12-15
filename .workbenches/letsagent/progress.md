@@ -58,7 +58,7 @@ A temporary macOS launchd job runs the test command with the expected arguments.
 The installed tool also registers one service for a supervisor and child. Completing the last assignment removes it.
 An isolated Codex 0.177.4 thread accepts a queued test message. This check does not prove a model response.
 Simulated scheduler tests cover cron and Windows Task Scheduler.
-The test environment has no configured Dark Tower connection. Live Linux and Windows checks remain open.
+The test environment has no configured Dark Tower connection. [Live Linux and Windows checks](https://github.com/ewe-studios/ewe-skills/issues/33) remain open.
 Native product timer creation and delivery still require a live session check.
 
 The main agent checks every worker and assigns ready, approved work to each idle worker.
@@ -67,13 +67,28 @@ When no approved work remains, the main agent collects handovers and releases fi
 All 69 tests pass on macOS with the final idle-worker reminder.
 The tests check the wording for native, queued and delayed delivery.
 
-## Command guide and adoption proposal
+## Command guide and session adoption in 2.10.0
 
-The owner selects both adoption forms, the letsbegin alias and the repeating 5, 10 and 15 minute schedule.
-The first deliverable is the [command guide](../../ewe-skills/skills/letsagent/README.md).
-The [plan](stories/01-resume-work/plans/03-adopt-and-coordinate.md) and its diagrams await approval.
-The current release still uses the fixed timer. No adoption command ships in this change.
+The owner approves the [plan and diagrams](stories/01-resume-work/plans/03-adopt-and-coordinate.md) on 2026-12-15.
+The [command guide](../../ewe-skills/skills/letsagent/README.md) covers all 15 commands and the five reminder actions.
+Both skills route adoption to letsagent. The target conversation checks ownership before installation.
+The first checkpoint records known assignments and decisions. A repeat request preserves that checkpoint.
 
-The guide now has separate sections for all 14 current commands and the five reminder actions.
-The Mac checks exercise all current commands with temporary Git repositories and simulated timers.
-The examples use no live product sessions. The guide labels the proposed commands and timing separately.
+Routine reviews wait 5, 10 and 15 minutes in sequence. A verified completion or new blocker requests an immediate review.
+The main agent checks the reported evidence and acknowledges the last number it reads.
+Later reports stay open. Ready work and blocked work prevent final closure.
+
+### Verification
+
+All 88 tests pass on macOS. They cover concurrent adoption, publication retry, recovery from a fresh clone and simultaneous reports.
+All 36 command examples parse. A disposable Git project exercises all 15 commands with simulated product identities and native timers.
+Simulated clocks check deadlines, duplicate reports and cancellation. The tests simulate cron and Windows Task Scheduler.
+A disposable macOS launchd job runs the expected command. Removal leaves no job.
+Both products discover and enable version 2.10.0 in isolated local installations.
+The Claude Code plugin and marketplace checks pass.
+
+### Open checks
+
+Dark Tower lacks the client certificate file `ca.pem` in this environment. [Live Linux and Windows checks](https://github.com/ewe-studios/ewe-skills/issues/33) remain open.
+Verify live handoffs, native timer delivery and hook approval in disposable product sessions.
+The owner controls the merge.

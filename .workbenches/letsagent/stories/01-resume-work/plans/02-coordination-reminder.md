@@ -3,6 +3,8 @@
 The owner approves this plan and diagram on 2026-12-15. This feature adds a timed reminder to [session management](01-lifecycle.md).
 The letsagent Python tool owns the schedule. The letsbegin skill only requests the separate writing reminder.
 
+The [adaptive schedule](03-adopt-and-coordinate.md) supersedes the fixed interval and cancellation rules below.
+
 ## Terms
 
 - A harness is the product that runs the agent.

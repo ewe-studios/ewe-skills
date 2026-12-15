@@ -4,6 +4,20 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-15 - Adopt conversations and review worker results (2.10.0)
+
+Use `letsagent overtake demo` or `letsbegin overtake demo` to manage an existing conversation.
+An optional session identifier selects a specific conversation. The target verifies its identity and project before adoption.
+
+The main agent reviews new blockers and completed work together. Numbered reports stay in the registry until the main agent acknowledges them.
+Routine reminders now wait 5, 10 and 15 minutes in sequence. A new worker or a resumed session resets the wait.
+
+Update the plugin and run the [project installer](ewe-skills/skills/letsagent/README.md#install-project-hooks).
+Check the [coordination reminder](ewe-skills/skills/letsagent/README.md#manage-the-coordination-reminder) after upgrading.
+Verify removal of any old native job before confirming its replacement.
+
+---
+
 ## 2026-12-15 - Coordination reminders (2.9.2)
 
 The main agent uses a [five-minute coordination reminder](ewe-skills/skills/letsagent/README.md#manage-the-coordination-reminder) while workers have open assignments.

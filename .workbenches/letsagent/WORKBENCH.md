@@ -39,8 +39,8 @@ The [coordination reminder plan](stories/01-resume-work/plans/02-coordination-re
 
 Use the [coordination check](checks/03-coordination/check.md) for scheduling and cancellation.
 
-## Command guide and proposed adoption
+## Command guide and session adoption
 
 Start with the [command guide](../../ewe-skills/skills/letsagent/README.md).
 Review the [new examples](stories/01-resume-work/features/02-adopt-and-coordinate.md) and [adoption plan](stories/01-resume-work/plans/03-adopt-and-coordinate.md).
-The proposed changes need separate owner approval before implementation.
+The owner approves the changes and both diagrams on 2026-12-15.
