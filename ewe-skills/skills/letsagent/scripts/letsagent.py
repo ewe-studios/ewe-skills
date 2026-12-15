@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True
 import delivery
 import hooks
 import registry
+import reminders
 
 
 def start(root: Path, args: argparse.Namespace) -> dict:
@@ -35,6 +36,8 @@ def commands() -> argparse.ArgumentParser:
         sub.set_defaults(handler=registry.manage)
         if command in ("begin", "resume"):
             sub.add_argument("--harness", choices=("codex", "claude"), required=True)
+            sub.add_argument("--scheduler", choices=reminders.BACKENDS,
+                             help="Select the main session reminder timer for outstanding work")
             sub.set_defaults(handler=start)
             if command == "resume":
                 sub.add_argument("--takeover", action="store_true", help="Confirm the previous owner no longer runs")
@@ -63,6 +66,7 @@ def commands() -> argparse.ArgumentParser:
             sub.add_argument("--verified", action="store_true", help="Confirm all workbench checks pass")
     hooks.add_commands(group)
     delivery.add_commands(group)
+    reminders.add_commands(group)
     return parser
 
 

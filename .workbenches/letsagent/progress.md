@@ -50,3 +50,19 @@ Letsbegin checks for the reminder during start and resume. Writing-only installa
 All 14 writing tests pass on macOS. The tests execute the exact shell command in temporary projects.
 The owner approves the [five-minute reminder](stories/01-resume-work/plans/02-coordination-reminder.md) and diagram.
 Work starts on the scheduler and session controls.
+
+## Coordination checks
+
+The [coordination check](checks/03-coordination/check.md) covers one five-minute reminder per main session with outstanding workers.
+A temporary macOS launchd job runs the test command with the expected arguments. Removal leaves no job.
+The installed tool also registers one service for a supervisor and child. Completing the last assignment removes it.
+An isolated Codex 0.177.4 thread accepts a queued test message. This check does not prove a model response.
+Simulated scheduler tests cover cron and Windows Task Scheduler.
+The test environment has no configured Dark Tower connection. Live Linux and Windows checks remain open.
+Native product timer creation and delivery still require a live session check.
+
+The main agent checks every worker and assigns ready, approved work to each idle worker.
+When no approved work remains, the main agent collects handovers and releases finished workers.
+
+All 69 tests pass on macOS with the final idle-worker reminder.
+The tests check the wording for native, queued and delayed delivery.

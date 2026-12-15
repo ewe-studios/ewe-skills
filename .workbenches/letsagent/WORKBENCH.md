@@ -36,3 +36,5 @@ Run the [skill reference check](checks/02-references/check.md) after changing ro
 ## Coordination reminders
 
 The [coordination reminder plan](stories/01-resume-work/plans/02-coordination-reminder.md) has owner approval.
+
+Use the [coordination check](checks/03-coordination/check.md) for scheduling and cancellation.

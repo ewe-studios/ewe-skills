@@ -4,6 +4,14 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-15 - Coordination reminders (2.9.2)
+
+The main agent uses a [five-minute coordination reminder](ewe-skills/skills/letsagent/README.md#manage-the-coordination-reminder) while workers have open assignments.
+The session uses a native timer where available. Otherwise letsagent selects a local scheduler.
+The main agent verifies cancellation when the last worker finishes.
+
+---
+
 ## 2026-12-15 - Shared agent roles (2.9.1)
 
 The letsagent installer adds the [writing reminder](ewe-skills/skills/letsagent/README.md#review-the-writing-reminder) to both products on `install`, `begin` and `resume`.

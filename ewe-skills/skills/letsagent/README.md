@@ -61,7 +61,7 @@ From the **target project root**, run this command. Replace `/path/to/ewe-skills
 python3 -B /path/to/ewe-skills/ewe-skills/skills/letsagent/scripts/letsagent.py install
 ```
 
-The installer copies four Python scripts, three role guides and a checkpoint template to `.agentbench/tools/`.
+The installer copies six Python scripts, three role guides and a checkpoint template to `.agentbench/tools/`.
 It records file fingerprints in `.agentbench/tools/.letsagent.json` to detect local changes.
 Each product gets ten handlers for nine events. A handler runs one command.
 Nine handlers call the Python script. A separate command supplies the writing reminder on `UserPromptSubmit`.
@@ -146,15 +146,18 @@ bench=gallery
 tool=.agentbench/tools/letsagent.py
 product=codex
 session="$CODEX_THREAD_ID"
+timer=auto
 ```
 
+Use `timer=native` if the current main session can create, list and cancel a five-minute timer.
+Otherwise keep `timer=auto` for the Codex terminal. Use `timer=system` for Claude Code without session timers.
 For Claude Code, set `product=claude` and `session="$CLAUDE_CODE_SESSION_ID"` instead.
 If the variable is empty, install and activate the hooks first.
 Submit `letsagent begin gallery` in the product. The prompt hook supplies the actual session identifier to the agent.
 Use that value for `session`. Never invent a value or use a worker identifier.
 
 ```sh
-python3 -B "$tool" begin --workbench "$bench" --session "$session" --harness "$product"
+python3 -B "$tool" begin --workbench "$bench" --session "$session" --harness "$product" --scheduler "$timer"
 python3 -B "$tool" status --workbench "$bench" --session "$session"
 ```
 
@@ -167,6 +170,76 @@ The report lists the files to read, missing records, local record changes and wo
 | `.agentbench/gallery/agents.json` | Session and worker identifiers, parent links, assignments, status and revision numbers |
 | `.agentbench/gallery/main-agent.md` | Main agent's decisions, coordination notes and handover |
 | `.agentbench/gallery/workers/<name>.md` | Each worker's assignment and checkpoints |
+
+## Manage the coordination reminder
+
+The [reminder tool](scripts/reminders.py) tracks the complete worker tree.
+The first ordinary assignment starts a five-minute timer. Temporary writers do not count.
+The main agent reviews progress, architecture, delegation and model choices privately.
+It checks every agent and immediately gives available approved work to idle workers.
+If no approved work remains, it collects each finished worker's handover and releases that worker.
+Blocked work stays visible until the owner resolves it.
+Local job identifiers stay in the checkout’s Git metadata. Another computer registers its own job on resume.
+
+The skill always selects a timer on `begin` and `resume`. Direct commands without `--scheduler` do not enable new schedules.
+Use this command to check the current job and retry a failed operation.
+
+```sh
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" status
+```
+
+### Use a timer in the main session
+
+1. Select `--scheduler native` when the product can run a recurring job in the same main session.
+2. Check the returned `reminder` after registration. A `requested` status means the timer still needs setup.
+3. In Claude Code, use `CronList` to check for the exact key. Reuse a matching job.
+4. Otherwise use `CronCreate` with the returned private prompt and recurring schedule `*/5 * * * *`.
+5. Verify the job in `CronList`. Set `job` to its actual identifier. Confirm it with this command.
+
+```sh
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" confirm --job-id "$job"
+```
+
+Use equivalent tools in other products only when they target the same main session.
+[Claude Code timers](https://code.claude.com/docs/en/scheduled-tasks) can run between turns and expire. Check the list again on resume.
+If the timer is unavailable, switch to local scheduling.
+
+```sh
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" enable --scheduler system
+```
+
+### Use a local timer
+
+The [local scheduler](scripts/scheduler.py) uses the current account.
+It selects cron on Linux and macOS when available, launchd on macOS or Task Scheduler on Windows.
+A supported [Codex terminal](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-queue) can queue a request in the original thread.
+A receipt only confirms submission. The request checks ownership again before it returns the checklist.
+If live delivery fails, the next supported main-agent hook supplies one pending reminder.
+A busy or inactive session can delay delivery. If scheduling fails, review the reported error and retry with `status`.
+
+### Verify cancellation
+
+The last completed assignment cancels the job. New work starts a new job.
+`stop` retains the timer while workers finish. `destroy` and session exit request cancellation immediately.
+For a native job, check the cancellation request. In Claude Code, use `CronDelete` only for that job.
+Verify its absence with `CronList`. Confirm removal with the original job identifier.
+
+```sh
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" removed --job-id "$job"
+```
+
+If a native timer expires while work remains, set `job` to the expired identifier.
+Verify its absence in the original session. Clear its registration before requesting another timer.
+
+```sh
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" disable
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" removed --job-id "$job"
+python3 -B "$tool" reminder --workbench "$bench" --session "$session" enable --scheduler native
+```
+
+Follow the new registration request. Verify and confirm the new job identifier.
+Use `status` after a handover. Resolve a pending cancellation before you assume the replacement timer runs.
+Never cancel another workbench's job.
 
 ## How the nine events work
 
@@ -262,7 +335,7 @@ See [Codex resume](https://learn.chatgpt.com/docs/developer-commands?surface=cli
 Set the variables above for the new product and session. Inspect local changes before updating an existing checkout.
 
 ```sh
-python3 -B "$tool" resume --workbench "$bench" --session "$session" --harness "$product"
+python3 -B "$tool" resume --workbench "$bench" --session "$session" --harness "$product" --scheduler "$timer"
 ```
 
 If another session owns an open workbench, check whether its main agent and workers still run.

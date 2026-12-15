@@ -10,6 +10,7 @@ import sys
 import tempfile
 
 import registry
+import reminders
 
 EVENTS = ("SessionStart", "UserPromptSubmit", "SubagentStart", "PostToolUse",
           "SubagentStop", "Stop", "PreCompact", "PostCompact", "SessionEnd")
@@ -136,7 +137,8 @@ def _replace(path: Path, content: bytes) -> None:
 def _runtime(root: Path) -> dict[Path, bytes]:
     scripts = Path(__file__).resolve().parent
     package = scripts.parent if scripts.name == "scripts" else scripts
-    sources = {name: scripts / name for name in ("letsagent.py", "registry.py", "delivery.py", "hooks.py")}
+    sources = {name: scripts / name for name in (
+        "letsagent.py", "registry.py", "delivery.py", "hooks.py", "reminders.py", "scheduler.py")}
     for guide in ("main-agent", "worker-agent", "state-writer"):
         sources[f"agents/{guide}.md"] = package / "agents" / f"{guide}.md"
     sources["templates/checkpoint.md"] = package / "templates/checkpoint.md"
@@ -304,7 +306,15 @@ def hook(root: Path, args) -> dict:
     with registry.edit(root, name) as data:
         if data["main_agent"]["session_id"] != session or data["status"] in {"stopped", "destroyed"}:
             return {}
-        return _handle(root, data, payload)
+        result = _handle(root, data, payload)
+        event = payload["hook_event_name"]
+        main = not payload.get("agent_id")
+        if event == "SubagentStart" or (main and event in (*reminders.MAIN_HOOKS, "SessionEnd")):
+            timer = reminders.reconcile(root, data, event=event, main=main)
+            if main and event in reminders.MAIN_HOOKS and timer.get("message"):
+                context = result.get("hookSpecificOutput", {}).get("additionalContext", "")
+                return _context(event, (context + "\n" + timer["message"]).strip())
+        return result
 
 
 def add_commands(subparsers) -> None:
