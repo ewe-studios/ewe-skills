@@ -17,3 +17,14 @@ Both products discover version 2.9.0.
 
 Verify the full live handover in both directions after the owner trusts the hooks.
 Keep the live check open until both products complete the handover.
+
+## User guides
+
+The owner requests a guide beside each skill and instructions for hook approval.
+The [session guide](../../ewe-skills/skills/letsagent/README.md) explains installation, hook review and recovery.
+The [repository index](../../README.md) covers plugin skills and the separate runner skill.
+
+All 42 skill guides link to their instructions. All 226 local guide links resolve.
+On macOS, two installations in a temporary project produce identical files.
+Both products retain unrelated hooks and get one handler for each of the nine events.
+The check leaves product trust settings unchanged.

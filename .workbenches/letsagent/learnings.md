@@ -6,3 +6,5 @@
 - Empty assignments produced a trailing blank line. Git rejected delivery. Use a default assignment description. See [issue 23](https://github.com/ewe-studios/ewe-skills/issues/23).
 - A replacement needs a fresh reservation after takeover. Keep the stable parent and retire old product identifiers. See [issue 24](https://github.com/ewe-studios/ewe-skills/issues/24).
 - Codex reviews hook definitions separately from project trust. Discovery alone does not prove execution.
+- Installing the plugin makes the skill available. The project needs a separate hook installation before Codex can list its entries.
+- The repository contains one runner skill outside the plugin. Include it separately in the [skill index](../../README.md).
