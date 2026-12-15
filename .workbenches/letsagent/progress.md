@@ -66,3 +66,14 @@ When no approved work remains, the main agent collects handovers and releases fi
 
 All 69 tests pass on macOS with the final idle-worker reminder.
 The tests check the wording for native, queued and delayed delivery.
+
+## Command guide and adoption proposal
+
+The owner selects both adoption forms, the letsbegin alias and the repeating 5, 10 and 15 minute schedule.
+The first deliverable is the [command guide](../../ewe-skills/skills/letsagent/README.md).
+The [plan](stories/01-resume-work/plans/03-adopt-and-coordinate.md) and its diagrams await approval.
+The current release still uses the fixed timer. No adoption command ships in this change.
+
+The guide now has separate sections for all 14 current commands and the five reminder actions.
+The Mac checks exercise all current commands with temporary Git repositories and simulated timers.
+The examples use no live product sessions. The guide labels the proposed commands and timing separately.

@@ -18,3 +18,10 @@ It leaves the completed assignment closed.
 4. Recover unfinished work and clean up resources.
 
 See the [scenarios](features/01-lifecycle.md) and [plan](plans/01-lifecycle.md).
+
+## Adopt an existing conversation
+
+I start a conversation before I choose a workbench. I want to keep its decisions and assignments when I start using letsagent.
+I also want to review worker results immediately and reduce routine reminders while work progresses.
+
+See the [proposed examples](features/02-adopt-and-coordinate.md) and [design](plans/03-adopt-and-coordinate.md).
