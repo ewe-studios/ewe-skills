@@ -141,6 +141,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 5. Write or update the feature plans in the story's `plans/` directory. See [Place and link feature plans](#place-and-link-feature-plans).
    - Include the design assets and screenshots that the plan requires.
    - Link the agreed outcomes and approved research. Keep the plan consistent with both.
+   - Record the interface test commitments, budgets, hosts, and evidence in the [acceptance plan](guides/interface-acceptance-plan.md).
    - Get explicit owner approval of the plan before implementation.
    - The owner can explicitly approve implementation when they request the plan update.
 6. For each feature:
@@ -159,6 +160,8 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Commit the lock file with the agreed feature.
    - The specification is now frozen. Implementation changes the system only.
    - Create the feature checks in the story's `checks/` directory.
+   - Assign [Lets Improve](../letsimprove/SKILL.md) to design and run the planned performance measurements.
+   - Require the acceptance and performance receipts that the feature plan names before closing the feature.
    - Give the worker the language implementation and test skills.
    - Run the feature checks through a fresh agent. Run the spec-lock check too.
    - Fix every failure in the system. Never change a locked file to make the implementation pass.

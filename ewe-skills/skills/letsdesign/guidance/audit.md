@@ -47,6 +47,9 @@ approaching level AAA.
 
 ### 2. Performance
 
+Use the [interaction and performance report](interaction-and-performance.md) for measured user impact.
+Use [Lets Improve](../../letsimprove/SKILL.md) to profile and verify an improvement.
+
 **Check for:**
 
 - **Layout thrashing.** Reading and writing layout properties in loops.

@@ -8,6 +8,7 @@ This guide marks each part that goes past the course.
 Agree the story, features, and scenarios before you choose an acceptance test design.
 Follow the [technical discussion](../story/SKILL.md#discuss-the-technical-design) when a driver or fixture choice affects the plan.
 Record the owner's decision in research. Keep the scenario focused on the observable outcome.
+Use the [interface acceptance plan](interface-acceptance-plan.md) to record the agreed tests and evidence.
 Get explicit owner approval of the plan before you build the acceptance test.
 
 **Audience:** a developer who writes executable specifications.
