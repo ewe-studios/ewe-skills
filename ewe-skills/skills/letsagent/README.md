@@ -20,7 +20,7 @@ Choose the existing workbench, such as `.workbenches/gallery/`. Use [letsbegin](
 
 | What do you need? | Start here | Direct commands and guides |
 | --- | --- | --- |
-| Prepare the project | [Install the plugin](#install-the-plugin) | [install](#install), [activate hooks](#activate-and-check-the-hooks) |
+| Prepare the project | [Choose the main worktree](#use-the-assigned-worktree), [install the plugin](#install-the-plugin) | [install](#install), [activate hooks](#activate-and-check-the-hooks) |
 | Start managing a workbench | [begin](#begin) | [Set the shell variables](#start-with-a-real-session-identifier), [status](#status) |
 | Continue in either product | [resume](#resume) | [Native or Git recovery](#publish-and-recover) |
 | Assign work and save decisions | [Delegate and save progress](#delegate-and-save-progress) | [register](#register), [checkpoint](#checkpoint) |
@@ -39,6 +39,69 @@ See [Codex skill selection](https://learn.chatgpt.com/docs/build-skills) and [Cl
 Use the conversation examples for normal work. The agent runs the Python commands.
 For adoption, [check identity first](#overtake). For manual recovery, [install the project tools](#install) and [set the shell variables](#start-with-a-real-session-identifier) first.
 Run only the command you need. The examples show different choices for the same workbench.
+
+## Use the assigned worktree
+
+A Git worktree is a directory with its own checkout. Linked worktrees share a Git repository.
+The primary checkout is the original project directory. The main agent must use a linked checkout under its `.worktrees/` directory.
+Every assigned worktree must be a direct child of `[project]/.worktrees/`. The branch name must match the directory name exactly.
+This rule also applies after a fresh clone. A branch with a slash cannot match one directory name.
+
+1. Open the assigned worktree before setup. Check the directory, branch and registered worktrees.
+
+```sh
+git rev-parse --show-toplevel
+git branch --show-current
+git worktree list
+```
+
+2. Use the assigned worktree on a named feature branch. Never start a session on `master`.
+   If the directory or branch fails these checks, ask the owner which assigned checkout to use.
+   Letsagent does not create a worktree automatically.
+3. Run `begin`, `overtake` or `resume` there. A subdirectory uses its own enclosing Git checkout.
+4. Check `status`. Keep one active registry, all worker records, tools, project settings and timers in that main checkout.
+
+For example, the main agent works in `.worktrees/gallery` on branch `gallery`.
+The worker `browser` works in `.worktrees/browser-check` on branch `browser-check`.
+The main agent's record is `.worktrees/gallery/.agentbench/gallery/main-agent.md`. Its header shows its own directory.
+
+```markdown
+# main-agent
+
+Worktree: .worktrees/gallery
+
+Workbench: gallery
+```
+
+The worker record is `.worktrees/gallery/.agentbench/gallery/workers/browser.md`.
+Its header shows the worker directory separately from the branch.
+
+```markdown
+# browser
+
+Worktree: .worktrees/browser-check
+
+Workbench: gallery
+```
+
+A reservation without a confirmed checkout shows `Unassigned`.
+A worker sharing the main checkout shows `.worktrees/gallery` and uses branch `gallery`.
+The registry stores the project-relative path in `worktree_path` and `worktree`.
+It keeps the directory name in `worktree_name`, earlier paths in `worktree_history` and the branch in `branch`.
+A new checkout updates the same worker file. Existing handovers and evidence remain.
+Completed workers retain their last confirmed worktree path after cleanup.
+
+### Recover a checkout
+
+If a command reports a stale or conflicting checkout, stop before editing records.
+Check the active branch, product, main session identifier, workbench and worker assignment with the main agent.
+Leave previous copies in other checkouts alone. Never copy local settings or timers into the primary checkout to bypass a conflict.
+After cloning, leave the primary checkout unchanged. Open the assigned linked checkout on the published feature branch.
+For example, open `[project]/.worktrees/gallery` on branch `gallery` and [resume](#resume) there.
+If that worktree is missing, ask the owner to assign one before setup.
+The tool rebuilds the local session lookup in shared Git metadata after ownership checks.
+It upgrades older records from verified paths. Check any unknown worktree with Git before [registering](#register) it again.
+Keep absolute checkout paths out of published records.
 
 ## Begin
 
@@ -182,7 +245,8 @@ Supply a JavaScript Object Notation (JSON) object for each worker. Replace the i
 --worker '{"name":"browser","agent_id":"actual-child-id","assignment":"Check offline access","parent":"lead"}'
 ```
 
-List supervisors first. Optional fields include `resume_id`, `branch` and a project-relative `worktree` for an existing checkout.
+List supervisors first. Optional fields include `resume_id`, `branch` and `worktree`.
+Use the same [checkout rules](#register) for adoption and registration.
 The initial result lists the registry, assignments and missing records. The installer preserves existing workbench files.
 A repeated request by the same active owner returns the saved report. Use [register](#register) or [checkpoint](#checkpoint) for later changes.
 If publication fails, keep the local checkpoint and retry [commit](#commit).
@@ -230,14 +294,17 @@ A hook runs a command when the product reports an event.
 The [Python entry point](scripts/letsagent.py) calls the [installer](scripts/hooks.py) on `begin`, `resume` and initial `overtake`.
 You can also install the hooks before the first session.
 
-From the **target project root**, run this command. Replace `/path/to/ewe-skills` with your source checkout.
+From the **assigned main worktree root**, run this command. Replace `/path/to/ewe-skills` with your source checkout.
 
 ```sh
 python3 -B /path/to/ewe-skills/ewe-skills/skills/letsagent/scripts/letsagent.py install
 ```
 
-The installer copies eight Python scripts, three role guides, five workbench templates and a checkpoint template to `.agentbench/tools/`.
-It records file fingerprints in `.agentbench/tools/.letsagent.json` to detect local changes.
+The installer copies ten Python scripts, three role guides, five workbench templates and a checkpoint template to `.agentbench/tools/`.
+It also copies `dispatcher.py` to `letsagent-hook.py` in the shared Git metadata.
+This helper selects the verified main checkout for hook events. Without the helper, the command returns an empty response.
+Run the full installer in the assigned main worktree after cloning or upgrading. Review changed hooks again.
+The installer records file fingerprints in `.agentbench/tools/.letsagent.json` to detect local changes.
 Each product gets ten handlers for nine events. A handler runs one command.
 Nine handlers call the Python script. A separate command supplies the writing reminder on `UserPromptSubmit`.
 
@@ -281,7 +348,7 @@ For this option, review only the writing command under `UserPromptSubmit` in the
 4. Select the entry from this project's `.codex/hooks.json`. Compare each Python command with this text.
 
 ```sh
-python3 -B "$(git rev-parse --show-toplevel)/.agentbench/tools/letsagent.py" hook --harness codex
+hook="$(git rev-parse --git-common-dir)/letsagent-hook.py"; [ -f "$hook" ] || { printf '{}\n'; exit 0; }; python3 -B "$hook" hook --harness codex
 ```
 
 5. For a new or changed entry, press `t` inside the handler view only after review.
@@ -313,9 +380,9 @@ Project policy can restrict hooks. Keep manual checkpoints if a product cannot r
 ## Start with a real session identifier
 
 The examples below use a shell. Set these variables once for the current project and product.
-For commands other than `overtake`, put `--root /absolute/project/path` before the command name to select another checkout.
-For `overtake`, run inside the intended checkout. An explicit root must match that checkout.
-Use the Git checkout root for full installation and session commands.
+Run session commands in the assigned checkout. If supplied, `--root` must match that checkout.
+Place `--root` before the command name. Use the main checkout root for the relative paths below.
+For a linked worker, follow [the checkpoint example](#save-a-checkpoint-from-a-linked-worktree).
 Use the main agent's actual session identifier.
 
 ```sh
@@ -394,6 +461,17 @@ For example, set `worker` to the actual product identifier for `browser`. Repeat
 python3 -B "$tool" register --workbench "$bench" --session "$session" --name browser --parent lead --agent-id "$worker"
 ```
 
+To assign a linked sibling, confirm that `git worktree list` includes its directory and branch.
+Run this example in the main worktree after confirming the browser assignment.
+
+```sh
+python3 -B "$tool" register --workbench "$bench" --session "$session" --name browser --parent lead --agent-id "$worker" --worktree .worktrees/browser-check --branch browser-check
+```
+
+Use `--worktree .` when the worker shares the main checkout.
+For a linked sibling, use the path relative to the primary project directory, such as `.worktrees/browser-check`.
+The tool checks the registration against Git. A supplied branch must match the checkout.
+When the assignment changes, repeat registration with the confirmed worktree. Verify the existing worker record.
 Check ownership if the identifier conflicts. Pause an active worker before replacing it.
 Completed assignments stay closed. Choose a new name for new work.
 
@@ -423,6 +501,21 @@ python3 -B "$tool" checkpoint --workbench "$bench" --session "$session" --name b
 ```
 
 Finish child assignments first. Use `waiting` for an open question or `paused` for an unfinished handover.
+
+### Save a checkpoint from a linked worktree
+
+Stay in the assigned worker checkout. Use the main agent's session identifier and the worker's stable name.
+The main record shows `.worktrees/gallery`. From the sibling checkout root, the path to that directory is `../gallery`.
+Run the installed tool from the worker's `browser-check` checkout. Omit `--root`.
+
+```sh
+python3 -B ../gallery/.agentbench/tools/letsagent.py checkpoint --workbench gallery --session "$session" --name browser --note "Browser opens the gallery. Check offline access next."
+```
+
+Check the update in the main checkout's `.agentbench/gallery/workers/browser.md`.
+The [local lookup](scripts/routing.py) checks the session and checkout before the tool updates that record under the main registry lock.
+A worker checkout might lack active project hooks. In that case, use the explicit checkpoint above.
+If the tool rejects the destination, [check the worktrees](#recover-a-checkout) with the main agent. Never install a second session.
 
 ### Review worker results
 
@@ -458,7 +551,8 @@ The requester checks the result and handles failures. A writer never starts anot
 
 ### commit
 
-Only the main agent publishes changes. Review all pending records and project files before each commit.
+Only the main agent publishes changes. Verify the main worktree and branch before publication.
+Review all pending records and project files before each commit.
 Exclude private conversations, credentials and local caches.
 The [delivery command](scripts/delivery.py) includes changes from both record directories across the project.
 Use `-m` or `--message` for the commit message. List individual project files explicitly. For example, publish the initial hook settings after review.
@@ -492,7 +586,8 @@ Check project files separately. A matching commit cannot prove that you included
 **Native recovery** uses surviving conversation history in the original product.
 See [Codex resume](https://learn.chatgpt.com/docs/developer-commands?surface=cli) and [Claude Code worker resumption](https://code.claude.com/docs/en/sub-agents#resume-subagents).
 
-**Git recovery** uses the committed branch. On a new computer, clone it and activate the project hooks.
+**Git recovery** uses the committed branch. On a new computer, clone the project.
+[Open the assigned linked worktree](#recover-a-checkout) before you restore the session and activate the hooks.
 [Set the variables](#start-with-a-real-session-identifier) for the new product and session. Inspect local changes before updating an existing checkout.
 Use [resume](#resume) for the saved registry. A fresh clone cannot restore unpublished edits or local product history.
 
@@ -510,6 +605,7 @@ Verify the remote copy before removing any local files.
 
 ### cleanup
 
+Verify the main worktree and branch again. Never remove the main checkout.
 Cleanup requires a closed registry and verified publication. It reports the candidate paths and whether it applied the changes.
 
 #### Preview cleanup
@@ -519,7 +615,7 @@ python3 -B "$tool" cleanup --workbench "$bench" --session "$session"
 ```
 
 Review every listed path. Check for active users and unique files. Repeat with `--apply --idle` only when removal is safe.
-The script accepts registered, clean, exclusive worktrees directly under `.worktrees/` with matching branches and remote commits.
+The script accepts registered, clean, exclusive worker checkouts under `[project]/.worktrees/` with matching branches and remote commits.
 Private storage belongs under `.agentbench-local/gallery/artifacts/` or `.agentbench-local/gallery/cache/`.
 Each directory needs its own `.owner` file with the main session identifier.
 Keep shared caches outside these directories. Cleanup preserves the workbench and agent records.

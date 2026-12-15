@@ -53,3 +53,18 @@ Fail the first publication, then retry. Clone the remote in a fresh directory an
 
 A missing checkpoint can lose an owner decision. An incorrect assignment state can repeat completed work.
 Return the failed command, output and affected scenario to the coordinator. Preserve any unpublished work.
+
+## Main and worker worktrees
+
+Check the [worktree scenarios](../../stories/01-resume-work/plans/04-worktree-records.md) in an isolated Git fixture.
+
+1. Save a file list and content checksums for the primary checkout on `master`.
+2. Start a main session inside the linked `gallery` checkout. Check for `Worktree: .worktrees/gallery` in `main-agent.md`.
+3. Assign `browser` to the sibling directory `browser-check` on branch `browser-check`.
+4. Save a worker update from the sibling checkout. Inspect `gallery/.agentbench/gallery/workers/browser.md`.
+5. Check for one current `Worktree: .worktrees/browser-check` field. Check that the branch matches the directory name.
+6. Repeat with a shared checkout, a changed assignment and a missing checkout after recovery.
+7. Try a foreign checkout and a conflicting root. Confirm that neither request changes any session files.
+8. Check hooks and timers from both products. Record simulated events separately from live product runs.
+9. Publish from the main checkout. Verify both record directories on the feature branch. Exclude worker checkout contents.
+10. Compare the primary checkout with the original file list and checksums. Exclude internal Git metadata from this comparison.

@@ -8,6 +8,8 @@ import sys
 import tempfile
 import unittest
 
+from session_fixture import linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 
 
@@ -16,7 +18,7 @@ class Sessions(unittest.TestCase):
         directory = tempfile.TemporaryDirectory(dir=SKILL)
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.git("init", "-q")
+        self.root = linked_checkout(self.root)
         (self.root / ".workbenches/demo").mkdir(parents=True)
         self.session = "first"
         self.script = SKILL / "scripts/letsagent.py"
@@ -59,6 +61,12 @@ class Sessions(unittest.TestCase):
         self.worker("lead")
         with ThreadPoolExecutor(2) as pool:
             list(pool.map(lambda name: self.worker(name, "--parent", "lead"), ["a", "b"]))
+        state = self.state()
+        for agent in (state["main_agent"], state["agents"]["a"], state["agents"]["b"]):
+            self.assertEqual(agent["worktree_path"], ".worktrees/example")
+            self.assertEqual(agent["branch"], "example")
+            record = self.records / agent["record"]
+            self.assertIn("\nWorktree: .worktrees/example\n", record.read_text())
         self.worker("scribe", "--role", "state-writer", "--parent", "a")
         self.call("register", "--name", "bad", "--parent", "scribe", error=True)
         with ThreadPoolExecutor(2) as pool:
@@ -82,6 +90,7 @@ class Sessions(unittest.TestCase):
         self.git("-c", "user.email=fixture@example.com", "-c", "user.name=Fixture", "commit", "-qm", "Save records")
         clone = self.root / "clone"
         self.git("clone", "-q", "--no-local", ".", str(clone))
+        clone = linked_checkout(clone, cloned=True)
         self.root = clone
         self.records = clone / ".agentbench/demo"
         self.script = clone / ".agentbench/tools/letsagent.py"

@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+from session_fixture import linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 
 
@@ -24,7 +26,7 @@ class RecoveryTests(unittest.TestCase):
         settings = ".codex/hooks.json" if product == "codex" else ".claude/settings.json"
         groups = json.loads((self.root / settings).read_text())["hooks"][event]
         commands = [h["command"] for group in groups for h in group["hooks"]
-                    if h.get("command", "").endswith(f'letsagent.py" hook --harness {product}')]
+                    if h.get("command", "").endswith(f'hook --harness {product}')]
         self.assertEqual(len(commands), 1)
         handler = commands[0]
         payload = dict(session_id=session or self.session, hook_event_name=event,
@@ -42,7 +44,7 @@ class RecoveryTests(unittest.TestCase):
             self.root = base / "project"
             self.root.mkdir()
             remote = base / "remote"
-            self.command("git", "init", "-b", "project")
+            self.root = linked_checkout(self.root, "project")
             self.command("git", "config", "user.name", "Test")
             self.command("git", "config", "user.email", "test@example.invalid")
             self.command("git", "config", "commit.gpgsign", "false")
@@ -83,7 +85,7 @@ class RecoveryTests(unittest.TestCase):
                        ".claude/settings.json", ".codex/hooks.json")
             self.agent("verify")
             self.command("git", "clone", "--no-local", remote, base / "replacement")
-            self.root = base / "replacement"
+            self.root = linked_checkout(base / "replacement", "project", cloned=True)
             self.script = self.root / ".agentbench/tools/letsagent.py"
             self.session = "replacement"
             self.assertEqual((self.root / "gallery").read_text(), "Saved work")

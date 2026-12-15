@@ -53,3 +53,8 @@ The worker stop hook cannot guarantee immediate delivery to the main agent. Reta
 ## Worktree selection
 
 A worker can run a command from a different checkout. Its current directory alone cannot identify the main agent’s registry.
+
+The primary checkout defines the base for each recorded path.
+For example, the directory `.worktrees/gallery` uses branch `gallery`. The main agent and each shared worker record the same path.
+A separate worker can have a stale tool copy. The hook uses local Git metadata to find the active main checkout.
+A fresh clone restores the published records. Resume rebuilds the local lookup in the assigned worktree.

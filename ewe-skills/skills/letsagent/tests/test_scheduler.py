@@ -10,6 +10,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from session_fixture import git_directory, linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 import scheduler
@@ -108,10 +110,10 @@ class SchedulerTests(unittest.TestCase):
     @unittest.skipUnless(hasattr(os, "getuid"), "launchd requires a Unix user.")
     @patch.object(sys, "platform", "darwin")
     def test_launchd_validates_loaded_file_and_confirms_removal(self):
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.root = linked_checkout(self.root)
         args = self.root, "launchd", KEY
         label = "org.ewe-studios.letsagent." + KEY
-        path = self.root / ".git" / (label + ".plist")
+        path = git_directory(self.root) / (label + ".plist")
         loaded = response(output=b"\tpath = " + os.fsencode(path) + b"\n")
         self.command.side_effect = [response(113), response(), loaded, loaded]
         scheduler.ensure(*args)

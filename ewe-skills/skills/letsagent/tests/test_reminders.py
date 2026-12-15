@@ -10,11 +10,14 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from session_fixture import git_directory, linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 import events
 import reminders
 import registry
+import routing
 
 THREAD = "019bfe21-239f-7160-96aa-e533dccf8723"
 
@@ -24,9 +27,11 @@ class Reminders(unittest.TestCase):
         folder = tempfile.TemporaryDirectory(dir=SKILL / "tests", prefix="a % b's (project) ")
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.root = linked_checkout(self.root)
         self.data = dict(version=1, workbench="alpha", status="active", agents={},
-                         main_agent=dict(name="main-agent", harness="codex", session_id=THREAD))
+                         main_agent=dict(name="main-agent", harness="codex", session_id=THREAD,
+                                         branch="example", worktree_name=self.root.name,
+                                         worktree_path=".worktrees/example", worktree=".worktrees/example"))
         self.jobs = set()
         self.timer = self.replace("scheduler")
         self.timer.choose.return_value = "cron"
@@ -45,6 +50,7 @@ class Reminders(unittest.TestCase):
 
     def save(self):
         registry._save(self.root, self.data, advance=False)
+        routing.pin(self.root, self.data)
 
     def worker(self, name="first", role="worker", parent="main-agent"):
         self.data["agents"][name] = dict(name=name, role=role, parent=parent, status="active",
@@ -93,7 +99,7 @@ class Reminders(unittest.TestCase):
         self.worker("fresh")
         self.assertNotEqual(self.sync()["key"], key)
         self.assertNotIn(key, (self.root / ".agentbench/alpha/agents.json").read_text())
-        self.assertTrue((self.root / ".git/letsagent-reminders/alpha.json").is_file())
+        self.assertTrue((git_directory(self.root) / "letsagent-reminders/alpha.json").is_file())
 
     def assert_coordination_message(self, message):
         self.assertIn(reminders.CHECKLIST, message)
@@ -344,7 +350,7 @@ class Reminders(unittest.TestCase):
     def test_legacy_upgrade_removes_old_job_before_registering(self):
         self.worker()
         key = self.sync(scheduler="cron")["key"]
-        path = self.root / ".git/letsagent-reminders/alpha.json"
+        path = git_directory(self.root) / "letsagent-reminders/alpha.json"
         state = json.loads(path.read_text())
         del state["generation"]
         path.write_text(json.dumps(state))

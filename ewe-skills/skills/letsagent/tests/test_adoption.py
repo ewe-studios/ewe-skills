@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from session_fixture import linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 import adoption
@@ -30,7 +32,7 @@ class AdoptionTests(unittest.TestCase):
         for key in ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID"):
             self.env.pop(key, None)
         self.tool = SKILL / "scripts/letsagent.py"
-        self.git("init", "-q", "-b", "main")
+        self.root = linked_checkout(self.root, "gallery")
         self.note = "Owner selects local storage. Approval unknown. Next, check the gallery."
         self.source = "current"
         self.lead = json.dumps(dict(name="lead", agent_id="one", assignment="Review storage"))
@@ -91,7 +93,7 @@ class AdoptionTests(unittest.TestCase):
 
     def test_different_checkout_or_another_owner_cannot_change_hooks(self) -> None:
         other = self.base / "other"
-        self.git("init", "-q", str(other))
+        self.git("init", "-q", "-b", "other", str(other))
         self.tool_call("--root", str(other), "overtake", "--workbench", "gallery", "--harness", "codex",
                        "--note", self.note, ok=False)
         self.assertFalse((other / ".agentbench").exists())
@@ -151,13 +153,14 @@ class AdoptionTests(unittest.TestCase):
         self.adopt("--note", self.note)
         self.assertEqual(self.snapshot(), state)
         remote = self.base / "remote.git"
-        self.git("init", "--bare", "-q", "-b", "main", str(remote))
+        self.git("init", "--bare", "-q", "-b", "gallery", str(remote))
         self.git("remote", "add", "origin", str(remote))
         retry = self.tool_call(*command)
         self.assertTrue(retry["verified"])
         self.assertEqual(retry["files"], [])
         clone = self.base / "fresh"
         self.git("clone", "-q", str(remote), str(clone))
+        clone = linked_checkout(clone, "gallery", cloned=True)
         self.root = clone
         self.tool = clone / ".agentbench/tools/letsagent.py"
         data = self.tool_call("resume", "--workbench", "gallery", "--harness", "claude", "--takeover",

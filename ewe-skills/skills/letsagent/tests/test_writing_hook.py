@@ -9,6 +9,8 @@ import tempfile
 import unittest
 
 
+from session_fixture import linked_checkout
+
 SKILL = Path(__file__).resolve().parents[1]
 INSTALL = SKILL / "scripts/letsagent.py"
 EVENT = "UserPromptSubmit"
@@ -32,7 +34,7 @@ class WritingHook(unittest.TestCase):
         self.fixture = Path(fixture.name)
         self.root = self.fixture / "target project"
         self.root.mkdir()
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.root = linked_checkout(self.root)
         self.claude = self.root / ".claude/settings.json"
         self.codex = self.root / ".codex/hooks.json"
         self.paths = (self.claude, self.codex)
@@ -55,8 +57,9 @@ class WritingHook(unittest.TestCase):
 
     def lifecycle(self, path):
         product = "claude" if path == self.claude else "codex"
-        command = ('python3 -B "$(git rev-parse --show-toplevel)/.agentbench/tools/letsagent.py" '
-                   f'hook --harness {product}')
+        command = ('hook="$(git rev-parse --git-common-dir)/letsagent-hook.py"; '
+                   """[ -f "$hook" ] || { printf '{}\\n'; exit 0; }; """
+                   f'python3 -B "$hook" hook --harness {product}')
         return {"type": "command", "command": command}
 
     def handlers(self, path):

@@ -15,6 +15,7 @@ import time
 import events
 import registry
 import scheduler
+import routing
 
 BACKENDS = ("auto", "native", "system", "cron", "launchd", "windows")
 MAIN_HOOKS = ("SessionStart", "UserPromptSubmit", "PostToolUse")
@@ -283,6 +284,7 @@ def _queue(root: Path, thread: str, binary: str | None, key: str) -> bool:
 def _tick(root: Path, path: Path, state: dict, ack: bool) -> dict:
     try:
         data = registry.load(root, state["workbench"])
+        routing.verify(root, data)
     except FileNotFoundError:
         data = None
     if (not data or state["owner"] != _owner(data) or not _needed(data, state)
@@ -337,6 +339,7 @@ def tick(root: Path, args) -> dict:
 def manage(root: Path, args) -> dict:
     with registry.locked(root):
         data = registry.load(root, args.workbench)
+        routing.verify(root, data)
         path = _state(root, data)
         state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         if args.action == "removed":

@@ -11,6 +11,18 @@ Run only the requested action. A normal turn ending never means stop or destroy.
 Use [the main role](agents/main-agent.md) for a user session. Workers read [their own role](agents/worker-agent.md).
 Use [a temporary writer](agents/state-writer.md) only for a delegated record update.
 
+## Verify the main checkout first
+
+Before any session setup, check `git rev-parse --show-toplevel` and `git branch --show-current`.
+Use the [assigned worktree](README.md#use-the-assigned-worktree) on a named feature branch before installing hooks. Never start on `master`.
+Each agent must use a linked checkout at `[project]/.worktrees/<name>` on branch `<name>`, even after cloning.
+Reject the primary checkout, a detached checkout or a branch that differs from the directory name.
+Verify each record's project-relative `Worktree` field. For example, `main-agent.md` shows `.worktrees/gallery` and `workers/browser.md` shows `.worktrees/browser-check`.
+If the branch is `master` or no branch is active, ask the owner which assigned checkout to use.
+Never create or switch worktrees without authorization. An explicit `--root` must match the current session checkout.
+Keep the active registry, worker notes, project hooks and tools in the main checkout.
+On resume, verify the checkout and recheck each worker assignment. Leave earlier copies in other checkouts alone.
+
 ## Overtake
 
 Handle `letsagent overtake <workbench> [session-id]` and the letsbegin alias before ordinary setup.
@@ -121,6 +133,11 @@ The hook can bind the sole pending registration to a general worker. Never sched
 For ambiguous launches, use explicit identifiers and verify the assignment before work starts.
 Repeat register with --agent-id and the actual identifier when necessary.
 Use --parent for a supervisor. Include --worktree and --branch for an existing assigned checkout.
+Use `--worktree .` for a shared checkout. For a sibling, use `--worktree .worktrees/browser-check --branch browser-check`.
+Check `Worktree` in the worker's existing file. Keep `Unassigned` until the checkout is known.
+Give sibling workers the relative tool path from their checkout root, such as `../gallery/.agentbench/tools/letsagent.py`.
+Workers run [checkpoint](README.md#save-a-checkpoint-from-a-linked-worktree) from their assigned checkout without a root override.
+If routing fails, verify ownership and registration before retrying. Never create a second registry.
 Use --own-worktree only for an exclusive session worktree that the owner permits you to remove.
 
 ```sh
@@ -141,6 +158,7 @@ Check the result. If the writer fails, reread the record and update it yourself.
 
 ## Delivery
 
+Verify the main checkout and assigned branch before publication or cleanup. Never remove the main checkout.
 The main agent reviews changed files and commits the project work with both record directories.
 Hooks and writers only maintain local state. Another machine can recover only what reaches Git.
 Include the project hook settings at installation. List other intended files explicitly.

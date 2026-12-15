@@ -28,5 +28,5 @@ See the [approved examples](features/02-adopt-and-coordinate.md) and [design](pl
 
 ## Locate worker records
 
-I want each worker record to show its worktree name. I want the main agent to keep the records in its own checkout.
-See the [proposed worktree rules and examples](plans/04-worktree-records.md).
+I want the main agent and each worker to show their project-relative worktree paths in their records. I want the main agent to keep the records in its own checkout.
+See the [approved worktree rules and examples](plans/04-worktree-records.md).
