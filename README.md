@@ -23,6 +23,9 @@ Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.m
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── publish-antigravity-plugin.yml
 ├── README.md
 ├── AGENTS.md
 ├── CHANGELOG.md
@@ -52,6 +55,8 @@ Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.m
 │       ├── games/
 │       ├── researching/
 │       └── git-workflow/
+├── scripts/
+│   └── build-antigravity-plugin.py
 └── templates/                 # Older specification templates
 ```
 
@@ -126,6 +131,18 @@ Antigravity scans plugin `skills/` directories one level deep.
 In a workspace, Antigravity loads nested skills from `skills.json`.
 For a `.agents/` submodule mount, use the root `plugins.json` and `skills.json` files.
 For a standalone checkout of this repository, use `.agents/plugins.json` and `.agents/skills.json`.
+
+#### Flat bundle without a `.agents` submodule
+
+Use the `antigravity-plugin` branch to install all 42 skills without a `.agents` submodule:
+
+```sh
+git clone --branch antigravity-plugin --single-branch https://github.com/ewe-studios/ewe-skills.git ~/.local/share/ewe-skills-antigravity
+agy plugin validate --strict ~/.local/share/ewe-skills-antigravity
+agy plugin install ~/.local/share/ewe-skills-antigravity
+```
+
+The GitHub Actions workflow `.github/workflows/publish-antigravity-plugin.yml` runs `scripts/build-antigravity-plugin.py` on pushes to `master` to publish this branch.
 
 ### Local checkout
 
