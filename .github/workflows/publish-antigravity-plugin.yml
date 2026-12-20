@@ -1,0 +1,50 @@
+name: Publish Antigravity Plugin Bundle
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "ewe-skills/**"
+      - "scripts/build-antigravity-plugin.py"
+      - ".github/workflows/publish-antigravity-plugin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-antigravity-plugin
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and verify Antigravity plugin bundle
+        run: |
+          python3 scripts/build-antigravity-plugin.py --output "$RUNNER_TEMP/antigravity-plugin"
+
+      - name: Publish bundle to antigravity-plugin branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          short_sha="${GITHUB_SHA::7}"
+          bundle_dir="$RUNNER_TEMP/antigravity-plugin"
+          git -C "$bundle_dir" init -b antigravity-plugin
+          git -C "$bundle_dir" config user.name "github-actions[bot]"
+          git -C "$bundle_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$bundle_dir" add -A
+          git -C "$bundle_dir" commit -m "Publish Antigravity plugin bundle from ${short_sha}"
+          git -C "$bundle_dir" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -C "$bundle_dir" -c "url.https://x-access-token:${GITHUB_TOKEN}@github.com/.insteadOf=https://github.com/" push --force origin antigravity-plugin
