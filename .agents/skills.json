@@ -1,0 +1,19 @@
+{
+  "entries": [
+    { "path": "ewe-skills/skills" },
+    { "path": "ewe-skills/skills/games" },
+    { "path": "ewe-skills/skills/letsbegin" },
+    { "path": "ewe-skills/skills/letsbegin/story" },
+    { "path": "ewe-skills/skills/mobile-designing" },
+    { "path": "ewe-skills/skills/python" },
+    { "path": "ewe-skills/skills/python/python-clean-code" },
+    { "path": "ewe-skills/skills/python/python-clean-code/django" },
+    { "path": "ewe-skills/skills/python/python-clean-code/grpc" },
+    { "path": "ewe-skills/skills/researching" },
+    { "path": "ewe-skills/skills/rust" },
+    { "path": "ewe-skills/skills/rust/tokio" },
+    { "path": "ewe-skills/skills/rust/valtron" },
+    { "path": "ewe-skills/skills/systemic-implementation" },
+    { "path": "ewe-skills/skills/systemic-verification" }
+  ]
+}
