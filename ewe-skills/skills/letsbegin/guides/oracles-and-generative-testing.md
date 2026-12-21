@@ -8,7 +8,10 @@ It shows how all the styles share the same test harness.
 That guide explains the four layers, protocol drivers, and stubs.
 
 **Audience:** a developer who writes acceptance tests and wants more test power.
-**Status:** study guide. It is not a specification.
+**Status:** study guide. The examples illustrate oracle techniques.
+Use [scenario parity](../templates/checks/scenario-parity/check.md) for each agreed executable acceptance scenario.
+The generative tests and raw oracle examples are supplementary tests.
+If the feature adopts one as an agreed scenario, move its operations and assertions into named steps.
 
 **Source note:** Dave's course covers example-based acceptance tests and the four-layer model.
 It does not cover property-based testing, model-based testing, differential testing, or fuzzing.
@@ -160,13 +163,16 @@ The DSL has these calls:
 
 Prices are in cents.
 
-The acceptance test, in Dave's style:
+For an agreed acceptance scenario, the DSL holds the basket handle.
+Its Given step creates the empty basket. Its When step adds the book.
+Its Then step checks the total.
+The acceptance test calls those named steps:
 
 ```python
 def test_total_of_a_single_book(dsl):
-    basket = dsl.create_basket()
-    dsl.add_book(basket, title="Continuous Delivery", price=4200)
-    dsl.confirm_total(basket, 4200)
+    dsl.given_i_have_an_empty_basket()
+    dsl.when_i_add_continuous_delivery()
+    dsl.then_the_total_is_4200_cents()
 ```
 
 This test has one input and one expected result.
@@ -383,9 +389,9 @@ The test states the expected result.
 
 ```python
 def test_total_of_one_book(dsl):
-    basket = dsl.create_basket()
-    dsl.add_book(basket, title="Continuous Delivery", price=4200)
-    dsl.confirm_total(basket, 4200)
+    dsl.given_i_have_an_empty_basket()
+    dsl.when_i_add_continuous_delivery()
+    dsl.then_the_total_is_4200_cents()
 ```
 
 **Strength:** clear, fast, and easy to agree with a domain expert.

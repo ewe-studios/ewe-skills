@@ -4,7 +4,7 @@ Use this shape for the executable specification in Rust.
 
 There are two modes:
 
-1. A plain protocol driver. The spec holds the protocol driver.
+1. A plain protocol driver. The specification owns the DSL, which holds the protocol driver.
 2. A fixture. The fixture owns the protocol driver and adds setup and shutdown.
 
 ## Dependency
@@ -53,6 +53,55 @@ pub struct SetupMail {
 }
 ```
 
+## A concrete protocol driver
+
+This driver forwards operations to the application service.
+Include a driver implementation for each host in the executable sources.
+The example uses the application's `OwnerApplication` type.
+
+```rust
+pub struct EntityOwnerProtocolDriver {
+    application: OwnerApplication,
+}
+
+impl EntityOwnerProtocolDriver {
+    pub fn new() -> Self {
+        Self { application: OwnerApplication::new() }
+    }
+}
+
+impl OwnerService for EntityOwnerProtocolDriver {
+    fn establish_owner(
+        &mut self,
+        address: OwnerAddress,
+        secret: SetupSecret,
+    ) -> Result<OwnershipEstablished, OwnerError> {
+        self.application.establish_owner(address, secret)
+    }
+
+    fn verify_address(
+        &mut self,
+        token: SetupToken,
+    ) -> Result<AddressVerified, OwnerError> {
+        self.application.verify_address(token)
+    }
+
+    fn read_owner(&self) -> OwnerView {
+        self.application.read_owner()
+    }
+}
+
+impl OwnerProtocol for EntityOwnerProtocolDriver {
+    fn is_signed_in(&self, actor: Actor) -> bool {
+        self.application.is_signed_in(actor)
+    }
+
+    fn sent_mail(&self) -> Vec<SetupMail> {
+        self.application.sent_mail()
+    }
+}
+```
+
 ## Test values
 
 Use the standard [Alias capability](../capabilities/alias.md) for test values.
@@ -70,35 +119,8 @@ A spec can use either alias type, in either mode.
 | Fixture | `ewe_specs::Alias` | `OwnershipDsl::new(fixture.protocol_driver())` |
 | Fixture | `foundation_context::ContextualAlias` | `OwnershipDsl::with_ctx(fixture.protocol_driver(), &ctx)` |
 
-A plain spec that uses a context owns one:
-
-```rust
-use foundation_context::Ctx;
-
-pub struct OwnershipSpec<D> {
-    protocol_driver: D,
-    ctx: Ctx,
-}
-
-#[specification(tests = ownership_spec_tests)]
-impl<D> OwnershipSpec<D>
-where
-    D: OwnerProtocol,
-{
-    pub fn new(protocol_driver: D) -> Self {
-        Self {
-            protocol_driver,
-            ctx: Ctx::host(),
-        }
-    }
-
-    #[scenario]
-    pub fn establish_owner_rejects_second_owner(&mut self) {
-        let mut dsl = OwnershipDsl::with_ctx(&mut self.protocol_driver, &self.ctx);
-        // ...
-    }
-}
-```
+A plain specification that uses a context creates the DSL in its constructor.
+Pass the context to `OwnershipDsl::with_ctx` there.
 
 Use `Ctx::with_seed` instead of `Ctx::host` to replay a run.
 The fixture section shows the `FixtureCtx` trait.
@@ -115,16 +137,16 @@ The struct holds any `D`. The impl adds the bound it needs.
 use ewe_specs::{Alias, scenario, specification};
 
 /// Shared steps. Each function does one thing.
-pub struct OwnershipDsl<'a, D> {
-    protocol_driver: &'a mut D,
+pub struct OwnershipDsl<D> {
+    protocol_driver: D,
     first_owner: String,
     second_owner: String,
     secret: String,
     result: Option<Result<OwnershipEstablished, OwnerError>>,
 }
 
-impl<'a, D: OwnerProtocol> OwnershipDsl<'a, D> {
-    pub fn new(protocol_driver: &'a mut D) -> Self {
+impl<D: OwnerProtocol> OwnershipDsl<D> {
+    pub fn new(protocol_driver: D) -> Self {
         let alias = Alias::new("owner");
         Self {
             protocol_driver,
@@ -158,7 +180,7 @@ impl<'a, D: OwnerProtocol> OwnershipDsl<'a, D> {
 }
 
 pub struct OwnershipSpec<D> {
-    protocol_driver: D,
+    dsl: OwnershipDsl<D>,
 }
 
 #[specification(tests = ownership_spec_tests)]
@@ -167,30 +189,19 @@ where
     D: OwnerProtocol,
 {
     pub fn new(protocol_driver: D) -> Self {
-        Self { protocol_driver }
+        Self { dsl: OwnershipDsl::new(protocol_driver) }
     }
 
     #[scenario]
     pub fn establish_owner_rejects_second_owner(&mut self) {
-        let mut dsl = OwnershipDsl::new(&mut self.protocol_driver);
-        dsl.given_i_established_ownership();
-        dsl.when_another_person_claims_ownership();
-        dsl.then_the_platform_keeps_the_first_owner();
-    }
-
-    #[scenario]
-    pub fn establish_owner_rejects_bad_secret(&mut self) {
-        // ...
-    }
-
-    #[scenario]
-    pub fn ownership_never_has_two_owners(&mut self) {
-        // ...
+        self.dsl.given_i_established_ownership();
+        self.dsl.when_another_person_claims_ownership();
+        self.dsl.then_the_platform_keeps_the_first_owner();
     }
 }
 ```
 
-The other scenarios follow the same shape.
+Add each remaining scenario with its own agreed steps.
 
 ### What the macro generates
 
@@ -203,8 +214,6 @@ where
 {
     pub fn run(&mut self) {
         self.establish_owner_rejects_second_owner();
-        self.establish_owner_rejects_bad_secret();
-        self.ownership_never_has_two_owners();
     }
 }
 
@@ -217,18 +226,6 @@ macro_rules! ownership_spec_tests {
             fn establish_owner_rejects_second_owner() {
                 let mut spec = OwnershipSpec::<$protocol_driver>::new($make);
                 spec.establish_owner_rejects_second_owner();
-            }
-
-            #[test]
-            fn establish_owner_rejects_bad_secret() {
-                let mut spec = OwnershipSpec::<$protocol_driver>::new($make);
-                spec.establish_owner_rejects_bad_secret();
-            }
-
-            #[test]
-            fn ownership_never_has_two_owners() {
-                let mut spec = OwnershipSpec::<$protocol_driver>::new($make);
-                spec.ownership_never_has_two_owners();
             }
         }
     };
@@ -244,7 +241,7 @@ ownership_spec_tests!(rpc, RpcOwnerProtocolDriver, RpcOwnerProtocolDriver::new(C
 ownership_spec_tests!(page, PageOwnerProtocolDriver, PageOwnerProtocolDriver::new(PAGE));
 ```
 
-`cargo test` runs 12 cases: 4 protocol drivers × 3 scenarios.
+`cargo test` runs four cases for the single scenario.
 Each case creates a fresh protocol driver.
 
 ## Mode 2: A fixture
@@ -318,8 +315,8 @@ impl FixtureCtx for HttpFixture {
 Mode 2 builds the DSL with the fixture context.
 
 ```rust
-impl<'a, D: OwnerProtocol> OwnershipDsl<'a, D> {
-    pub fn with_ctx(protocol_driver: &'a mut D, ctx: &Ctx) -> Self {
+impl<D: OwnerProtocol> OwnershipDsl<D> {
+    pub fn with_ctx(protocol_driver: D, ctx: &Ctx) -> Self {
         let owner = ctx.alias("owner");
         let second = ctx.alias("second-owner");
         Self {
@@ -335,15 +332,54 @@ impl<'a, D: OwnerProtocol> OwnershipDsl<'a, D> {
 
 To use `ewe_specs::Alias` in the fixture, call `OwnershipDsl::new` instead.
 
+### Borrow the driver
+
+Implement the protocol traits for a mutable reference to a driver.
+The implementation forwards each operation to the original driver.
+
+```rust
+impl<D: OwnerService> OwnerService for &mut D {
+    fn establish_owner(
+        &mut self,
+        address: OwnerAddress,
+        secret: SetupSecret,
+    ) -> Result<OwnershipEstablished, OwnerError> {
+        (**self).establish_owner(address, secret)
+    }
+
+    fn verify_address(
+        &mut self,
+        token: SetupToken,
+    ) -> Result<AddressVerified, OwnerError> {
+        (**self).verify_address(token)
+    }
+
+    fn read_owner(&self) -> OwnerView {
+        (**self).read_owner()
+    }
+}
+
+impl<D: OwnerProtocol> OwnerProtocol for &mut D {
+    fn is_signed_in(&self, actor: Actor) -> bool {
+        (**self).is_signed_in(actor)
+    }
+
+    fn sent_mail(&self) -> Vec<SetupMail> {
+        (**self).sent_mail()
+    }
+}
+```
+
 ### The specification
 
-The spec borrows the fixture. The impl adds `F::ProtocolDriver: OwnerProtocol`.
+The specification borrows the fixture's protocol driver in its constructor.
+The mutable reference uses the forwarding implementations above.
 
 ```rust
 use ewe_specs::{specification, scenario, Fixture};
 
 pub struct OwnershipSpec<'a, F: Fixture + FixtureCtx> {
-    fixture: &'a mut F,
+    dsl: OwnershipDsl<&'a mut F::ProtocolDriver>,
 }
 
 #[specification(tests = fixture_ownership_spec_tests, fixture)]
@@ -353,35 +389,20 @@ where
     F::ProtocolDriver: OwnerProtocol,
 {
     pub fn new(fixture: &'a mut F) -> Self {
-        Self { fixture }
-    }
-
-    fn protocol_driver(&mut self) -> &mut F::ProtocolDriver {
-        self.fixture.protocol_driver()
+        let ctx = fixture.ctx().clone();
+        Self { dsl: OwnershipDsl::with_ctx(fixture.protocol_driver(), &ctx) }
     }
 
     #[scenario]
     pub fn establish_owner_rejects_second_owner(&mut self) {
-        let ctx = self.fixture.ctx().clone();
-        let mut dsl = OwnershipDsl::with_ctx(self.fixture.protocol_driver(), &ctx);
-        dsl.given_i_established_ownership();
-        dsl.when_another_person_claims_ownership();
-        dsl.then_the_platform_keeps_the_first_owner();
-    }
-
-    #[scenario]
-    pub fn establish_owner_rejects_bad_secret(&mut self) {
-        // ...
-    }
-
-    #[scenario]
-    pub fn ownership_never_has_two_owners(&mut self) {
-        // ...
+        self.dsl.given_i_established_ownership();
+        self.dsl.when_another_person_claims_ownership();
+        self.dsl.then_the_platform_keeps_the_first_owner();
     }
 }
 ```
 
-The other scenarios follow the same shape.
+Add each remaining scenario with its own agreed steps.
 
 ### What the macro generates
 
@@ -395,8 +416,6 @@ where
 {
     pub fn run(&mut self) {
         self.establish_owner_rejects_second_owner();
-        self.establish_owner_rejects_bad_secret();
-        self.ownership_never_has_two_owners();
     }
 }
 
@@ -423,42 +442,6 @@ macro_rules! fixture_ownership_spec_tests {
                     resume_unwind(payload);
                 }
             }
-
-            #[test]
-            fn establish_owner_rejects_bad_secret() {
-                let mut fixture = <$fixture as Fixture>::setup();
-
-                let outcome = {
-                    let mut spec = OwnershipSpec::new(&mut fixture);
-                    catch_unwind(AssertUnwindSafe(|| {
-                        spec.establish_owner_rejects_bad_secret();
-                    }))
-                };
-
-                fixture.shutdown();
-
-                if let Err(payload) = outcome {
-                    resume_unwind(payload);
-                }
-            }
-
-            #[test]
-            fn ownership_never_has_two_owners() {
-                let mut fixture = <$fixture as Fixture>::setup();
-
-                let outcome = {
-                    let mut spec = OwnershipSpec::new(&mut fixture);
-                    catch_unwind(AssertUnwindSafe(|| {
-                        spec.ownership_never_has_two_owners();
-                    }))
-                };
-
-                fixture.shutdown();
-
-                if let Err(payload) = outcome {
-                    resume_unwind(payload);
-                }
-            }
         }
     };
 }
@@ -473,7 +456,7 @@ fixture_ownership_spec_tests!(rpc, RpcFixture);
 fixture_ownership_spec_tests!(page, PageFixture);
 ```
 
-`cargo test` runs 12 cases: 4 fixtures × 3 scenarios.
+`cargo test` runs four cases for the single scenario.
 Each case calls `setup` before the scenario and `shutdown` after it.
 `shutdown` also runs when the scenario fails.
 
@@ -483,6 +466,6 @@ Each case calls `setup` before the scenario and `shutdown` after it.
 - The [Alias capability](../capabilities/alias.md) gives test values that are unique in the run.
 - The `Fixture` trait has no bound. Any type can implement it.
 - The spec adds `F::ProtocolDriver: OwnerProtocol`. The fixture stays reusable.
-- Mode 1 holds the protocol driver. Mode 2 borrows the fixture.
+- Mode 1 owns the protocol driver. Mode 2 borrows the fixture's protocol driver.
 - `catch_unwind` runs `shutdown` on failure. `resume_unwind` keeps the failure visible.
 - The scenario methods are normal Rust. The editor type-checks them.

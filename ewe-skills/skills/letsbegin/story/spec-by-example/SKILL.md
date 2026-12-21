@@ -552,65 +552,25 @@ fn pending_setup<D: OwnershipProtocol>(
 }
 ```
 
-### Scenario local DSL
+### Scenario-specific DSL
 
-Keep a local DSL when it makes the scenario easy to read. The local DSL shows the steps for this
-scenario. It holds the state that the steps produce. It calls the shared steps. A step that only
-this scenario uses may call the protocol driver directly.
-The scenario calls the shared steps and the local DSL. It never calls the protocol driver directly.
+Keep steps specific to a scenario when the steps do not apply to another scenario.
+Create the DSL and its state in the specification constructor or fixture.
+Put the steps on the specification or on a DSL field.
+The scenario body contains only named step calls.
 
 ```rust
 #[scenario]
 pub fn correct_secret_starts_mailbox_verification(&mut self) {
-    let mut dsl = MailboxDsl::new(&mut self.protocol_driver);
-    dsl.given_the_platform_is_ready_and_has_no_owner();
-    dsl.and_i_am_signed_in_with_the_configured_owner_address();
-    dsl.when_i_start_setup_with_the_correct_secret();
-    dsl.then_my_setup_enters_mailbox_verification_at_the_address_i_entered();
-
-    struct MailboxDsl<'a, D> {
-        protocol_driver: &'a mut D,
-        address: String,
-        secret: String,
-        setup: Option<SetupStarted>,
-    }
-
-    impl<'a, D: OwnershipProtocol> MailboxDsl<'a, D> {
-        fn new(protocol_driver: &'a mut D) -> Self {
-            let alias = Alias::new("owner");
-            Self {
-                protocol_driver,
-                address: alias.email("example.test"),
-                secret: alias.secret(),
-                setup: None,
-            }
-        }
-
-        fn given_the_platform_is_ready_and_has_no_owner(&mut self) {
-            platform_is_ready_and_has_no_owner(self.protocol_driver);
-        }
-
-        fn and_i_am_signed_in_with_the_configured_owner_address(&mut self) {
-            assert_signed_in(self.protocol_driver, Actor::Lee);
-        }
-
-        fn when_i_start_setup_with_the_correct_secret(&mut self) {
-            self.setup = Some(pending_setup(
-                self.protocol_driver,
-                Actor::Lee,
-                &self.secret,
-            ));
-        }
-
-        fn then_my_setup_enters_mailbox_verification_at_the_address_i_entered(&mut self) {
-            let setup = self.setup.as_ref().expect("the setup started");
-            assert_eq!(setup.recipient, self.address);
-        }
-    }
+    self.given_the_platform_is_ready_and_has_no_owner();
+    self.and_i_am_signed_in_with_the_configured_owner_address();
+    self.when_i_start_setup_with_the_correct_secret();
+    self.then_my_setup_enters_mailbox_verification_at_the_address_i_entered();
 }
 ```
 
-The local struct declares its own generics. It cannot capture the outer function's type parameters implicitly.
+The step definitions hold the driver calls and assertions.
+See the [Rust example](examples/rust.md) for the specification and fixture constructors.
 
 ### Spec methods
 
@@ -1184,106 +1144,76 @@ fn start_setup<D: OwnerProtocol>(
 
 pub struct OwnershipSpec<D> {
     protocol_driver: D,
+    address: String,
+    secret: String,
+    wrong_secret: String,
+    setup: Option<SetupStarted>,
 }
 
 #[specification(tests = ownership_spec_tests)]
-impl<D> OwnershipSpec<D>
-where
-    D: OwnerProtocol,
-{
+impl<D: OwnerProtocol> OwnershipSpec<D> {
     pub fn new(protocol_driver: D) -> Self {
-        Self { protocol_driver }
+        let alias = Alias::new("owner");
+        Self {
+            protocol_driver,
+            address: alias.email("example.test"),
+            secret: alias.secret(),
+            wrong_secret: alias.wrong_secret(),
+            setup: None,
+        }
     }
 
     #[scenario]
     pub fn correct_secret_starts_mailbox_verification(&mut self) {
-        platform_is_ready_and_has_no_owner(&mut self.protocol_driver);
-
-        let mut dsl = MailboxDsl::new(&mut self.protocol_driver);
-        dsl.and_i_am_signed_in_with_the_configured_owner_address();
-        dsl.when_i_start_setup_with_the_correct_secret();
-        dsl.then_my_setup_enters_mailbox_verification_at_the_address_i_entered();
-
-        struct MailboxDsl<'a, D> {
-            protocol_driver: &'a mut D,
-            alias: Alias,
-            address: String,
-            secret: String,
-            setup: Option<SetupStarted>,
-        }
-
-        impl<'a, D: OwnerProtocol> MailboxDsl<'a, D> {
-            fn new(protocol_driver: &'a mut D) -> Self {
-                let alias = Alias::new("owner");
-                let address = alias.email("example.test");
-                let secret = alias.secret();
-                Self {
-                    protocol_driver,
-                    alias,
-                    address,
-                    secret,
-                    setup: None,
-                }
-            }
-
-            fn and_i_am_signed_in_with_the_configured_owner_address(&mut self) {
-                assert_signed_in(self.protocol_driver, Actor::Lee);
-            }
-
-            fn when_i_start_setup_with_the_correct_secret(&mut self) {
-                self.setup = Some(start_setup(
-                    self.protocol_driver,
-                    Actor::Lee,
-                    &self.secret,
-                ));
-            }
-
-            fn then_my_setup_enters_mailbox_verification_at_the_address_i_entered(&mut self) {
-                let setup = self.setup.as_ref().expect("the setup started");
-                assert_eq!(setup.recipient, self.address);
-            }
-        }
+        self.given_the_platform_is_ready_and_has_no_owner();
+        self.and_i_am_signed_in_with_the_configured_owner_address();
+        self.when_i_start_setup_with_the_correct_secret();
+        self.then_my_setup_enters_mailbox_verification_at_the_address_i_entered();
     }
 
     #[scenario]
     pub fn incorrect_secret_leaves_setup_open(&mut self) {
+        self.given_the_platform_is_ready_and_has_no_owner();
+        self.and_i_am_signed_in();
+        self.when_i_start_setup_with_an_incorrect_secret();
+        self.then_the_platform_rejects_setup_and_preserves_the_open_ownership_state();
+    }
+
+    fn given_the_platform_is_ready_and_has_no_owner(&mut self) {
         platform_is_ready_and_has_no_owner(&mut self.protocol_driver);
+    }
 
-        let mut dsl = WrongSecretDsl::new(&mut self.protocol_driver);
-        dsl.given_i_am_signed_in();
-        dsl.when_i_start_setup_with_an_incorrect_secret();
-        dsl.then_the_platform_rejects_setup_and_preserves_the_open_ownership_state();
+    fn and_i_am_signed_in_with_the_configured_owner_address(&mut self) {
+        assert_signed_in(&self.protocol_driver, Actor::Lee);
+    }
 
-        struct WrongSecretDsl<'a, D> {
-            protocol_driver: &'a mut D,
-            secret: String,
-        }
+    fn when_i_start_setup_with_the_correct_secret(&mut self) {
+        self.setup = Some(start_setup(
+            &mut self.protocol_driver,
+            Actor::Lee,
+            &self.secret,
+        ));
+    }
 
-        impl<'a, D: OwnerProtocol> WrongSecretDsl<'a, D> {
-            fn new(protocol_driver: &'a mut D) -> Self {
-                Self {
-                    protocol_driver,
-                    secret: Alias::new("owner").wrong_secret(),
-                }
-            }
+    fn then_my_setup_enters_mailbox_verification_at_the_address_i_entered(&mut self) {
+        let setup = self.setup.as_ref().expect("the setup started");
+        assert_eq!(setup.recipient, self.address);
+    }
 
-            fn given_i_am_signed_in(&mut self) {
-                assert_signed_in(self.protocol_driver, Actor::Lee);
-            }
+    fn and_i_am_signed_in(&mut self) {
+        assert_signed_in(&self.protocol_driver, Actor::Lee);
+    }
 
-            fn when_i_start_setup_with_an_incorrect_secret(&mut self) {
-                assert_eq!(
-                    self.protocol_driver
-                        .start_setup(Actor::Lee.user_id(), &self.secret),
-                    Err(OwnerError::IncorrectSecret)
-                );
-            }
+    fn when_i_start_setup_with_an_incorrect_secret(&mut self) {
+        assert_eq!(
+            self.protocol_driver
+                .start_setup(Actor::Lee.user_id(), &self.wrong_secret),
+            Err(OwnerError::IncorrectSecret)
+        );
+    }
 
-            fn then_the_platform_rejects_setup_and_preserves_the_open_ownership_state(&mut self) {
-                let owner = self.protocol_driver.read_owner();
-                assert_eq!(owner.owner, None);
-            }
-        }
+    fn then_the_platform_rejects_setup_and_preserves_the_open_ownership_state(&mut self) {
+        assert_eq!(self.protocol_driver.read_owner().owner, None);
     }
 }
 
@@ -1291,7 +1221,7 @@ ownership_spec_tests!(acme, AcmeOwnerProtocolDriver, AcmeOwnerProtocolDriver::ne
 ```
 
 The full specification is in `tests/ownership_spec.rs`.
-For one test for each protocol driver and scenario, see the [Rust example](examples/rust.md) and the [Python example](examples/python.md).
+See the [Rust example](examples/rust.md), the [Python example](examples/python.md), and the [TypeScript example](examples/typescript.md).
 ````
 
 ## Common mistakes

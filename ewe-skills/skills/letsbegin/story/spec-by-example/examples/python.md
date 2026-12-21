@@ -28,6 +28,34 @@ class OwnerProtocol(OwnerService, Protocol):
     def sent_mail(self) -> list[SetupMail]: ...
 ```
 
+## A concrete protocol driver
+
+This driver forwards operations to the application service.
+Include the implementation for each driver that the test uses.
+
+```python
+class EntityOwnerProtocolDriver(OwnerProtocol):
+    def __init__(self):
+        self.application = OwnerApplication()
+
+    def establish_owner(
+        self, address: OwnerAddress, secret: SetupSecret
+    ) -> OwnershipEstablished:
+        return self.application.establish_owner(address, secret)
+
+    def verify_address(self, token: SetupToken) -> AddressVerified:
+        return self.application.verify_address(token)
+
+    def read_owner(self) -> OwnerView:
+        return self.application.read_owner()
+
+    def is_signed_in(self, actor: Actor) -> bool:
+        return self.application.is_signed_in(actor)
+
+    def sent_mail(self) -> list[SetupMail]:
+        return self.application.sent_mail()
+```
+
 ## Test data
 
 ```python
@@ -86,31 +114,10 @@ class OwnershipDsl:
 
 ## The specification
 
-The scenario calls the DSL. It never calls the protocol driver directly.
+A pytest fixture creates the domain-specific language (DSL) and its protocol driver.
+Each scenario calls only the named steps.
 
 ```python
-class OwnershipSpec:
-    """The executable specification for the ownership feature."""
-
-    def scenarios(self):
-        return [self.establish_owner_rejects_second_owner]
-
-    def establish_owner_rejects_second_owner(
-        self, protocol_driver: OwnerProtocol
-    ) -> None:
-        dsl = OwnershipDsl(protocol_driver)
-        dsl.given_i_established_ownership()
-        dsl.when_another_person_claims_ownership()
-        dsl.then_the_platform_keeps_the_first_owner()
-```
-
-The other scenarios follow the same shape.
-
-## One pytest case for each protocol driver and scenario
-
-```python
-SPEC = OwnershipSpec()
-
 DRIVERS = [
     pytest.param(lambda: EntityOwnerProtocolDriver(), id="entity"),
     pytest.param(lambda: HttpOwnerProtocolDriver(BASE_URL), id="http"),
@@ -119,11 +126,17 @@ DRIVERS = [
 ]
 
 
-@pytest.mark.parametrize("make_driver", DRIVERS)
-@pytest.mark.parametrize("scenario", SPEC.scenarios(), ids=lambda s: s.__name__)
-def test_ownership(make_driver, scenario):
-    scenario(make_driver())
+@pytest.fixture(params=DRIVERS)
+def dsl(request) -> OwnershipDsl:
+    return OwnershipDsl(request.param())
+
+
+def test_establish_owner_rejects_second_owner(dsl: OwnershipDsl) -> None:
+    dsl.given_i_established_ownership()
+    dsl.when_another_person_claims_ownership()
+    dsl.then_the_platform_keeps_the_first_owner()
 ```
 
-pytest runs one case for every protocol driver and scenario.
+Add each remaining scenario as a separate test with its own agreed steps.
+pytest runs each test once for each protocol driver.
 Each case creates a fresh protocol driver.

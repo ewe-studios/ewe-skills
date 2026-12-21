@@ -1,50 +1,105 @@
 ---
 id: scenario-parity
-trigger: after-story
+trigger: during-writing, after-feature, after-story, workbench
 order: 03
-scope: every feature in the story
+scope: feature, story or workbench
 severity: high
 ---
 
-# Check 03: Every scenario has a test
+# Check 03. Every scenario has ordered executable steps
 
 ## Purpose
 
-Fail when a Gherkin `Scenario:` has no test, or a test has no scenario.
-A scenario without a test is a claim with no evidence.
+Check that each agreed Gherkin scenario has one matching executable scenario.
+Check that it uses the named steps from the feature in order.
 
 ## Falsifies
 
-The claim that every scenario in the story runs as a test.
+The claim that each acceptance scenario has executable evidence for its context, action and expected result.
 
 ## Prerequisites
 
-- The feature documents and their executable specifications exist.
-- Each test is a Rust `#[scenario]` function or a Python `test_*` function in the same file.
+- Each feature has a fenced `gherkin` block with named scenarios.
+- Each scenario has Given, When and Then in order. And and But continue the current phase.
+- Each Rust scenario uses `#[scenario]`. Each Python scenario uses a `test_*` function or a supported parameterized specification.
+- Each TypeScript scenario uses a named `test` or `it` registration with a callback.
+- A scenario calls only named steps. Construction, input preparation and fixture setup occur outside the scenario.
+- Each step resolves to a definition. The steps can use local methods or a shared domain-specific language (DSL).
+- The Given step establishes or verifies context. The When step performs an action through the protocol driver.
+- The Then step asserts the observable result. Include driver declarations, concrete driver implementations, and the code that obtains the result.
+
+Put inline Rust, Python or TypeScript executable specifications in matching fenced code blocks.
+For a separate source file, declare its repository-relative path in the feature:
+
+```yaml
+acceptance-source: tests/ownership_spec.rs
+```
+
+Map each scenario to its executable test in the feature.
+
+| Scenario | Test |
+| --- | --- |
+| Establish owner rejects second owner | `entity::establish_owner_rejects_second_owner` |
+
+For Rust, declare host modules using ordinary `mod` declarations.
+For TypeScript, use explicit relative source imports and a string test name.
+Map that name with spaces replaced by underscores.
+
+Install Node.js and the TypeScript compiler with the JavaScript parsing interface before checking TypeScript sources.
+
+```bash
+npm install --save-dev typescript@^6
+```
+
+The TypeScript 6 compiler exposes this parsing interface. The TypeScript 7 native compiler has a different interface.
+The checker uses the installed compiler. It does not download dependencies or execute submitted test code.
+Include the step definitions and protocol driver declarations in the selected sources.
+Use only a supported source structure. The check fails if it cannot resolve evidence.
 
 ## Commands
 
+Run from the repository root. Check a feature before locking its specification.
+
 ```bash
-python3 .workbenches/<name>/checks/03-scenario-parity/check.py \
+python3 -B .workbenches/<name>/checks/03-scenario-parity/check.py \
+  .workbenches/<name>/stories/<xx-story>/features/<xx-feature>.md
+```
+
+Check all features in a story.
+
+```bash
+python3 -B .workbenches/<name>/checks/03-scenario-parity/check.py \
   .workbenches/<name>/stories/<xx-story>
 ```
 
+Check all features in the workbench.
+
+```bash
+python3 -B .workbenches/<name>/checks/03-scenario-parity/check.py \
+  .workbenches/<name>
+```
+
+Run the applicable check before a commit and in continuous integration.
+Keep the specification lock in force.
+
 ## Expected observation
 
-- exit code `0`
-- `checked <n> feature files; 0 problems`
+- Exit code `0`.
+- `checked <n> feature files; 0 problems`, with at least one feature file.
 
 ## Failure meaning
 
-- `scenario has no test`: add the test or remove the scenario.
-- `test has no scenario`: add the scenario or remove the test.
-- `scenario has no steps`: the scenario body is empty. Remove the scenario or add steps that assert.
-- `scenario matches more than one test`: the names are too close. Rename one.
-- `scenario and test names differ too much`: the names describe different things. Rename the test to the scenario.
+- Missing or ambiguous scenario or test. Match each agreed scenario to one executable scenario.
+- Missing steps or wrong step order. Use the agreed step names in order.
+- Raw operations, direct driver calls or assertions in a scenario. Move them into the appropriate named step.
+- Missing step definitions, protocol actions or observation assertions. Supply the required source evidence.
+- Empty input, unsupported syntax or unresolved source. Supply a supported executable specification and its source files.
 
-The matcher compares tokens after it removes stop words, splits CamelCase, and stems common suffixes.
-A score below `0.7` fails. The scenario and test names must be recognisably the same.
+The matcher compares name tokens after normalizing common words, case and suffixes.
+A score below `0.7` fails.
+The check reads source code without executing it.
+Run the acceptance tests separately to verify the actual behavior.
 
 ## Evidence for the fresh agent
 
-Return the command, the exit code, the full output, and the count of feature files.
+Return the command, exit code, full output, count of feature files and the checked boundary.
