@@ -1,8 +1,4 @@
-"""Inspect the Rust specification subset without invoking a compiler.
-
-Read balanced groups and function declarations. Strings and comments do not
-contribute executable evidence.
-"""
+"""Inspect Rust syntax trees without expanding macros or running source code."""
 
 from __future__ import annotations
 
@@ -12,346 +8,400 @@ import re
 from evidence import Call, EvidenceError, Function, Program, StepEvidence
 
 
-@dataclass
-class Group:
-    opener: str
-    items: list
-    line: int = 1
+def parse(source, path, line):
+    try:
+        from tree_sitter import Language, Parser
+        import tree_sitter_rust
+        parser = Parser(Language(tree_sitter_rust.language()))
+    except (ImportError, OSError, TypeError, ValueError) as error:
+        raise EvidenceError(
+            "Install the Rust parser with python3 -m pip install tree-sitter==0.27.0 tree-sitter-rust==0.24.2",
+            path, line,
+        ) from error
+    root = parser.parse(source.encode()).root_node
+    if root.has_error:
+        node = root
+        while not node.is_error and not node.is_missing:
+            child = next((c for c in node.children if c.has_error), None)
+            if child is None:
+                break
+            node = child
+        raise EvidenceError("invalid or incomplete Rust syntax", path, line + node.start_point.row)
+    return root
 
 
-TOKEN = re.compile(
-    r'(?P<space>\s+)|(?P<line>//[^\n]*)|(?P<block>/\*)|'
-    r'(?P<raw>(?:br|r)(?P<hashes>\#*)")|'
-    r'(?P<string>(?:b|c)?"(?:\\.|[^"\\])*")|'
-    r"(?P<char>(?:b)?'(?:\\.|[^'\\\n])')|"
-    r'(?P<word>[A-Za-z_][A-Za-z_0-9]*)|(?P<punct>::|->|=>|&&|\|\||==|!=|<=|>=|.)',
-    re.DOTALL,
-)
+def text(node):
+    return node.text.decode() if node is not None else ""
 
 
-class Token(str):
-    def __new__(cls, text, line):
-        value = super().__new__(cls, text)
-        value.line = line
-        return value
+def field(node, key):
+    return node.child_by_field_name(key) if node is not None else None
 
 
-def lex(source: str) -> list:
-    stack = [Group("", [])]
-    position = 0
-    line = getattr(source, "line", 1)
-    while position < len(source):
-        match = TOKEN.match(source, position)
-        if not match:
-            raise EvidenceError("unsupported Rust token")
-        token_line = line
-        line += source[position:match.end()].count("\n")
-        position = match.end()
-        if match.lastgroup in {"space", "line"}:
-            continue
-        if match.group("block"):
-            depth = 1
-            while depth and position < len(source):
-                if source.startswith("/*", position):
-                    depth += 1
-                    position += 2
-                elif source.startswith("*/", position):
-                    depth -= 1
-                    position += 2
-                else:
-                    line += source[position] == "\n"
-                    position += 1
-            if depth:
-                raise EvidenceError("unterminated Rust comment")
-            continue
-        if match.group("raw"):
-            terminator = '"' + match.group("hashes")
-            end = source.find(terminator, position)
-            if end < 0:
-                raise EvidenceError("unterminated Rust raw string")
-            line += source[position:end].count("\n")
-            position = end + len(terminator)
-            value = "<literal>"
-        elif match.group("string") or match.group("char"):
-            value = "<literal>"
-        else:
-            value = match.group()
-        if value in ("(", "[", "{"):
-            stack.append(Group(value, [], token_line))
-        elif value in (")", "]", "}"):
-            if len(stack) < 2 or stack[-1].opener != {")": "(", "]": "[", "}": "{"}[value]:
-                raise EvidenceError("unbalanced Rust delimiters")
-            group = stack.pop()
-            stack[-1].items.append(group)
-        else:
-            stack[-1].items.append(Token(value, token_line))
-    if len(stack) != 1:
-        raise EvidenceError("unbalanced Rust delimiters")
-    return stack[0].items
+def children(node):
+    return [c for c in node.named_children if not c.is_extra] if node else []
 
 
-def is_group(value, opener: str) -> bool:
-    return isinstance(value, Group) and value.opener == opener
+def first(node, kind):
+    return next((c for c in children(node) if c.type == kind), None)
 
 
-def words(items: list) -> str:
-    return " ".join(value if isinstance(value, str) else value.opener for value in items)
+def walk(node):
+    yield node
+    for child in children(node):
+        yield from walk(child)
 
 
-def end_of_decl(items: list, start: int) -> int:
-    for i in range(start, len(items)):
-        if is_group(items[i], "{") or items[i] == ";":
-            return i
-    raise EvidenceError("unterminated Rust declaration")
+def external_modules(source):
+    root = parse(source, source.path, source.line)
+    return [text(field(item, "name")) for item in children(root)
+            if item.type == "mod_item" and not field(item, "body")]
 
 
-def generic_end(items: list, index: int) -> int:
-    if index >= len(items) or items[index] != "<":
-        return index
-    depth = 0
-    for i in range(index, len(items)):
-        if items[i] == "<":
-            depth += 1
-        elif items[i] == ">":
-            depth -= 1
-            if not depth:
-                return i + 1
-    raise EvidenceError("unsupported Rust generic declaration")
+def type_name(node):
+    while node and node.type in {"reference_type", "generic_type", "scoped_type_identifier"}:
+        node = field(node, "type") or field(node, "name")
+    return text(node)
 
 
-def scope_owner(header: list) -> str:
-    begin = generic_end(header, 0)
-    remaining = header[begin:]
-    for token in ("where",):
-        if token in remaining:
-            remaining = remaining[:remaining.index(token)]
-    if "for" in remaining:
-        remaining = remaining[remaining.index("for") + 1:]
-    if not remaining or not isinstance(remaining[0], str):
-        raise EvidenceError("missing Rust implementation owner")
-    return remaining[0]
-
-
-def type_pairs(items: list) -> dict[str, str]:
+def bounds(item):
     result = {}
-    for index, value in enumerate(items):
-        if value != ":" or not index or not isinstance(items[index - 1], str):
-            continue
-        for token in items[index + 1:]:
-            if token in (",", ">", "=", ":"):
-                break
-            if isinstance(token, str) and re.fullmatch(r"[A-Z][A-Za-z_0-9]*", token):
-                result[items[index - 1]] = token
-                break
+    for param in children(field(item, "type_parameters")) + children(first(item, "where_clause")):
+        traits = children(field(param, "bounds"))
+        if traits:
+            name = field(param, "name") or field(param, "left")
+            result[type_name(name)] = type_name(traits[0])
     return result
+
+
+def declarations(node):
+    attributes = {}
+    for child in children(node):
+        if child.type == "attribute_item":
+            attr = first(child, "attribute")
+            path = text(children(attr)[0])
+            attributes.setdefault(path, []).append(field(attr, "arguments"))
+        else:
+            yield child, attributes
+            attributes = {}
+
+
+def attributes_of_spec(attrs):
+    arguments = attrs.get("specification", [None])[0]
+    tokens = [text(c) for c in arguments.children if not c.is_extra] if arguments else []
+    for i in range(len(tokens) - 2):
+        if tokens[i:i+2] == ["tests", "="]:
+            return tokens[i+2], set(tokens)
+    return "", set()
 
 
 @dataclass
 class RustBody:
     parameters: list
-    items: list | None
+    block: object
+    start: int
+    signature_error: str = ""
 
 
-def driver_body_has_evidence(body: list) -> bool:
-    # A declared driver method needs executable work. Reject empty, placeholder,
-    # and constant-only implementations.
-    if any(name in {"todo", "unimplemented", "panic"} for _, name, macro, _, _ in walk_calls(body) if macro):
+RUNTIME_TESTS = {
+    "tokio::test", "valtron::test", "async_std::test", "actix_rt::test",
+    "actix_web::test", "monoio::test", "glommio::test", "smol_potat::test",
+}
+
+
+def specification_error(node, parameters, options, asynchronous, attributes, modifiers, registration):
+    if not registration:
+        return "scenario must be in a specification impl"
+    if len(parameters) != 1 or parameters[0].type != "self_parameter" or parameters[0].children[0].type != "&":
+        return "scenario must take &self or &mut self as its only argument"
+    if field(node, "type_parameters") or first(node, "where_clause") or modifiers - {"async"}:
+        return "scenario cannot have generic, unsafe, const or external modifiers"
+    runtime_count = sum(len(attributes.get(path, ())) for path in RUNTIME_TESTS)
+    if asynchronous and runtime_count != 1:
+        return "async scenario needs exactly one runtime test attribute"
+    if not asynchronous and runtime_count:
+        return "runtime test attribute is only supported on an async scenario"
+    if "fixture" in options and "async_fixture" in options:
+        return "fixture and async_fixture are mutually exclusive"
+    if "async_fixture" in options and not asynchronous:
+        return "async_fixture requires every scenario to be async"
+    if text(field(node, "name")) == "run":
+        return "scenario cannot be named run"
+    return ""
+
+
+def driver_body_has_evidence(body):
+    if not body:
         return False
-    return any(token == "self" or token == "." for token in body if isinstance(token, str)) or any(
-        receiver and not macro for receiver, _, macro, _, _ in walk_calls(body)
-    )
+    evidence = False
+    for node in walk(body):
+        if node.type == "macro_invocation" and text(field(node, "macro")) in {"todo", "unimplemented", "panic"}:
+            return False
+        if node.type == "field_expression":
+            evidence = True
+    return evidence
 
 
-def read_program(sources: list[str]) -> Program:
+def register_host(program, invocation, module):
+    arguments = first(invocation, "token_tree")
+    tokens = [c for c in arguments.children if not c.is_extra]
+    if len(tokens) < 5 or tokens[1].type != "identifier" or tokens[2].type != ",":
+        return
+    registration = text(field(invocation, "macro"))
+    host = "::".join(filter(None, (module, text(tokens[1]))))
+    program.host_registrations.setdefault(host, set()).add(registration)
+    for candidate in tokens[3:]:
+        if candidate.type == "identifier" and text(candidate)[:1].isupper():
+            program.host_drivers[(host, registration)] = text(candidate)
+            break
+
+
+def read_program(sources):
     program = Program()
 
-    def collect(items: list, owner="", parent="", registration="", source_path=""):
-        i = 0
-        scenario_attribute = False
-        spec_registration = ""
-        asynchronous = False
-        while i < len(items):
-            if items[i] == "#" and i + 1 < len(items) and is_group(items[i + 1], "["):
-                attr = items[i + 1].items
-                scenario_attribute |= bool(attr and attr[0] == "scenario")
-                if len(attr) > 1 and attr[0] == "specification" and is_group(attr[1], "("):
-                    arguments = attr[1].items
-                    if "tests" in arguments:
-                        position = arguments.index("tests")
-                        if arguments[position + 1:position + 2] == ["="] and position + 2 < len(arguments):
-                            spec_registration = arguments[position + 2]
-                i += 2
-                continue
-            if items[i] in ("pub", "async", "unsafe", "const", "default"):
-                asynchronous |= items[i] == "async"
-                i += 1
-                continue
-            if items[i] == "fn":
-                name = items[i + 1]
-                parameters_index = generic_end(items, i + 2)
-                if not isinstance(name, str) or not is_group(items[parameters_index], "("):
-                    raise EvidenceError("invalid Rust function declaration")
-                end = end_of_decl(items, parameters_index + 1)
-                body = items[end].items if is_group(items[end], "{") else None
-                types = type_pairs(items[parameters_index].items)
-                bounds = type_pairs(items[i + 2:parameters_index])
-                types = {variable: bounds.get(kind, kind) for variable, kind in types.items()}
-                function = Function(
-                    name, owner, RustBody(items[parameters_index].items, body),
-                    scenario_attribute, parent, name.line, source_path, registration, types,
-                    implementation=body is not None and driver_body_has_evidence(body),
-                    asynchronous=asynchronous,
-                )
-                program.functions.append(function)
-                if body is not None:
-                    collect(body, "", name, source_path=source_path)
-                i = end + 1
-                scenario_attribute = False
-                asynchronous = False
-                continue
-            if items[i] in ("impl", "trait", "struct", "enum", "mod"):
-                kind = items[i]
-                end = end_of_decl(items, i + 1)
-                if is_group(items[end], "{"):
-                    header = items[i + 1:end]
-                    child_owner = scope_owner(header) if kind == "impl" else header[0]
-                    if kind in ("trait", "impl") and ("driver" in child_owner.lower() or "protocol" in child_owner.lower()):
-                        program.driver_owners.add(child_owner)
-                    if kind == "struct":
-                        fields = items[end].items
-                        for field_name, field_type in type_pairs(fields).items():
-                            program.fields[(child_owner, field_name)] = field_type
-                    if kind == "impl":
-                        for name, bound in type_pairs(header).items():
-                            program.bounds[(child_owner, name)] = bound
-                        if "for" in header:
-                            trait = scope_owner(header[:header.index("for")])
-                            program.bases.setdefault(child_owner, set()).add(trait)
-                            if trait == "Fixture":
-                                body = items[end].items
-                                for index in range(len(body) - 3):
-                                    if body[index:index + 3] == ["type", "ProtocolDriver", "="] and isinstance(body[index + 3], str):
-                                        program.fixture_drivers[child_owner] = body[index + 3]
-                    if kind == "trait" and ":" in header:
-                        program.bases.setdefault(child_owner, set()).update(
-                            item for item in header[header.index(":") + 1:] if isinstance(item, str) and item[:1].isupper()
-                        )
-                    if kind in ("impl", "trait", "mod"):
-                        collect(items[end].items, child_owner if kind != "mod" else "", parent,
-                                spec_registration if kind == "impl" else "", source_path)
-                i = end + 1
-                scenario_attribute = False
-                spec_registration = ""
-                continue
-            scenario_attribute = False
-            asynchronous = False
-            i += 1
+    def collect(block, owner="", parent="", registration="", options=()):
+        for node, attrs in declarations(block):
+            location = start + node.start_point.row
+            name = text(field(node, "name"))
+            body = field(node, "body")
+            if node.type in {"function_item", "function_signature_item"}:
+                parameters = children(field(node, "parameters"))
+                modifiers = first(node, "function_modifiers")
+                flags = {c.type for c in modifiers.children if not c.is_extra} if modifiers else set()
+                asynchronous = "async" in flags
+                types = bounds(node)
+                drivers = {}
+                for param in parameters:
+                    if param.type == "parameter":
+                        kind = type_name(field(param, "type"))
+                        drivers[text(field(param, "pattern"))] = types.get(kind, kind)
+                scenario = "scenario" in attrs
+                error = specification_error(node, parameters, options, asynchronous, attrs, flags, registration) if scenario else ""
+                program.functions.append(Function(
+                    name, owner, RustBody(parameters, body, start, error), scenario, parent, location, path,
+                    registration, drivers, implementation=driver_body_has_evidence(body), asynchronous=asynchronous,
+                ))
+                if body:
+                    collect(body, parent=name)
+            elif node.type in {"impl_item", "struct_item", "trait_item"}:
+                child = type_name(field(node, "type")) or name
+                if parent:
+                    child = parent + "::" + child
+                if node.type == "struct_item":
+                    for member in children(body):
+                        if member.type == "field_declaration":
+                            program.fields[(child, text(field(member, "name")))] = type_name(field(member, "type"))
+                    continue
+                if re.search("driver|protocol", child, re.I):
+                    program.driver_owners.add(child)
+                for key, bound in bounds(node).items():
+                    program.bounds[(child, key)] = bound
+                trait = type_name(field(node, "trait"))
+                if trait:
+                    program.bases.setdefault(child, set()).add(trait)
+                    if trait in {"Fixture", "AsyncFixture"}:
+                        for item in children(body):
+                            if item.type == "type_item" and text(field(item, "name")) == "ProtocolDriver":
+                                program.fixture_drivers[child] = type_name(field(item, "type"))
+                if node.type == "trait_item":
+                    program.bases.setdefault(child, set()).update(type_name(t) for t in children(field(node, "bounds")))
+                tests, spec_options = attributes_of_spec(attrs)
+                if tests:
+                    if trait or node.type != "impl_item":
+                        raise EvidenceError("specification applies to an inherent impl", path, location)
+                    if not {"fixture", "async_fixture"}.intersection(spec_options):
+                        params = children(field(node, "type_parameters"))
+                        if any(p.type != "type_parameter" for p in params):
+                            raise EvidenceError("plain specification cannot have lifetime or const parameters", path, location)
+                        if len(params) > 1:
+                            raise EvidenceError("plain specification accepts at most one type parameter", path, location)
+                collect(body, child, parent, tests, spec_options)
+            elif node.type == "mod_item" and body:
+                collect(body)
+            elif block.type == "source_file":
+                item = expression(node)
+                if item.type == "macro_invocation":
+                    register_host(program, item, getattr(source, "module", ""))
 
     for source in sources:
-        items = lex(source)
-        collect(items, source_path=getattr(source, "path", ""))
-        module = getattr(source, "module", "")
-        if module:
-            for i in range(len(items) - 2):
-                if not (isinstance(items[i], str) and items[i + 1] == "!"
-                        and is_group(items[i + 2], "(")):
-                    continue
-                registration = items[i]
-                arguments = items[i + 2].items
-                if not arguments:
-                    continue
-                program.host_registrations.setdefault(module, set()).add(registration)
-                candidates = [argument for argument in arguments if isinstance(argument, str)
-                              and argument[:1].isupper()]
-                if candidates:
-                    program.host_drivers[(module, registration)] = candidates[0]
+        path = getattr(source, "path", "")
+        start = getattr(source, "line", 1)
+        collect(parse(source, path, start))
     return program
 
 
-def declarations_removed(items: list) -> list:
-    output = []
-    i = 0
-    while i < len(items):
-        if items[i] in ("struct", "impl", "enum", "fn", "trait"):
-            end = end_of_decl(items, i + 1)
-            i = end + 1
-        else:
-            output.append(items[i])
-            i += 1
-    return output
+def expression(node):
+    return children(node)[0] if node.type == "expression_statement" else node
 
 
-def statements(items: list) -> list[list]:
-    result = []
-    statement = []
-    for token in declarations_removed(items):
-        if token == ";":
-            if statement:
-                result.append(statement)
-            statement = []
-        else:
-            statement.append(token)
-    if statement:
-        result.append(statement)
-    return result
+def statements(body):
+    return [expression(c) for c in children(body) if c.type not in {
+        "struct_item", "impl_item", "function_item", "enum_item", "trait_item", "use_declaration",
+    }]
 
 
-def plain_call(items: list) -> tuple[list, Group, bool] | None:
-    # Only one named call, optionally awaited. Reject control flow and raw work.
-    awaited = items[-2:] == [".", "await"]
-    if awaited:
-        items = items[:-2]
-    if not items or not is_group(items[-1], "("):
+def resolved_field(program, owner, name):
+    kind = program.fields.get((owner, name))
+    return program.bounds.get((owner, kind), kind)
+
+
+def cached_alias_lookup(program, owner, receiver, name):
+    if not receiver.startswith("self.") or name not in {"alias", "identity", "email", "secret", "wrong_secret"}:
+        return False
+    for field in receiver[5:].split("."):
+        owner = resolved_field(program, owner, field)
+        if not owner:
+            return False
+    return owner == "CachedAlias"
+
+
+def receiver_path(node):
+    if node.type == "field_expression":
+        return receiver_path(field(node, "value")) + "." + text(field(node, "field"))
+    return text(node) if node.type in {"identifier", "self"} else "<expression>"
+
+
+def borrowed_field(program, scenario, node):
+    value = field(node, "value")
+    if node.type != "reference_expression" or not first(node, "mutable_specifier"):
         return None
-    prefix = items[:-1]
-    if not prefix or any(not isinstance(t, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*|\.|::", t) for t in prefix):
+    if value.type != "field_expression" or field(value, "value").type != "self":
         return None
-    return prefix, items[-1], awaited
+    if not first(scenario.body.parameters[0], "mutable_specifier"):
+        raise EvidenceError("local DSL requires a mutable scenario receiver")
+    kind = resolved_field(program, scenario.owner, text(field(value, "field")))
+    if kind and (program.is_dsl(kind) or program.ancestry(kind).intersection(program.driver_owners)):
+        return kind
+    return None
 
 
-def scenario_calls(program: Program, scenario: Function) -> list[Call]:
-    if scenario.owner in program.driver_owners:
+def inert_value(node):
+    return node.type.endswith("_literal") or node.type == "unit_expression" or text(node) == "None"
+
+
+def validate_initializer(program, scenario, owner, value, parameter=None, borrowed_kind=None):
+    borrowed = False
+    names = set()
+    for item in children(field(value, "body")):
+        if item.type == "shorthand_field_initializer":
+            expr = children(item)[0]
+            name = text(expr)
+        elif item.type == "field_initializer":
+            name, expr = text(field(item, "field")), field(item, "value")
+        else:
+            raise EvidenceError("unsupported local DSL initializer")
+        if name in names or (owner, name) not in program.fields:
+            raise EvidenceError("unknown or duplicate local DSL field: " + name)
+        names.add(name)
+        expected = resolved_field(program, owner, name)
+        actual = borrowed_kind if text(expr) == parameter else (
+            borrowed_field(program, scenario, expr) if not parameter else None
+        )
+        if actual and expected in program.ancestry(actual):
+            if borrowed:
+                raise EvidenceError("local DSL initialization must borrow only one existing field")
+            borrowed = True
+        elif not inert_value(expr):
+            raise EvidenceError("local DSL initializer contains an operation or an unrelated value")
+    if not borrowed:
+        raise EvidenceError("local DSL initializer must borrow an existing shared DSL or protocol driver")
+    if names != {name for kind, name in program.fields if kind == owner}:
+        raise EvidenceError("local DSL initializer must initialize every declared field")
+
+
+def local_binding(program, scenario, statement):
+    variable = field(statement, "pattern")
+    value = field(statement, "value")
+    if variable.type != "identifier" or not value or field(statement, "alternative"):
+        raise EvidenceError("unsupported local DSL binding")
+    function = field(value, "function")
+    if value.type == "struct_expression":
+        owner = type_name(field(value, "name"))
+    elif function and function.type == "scoped_identifier" and text(field(function, "name")) == "new":
+        owner = text(field(function, "path"))
+    else:
+        raise EvidenceError("local binding must borrow through a DSL constructor or struct initializer")
+    local = scenario.name + "::" + owner
+    if program.is_dsl(local):
+        owner = local
+    if not program.is_dsl(owner):
+        raise EvidenceError("local binding must construct a declared DSL")
+    if value.type == "struct_expression":
+        validate_initializer(program, scenario, owner, value)
+    else:
+        args = children(field(value, "arguments"))
+        borrowed = borrowed_field(program, scenario, args[0]) if len(args) == 1 else None
+        if not borrowed:
+            raise EvidenceError("local DSL constructor must borrow an existing shared DSL or protocol driver")
+        constructor = program.definition("new", owner, scenario)
+        parameters = constructor.body.parameters
+        if len(parameters) != 1 or parameters[0].type != "parameter" or constructor.asynchronous:
+            raise EvidenceError("local DSL constructor must take one borrowed value")
+        kind = field(parameters[0], "type")
+        expected = program.bounds.get((owner, type_name(kind)), type_name(kind))
+        if kind.type != "reference_type" or not first(kind, "mutable_specifier") or expected not in program.ancestry(borrowed):
+            raise EvidenceError("local DSL constructor has an incompatible borrow")
+        body = children(constructor.body.block)
+        if len(body) != 1 or body[0].type != "struct_expression" or text(field(body[0], "name")) != "Self":
+            raise EvidenceError("local DSL constructor must only initialize its fields")
+        validate_initializer(program, scenario, owner, body[0], text(field(parameters[0], "pattern")), borrowed)
+    return text(variable), owner
+
+
+def target(node):
+    function = field(node, "function")
+    if function.type == "generic_function":
+        function = field(function, "function")
+    if function.type == "field_expression":
+        return receiver_path(field(function, "value")), field(function, "field")
+    if function.type == "scoped_identifier":
+        return "", field(function, "name")
+    if function.type == "identifier":
+        return "", function
+    raise EvidenceError("unsupported Rust call target")
+
+
+def scenario_calls(program, scenario):
+    if program.ancestry(scenario.owner).intersection(program.driver_owners):
         raise EvidenceError("scenario is inside a protocol driver", scenario.source, scenario.line)
-    if scenario.body.items is None:
+    if not scenario.body.block:
         raise EvidenceError("scenario has no body")
+    if scenario.body.signature_error:
+        raise EvidenceError(scenario.body.signature_error, scenario.source, scenario.line)
     bindings = {"self": scenario.owner}
-    params = scenario.body.parameters
-    for index, value in enumerate(params):
-        if value != ":" or not index or not isinstance(params[index - 1], str):
-            continue
-        for token in params[index + 1:]:
-            if token == ",":
-                break
-            if isinstance(token, str) and program.is_dsl(token):
-                bindings[params[index - 1]] = token
-                break
-    if "dsl" in params and "dsl" not in bindings:
-        owners = {f.owner for f in program.functions if f.owner and program.is_dsl(f.owner)}
-        if len(owners) == 1:
-            bindings["dsl"] = owners.pop()
     calls = []
-    for statement in statements(scenario.body.items):
-        line = getattr(statement[0], "line", scenario.line)
-        call = plain_call(statement)
-        if not call:
-            raise EvidenceError("scenario contains a raw operation or unsupported statement", scenario.source, line)
-        parts, args, awaited = call
-        name = parts[-1]
-        if len(parts) == 3 and parts[1] == "." and parts[0] in bindings:
-            owner = bindings[parts[0]]
-        elif len(parts) == 5 and parts[0] == "self" and parts[1] == parts[3] == ".":
-            owner = program.fields.get((scenario.owner, parts[2]))
-            if not owner or not program.is_dsl(owner):
-                raise EvidenceError(f"unresolved DSL field: {parts[2]}", scenario.source, line)
-        elif len(parts) == 1 or (len(parts) == 3 and parts[1] == "::"):
-            owner = ""
-        else:
-            raise EvidenceError(f"scenario calls the driver or an unresolved receiver: {words(parts)}", scenario.source, line)
-        if any(is_group(item, "(") or is_group(item, "{") for item in args.items):
-            raise EvidenceError(f"raw operation in arguments to {name}", scenario.source, line)
+    for statement in statements(scenario.body.block):
+        line = scenario.body.start + statement.start_point.row
         try:
+            if statement.type == "let_declaration":
+                if calls:
+                    raise EvidenceError("local DSL binding must precede the first named step")
+                variable, owner = local_binding(program, scenario, statement)
+                if variable in bindings:
+                    raise EvidenceError("invalid or duplicate local DSL binding")
+                bindings[variable] = owner
+                continue
+            awaited = statement.type == "await_expression"
+            node = children(statement)[0] if awaited else statement
+            if node.type != "call_expression":
+                raise EvidenceError("scenario contains a raw operation or unsupported statement")
+            receiver, method = target(node)
+            name = text(method)
+            if receiver in bindings:
+                owner = bindings[receiver]
+            elif receiver.startswith("self."):
+                owner = program.fields.get((scenario.owner, receiver[5:]))
+                if not owner or not program.is_dsl(owner):
+                    raise EvidenceError(f"unresolved DSL field: {receiver[5:]}")
+            elif not receiver:
+                owner = ""
+            else:
+                raise EvidenceError(f"scenario calls the driver or an unresolved receiver: {receiver}")
+            for arg in walk(field(node, "arguments")):
+                if arg.type in {"call_expression", "macro_invocation", "block", "assignment_expression", "closure_expression"}:
+                    raise EvidenceError(f"raw operation in arguments to {name}")
             definition = program.definition(name, owner, scenario)
-            if definition.asynchronous != awaited:
+            if definition.asynchronous != awaited or (awaited and not scenario.asynchronous):
                 raise EvidenceError(f"incorrect asynchronous step call: {name}")
         except EvidenceError as error:
             raise EvidenceError(str(error), scenario.source, line) from error
@@ -359,54 +409,141 @@ def scenario_calls(program: Program, scenario: Function) -> list[Call]:
     return calls
 
 
-def walk_calls(items: list):
-    for index, value in enumerate(items):
-        if not isinstance(value, Group):
-            continue
-        if value.opener == "(" and index:
-            end = index - 1
-            macro = items[end] == "!"
-            if macro:
-                end -= 1
-            if end >= 0 and isinstance(items[end], str):
-                name = items[end]
-                if re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name):
-                    begin = end
-                    while begin >= 2 and items[begin - 1] in (".", "::") and isinstance(items[begin - 2], str):
-                        begin -= 2
-                    receiver = "".join(items[begin:end]).rstrip(".:")
-                    yield receiver, name, macro, value.items, items[index + 1:index + 3] == [".", "await"]
-        yield from walk_calls(value.items)
+HOST_OPERATIONS = {
+    "selector", "query_selector", "query_selector_all", "get_element_by_id", "find_element",
+    "find_elements", "locator", "get_by_role", "get_by_text", "get_by_test_id",
+    "focus", "blur", "reveal", "key", "tap", "bounds", "raw_bounds", "scroll", "scroll_to", "scroll_by",
+    "scroll_into_view", "scroll_into_view_if_needed", "press_key", "send_keys",
+    "key_down", "key_up", "dispatch_key", "dispatch_event", "dispatch_key_event", "keyboard_press",
+    "keyboard_type", "get_bounding_client_rect", "bounding_box", "measure",
+    "measure_text", "get_computed_style", "wait_for_selector", "wait_for_timeout",
+}
 
 
-def inspect_step(program: Program, scenario: Function, call: Call, seen=frozenset(), context=None) -> StepEvidence:
+def normalized_name(name):
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
+
+
+def comparable(node):
+    if node.type == "parenthesized_expression":
+        return comparable(children(node)[0])
+    if node.type.endswith("_literal") or not node.children:
+        return node.type, text(node)
+    return node.type, tuple(comparable(c) for c in node.children if not c.is_extra)
+
+
+def repeated_assertion_operand(name, arguments):
+    if name == "assert":
+        test = arguments[0]
+        while test.type == "parenthesized_expression":
+            test = children(test)[0]
+        if test.type != "binary_expression" or text(field(test, "operator")) not in {"==", "!="}:
+            return False
+        return comparable(field(test, "left")) == comparable(field(test, "right"))
+    return len(arguments) >= 2 and comparable(arguments[0]) == comparable(arguments[1])
+
+
+def walk_calls(node, path, start):
+    if node.type in {"block", "return_expression", "if_expression", "loop_expression", "while_expression",
+                     "for_expression", "match_expression", "break_expression", "continue_expression",
+                     "closure_expression", "async_block"}:
+        raise EvidenceError("unresolved control flow in step", path, start + node.start_point.row)
+    if node.type == "macro_invocation":
+        name = field(node, "macro")
+        if text(name) not in {"vec", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"}:
+            raise EvidenceError("unresolved operation in step: " + text(name), path, start + name.start_point.row)
+        # Rust macros contain token trees. Parse assertion inputs as Rust expressions.
+        tree = first(node, "token_tree")
+        line = start + tree.start_point.row
+        body = text(tree)[1:-1]
+        if text(name) == "vec":
+            array = parse("fn inputs(){ [" + body + "]; }", path, line)
+            items = next((n for n in walk(array) if n.type == "array_expression"), None)
+            if items is None:
+                raise EvidenceError("invalid vector expression", path, line)
+            yield from walk_calls(items, path, line)
+            return
+        wrapper = parse("fn inputs(){ check(" + body + "); }", path, line)
+        arguments = next((n for n in walk(wrapper) if n.type == "arguments"), None)
+        operands = children(arguments)
+        if len(operands) < (2 if text(name).endswith(("_eq", "_ne")) else 1):
+            raise EvidenceError("missing assertion operand", path, line)
+        yield "", text(name), True, operands, False, start + name.start_point.row
+        yield from walk_calls(arguments, path, line)
+        return
+    if node.type == "call_expression":
+        receiver, method = target(node)
+        yield receiver, text(method), False, [], node.parent.type == "await_expression", start + method.start_point.row
+    for child in children(node):
+        yield from walk_calls(child, path, start)
+
+
+def protocol_action(name, root_step, result_used):
+    normalized = normalized_name(name)
+    if normalized.startswith(("current_", "get_", "observe_", "snapshot_", "is_", "has_")):
+        return False
+    if normalized.startswith("read_"):
+        # An explicit read can be a user action, such as reading setup mail.
+        words = normalized_name(root_step).split("_")
+        return result_used and words[0] in ("when", "and", "but") and bool({"read", "reading"}.intersection(words))
+    return True
+
+
+def inspect_step(program: Program, scenario: Function, call: Call, seen=frozenset(), context=None, root_step=None, result_used=False) -> StepEvidence:
+    root_step = root_step or call.name
     definition = program.definition(call.name, call.receiver, scenario, context)
     key = (definition.owner, definition.name)
     if key in seen:
         raise EvidenceError(f"cyclic step definition: {call.name}")
-    items = definition.body.items
-    if not items:
+    items = definition.body.block
+    if not statements(items):
         raise EvidenceError(f"empty step definition: {call.name}")
     result = StepEvidence()
     for statement in statements(items):
-        if statement[:2] == ["let", "_"] or statement[0] in ("return", "if", "loop", "while", "for", "match", "break", "continue"):
+        if text(field(statement, "pattern")) == "_":
             raise EvidenceError(f"unresolved control flow in step: {call.name}")
-        for receiver, name, macro, arguments, awaited in walk_calls(statement):
+        uses_result = result_used or statement.type in {"assignment_expression", "let_declaration"}
+        for receiver, name, macro, arguments, awaited, line in walk_calls(statement, definition.source, definition.body.start):
+            if not macro and normalized_name(name) in HOST_OPERATIONS:
+                raise EvidenceError(
+                    f"host operation in step {root_step}: {receiver}.{name}; move host mechanics into the protocol driver",
+                    definition.source, line,
+                )
+            if awaited and not definition.asynchronous:
+                raise EvidenceError(f"await outside an asynchronous step: {name}")
             if macro and name in {"assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"}:
                 if name.startswith("debug_"):
                     raise EvidenceError("debug-only assertion")
-                if not arguments or arguments[0] in ("true", "false", "<literal>"):
-                    raise EvidenceError("constant assertion")
+                operands = arguments[:1 if name == "assert" else 2]
+                if all(inert_value(arg) for arg in operands):
+                    raise EvidenceError("constant assertion", definition.source, line)
+                if repeated_assertion_operand(name, arguments):
+                    raise EvidenceError(f"self-comparison in step {root_step}; compare an observation with the expected result", definition.source, line)
                 result.assertion = True
-                result.observed |= any(token in ("self", ".") for token in arguments if isinstance(token, str)) or any(program.driver_reference(r) for r, _, _, _, _ in walk_calls(arguments))
-            elif program.driver_reference(receiver) or receiver in definition.driver_types and definition.driver_types[receiver] in program.driver_owners:
+                result.observed |= any(n.type in {"self", "field_expression"} for arg in operands for n in walk(arg))
+            elif (program.driver_reference(receiver) and not (
+                    receiver.startswith("self.") and program.is_dsl(resolved_field(program, definition.owner, receiver[5:]) or "")
+                )) or receiver in definition.driver_types and definition.driver_types[receiver] in program.driver_owners:
                 program.driver_operation(name, receiver, definition, awaited)
-                result.operation = True
-            elif not macro and receiver in ("", "self") and any(
-                f.name == name and f.owner == (definition.owner if receiver else "")
-                for f in program.functions
-            ):
-                result.include(inspect_step(program, scenario, Call(name, definition.owner if receiver else ""), seen | {key}, definition))
+                result.operation |= protocol_action(name, root_step, uses_result)
+            elif not macro and (receiver in ("", "self") or receiver.startswith("self.")):
+                owner = definition.owner if receiver == "self" else ""
+                if receiver.startswith("self."):
+                    owner = resolved_field(program, definition.owner, receiver[5:])
+                if owner is not None and any(f.name == name and f.owner == owner for f in program.functions):
+                    helper = program.definition(name, owner, scenario, definition)
+                    if helper.asynchronous != awaited:
+                        raise EvidenceError(f"incorrect asynchronous helper call: {name}")
+                    result.include(inspect_step(program, scenario, Call(name, owner), seen | {key}, definition, root_step, uses_result))
+                elif not awaited and cached_alias_lookup(program, definition.owner, receiver, name):
+                    # A role lookup supplies test data. It cannot prove a protocol action.
+                    continue
+                elif name in {"expect", "expect_err", "unwrap", "unwrap_err"}:
+                    result.assertion = True
+                elif name[:1].isupper() or name in {"as_ref", "clone", "is_some", "is_none", "is_ok", "is_err", "len", "new", "from", "as_str"}:
+                    continue
+                else:
+                    raise EvidenceError(f"unresolved operation in step: {receiver}.{name}")
             elif not macro and name in {"expect", "expect_err", "unwrap", "unwrap_err"}:
                 result.assertion = True
             elif not macro and (name[:1].isupper() or name in {"as_ref", "clone", "is_some", "is_none", "is_ok", "is_err", "len", "new", "from", "as_str"}):

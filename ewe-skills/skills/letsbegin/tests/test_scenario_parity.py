@@ -60,7 +60,8 @@ struct OwnershipSpec<D> { protocol_driver: D }
 #[specification(tests = ownership_spec_tests)]
 impl<D: OwnerProtocol> OwnershipSpec<D> {
     #[scenario]
-    pub fn establish_owner_rejects_second_owner(&mut self, dsl: &mut OwnershipDsl<D>) {
+    pub fn establish_owner_rejects_second_owner(&mut self) {
+        let mut dsl = OwnershipDsl::new(&mut self.protocol_driver);
 """ + RUST_CALLS + """
     }
 }
@@ -153,6 +154,69 @@ class ScenarioParityTests(unittest.TestCase):
         )
         self.check("rust", local, 0)
 
+    def test_local_struct_literal_borrow(self):
+        self.check("rust", RUST.replace(
+            "OwnershipDsl::new(&mut self.protocol_driver)",
+            "OwnershipDsl { protocol_driver: &mut self.protocol_driver, result: None }",
+        ), 0)
+
+    def test_local_dsl_delegates_shared_steps(self):
+        shared = RUST.replace(
+            "struct OwnershipSpec<D> { protocol_driver: D }",
+            "struct OwnershipSpec<'a, F: Fixture> { shared: OwnershipDsl<'a, F::ProtocolDriver> }",
+        ).replace("impl<D: OwnerProtocol> OwnershipSpec<D>", "impl<'a, F: Fixture> OwnershipSpec<'a, F> where F::ProtocolDriver: OwnerProtocol")
+        shared = shared.replace("#[specification(tests = ownership_spec_tests)]",
+                                "#[specification(tests = ownership_spec_tests, fixture)]")
+        shared = shared.replace(
+            "let mut dsl = OwnershipDsl::new(&mut self.protocol_driver);",
+            "let mut dsl = MailboxDsl::new(&mut self.shared);",
+        )
+        local = """
+struct MailboxDsl<'a, 'b, D> { shared: &'a mut OwnershipDsl<'b, D> }
+impl<'a, 'b, D: OwnerProtocol> MailboxDsl<'a, 'b, D> {
+    fn new(shared: &'a mut OwnershipDsl<'b, D>) -> Self { Self { shared } }
+    fn given_i_established_ownership(&mut self) { self.shared.given_i_established_ownership(); }
+    fn when_another_person_claims_ownership(&mut self) { self.shared.when_another_person_claims_ownership(); }
+    fn then_the_platform_keeps_the_first_owner(&mut self) { self.shared.then_the_platform_keeps_the_first_owner(); }
+}
+"""
+        self.check("rust", shared + local, 0)
+        self.check("rust", (shared + local).replace(
+            "MailboxDsl::new(&mut self.shared)", "MailboxDsl { shared: &mut self.shared }"
+        ), 0)
+        async_fixture = (shared + local).replace(
+            "ownership_spec_tests, fixture", "ownership_spec_tests, async_fixture",
+        )
+        self.check("rust", async_fixture, 1)
+        async_fixture = async_fixture.replace(
+            "pub fn establish_owner_rejects", "#[valtron::test]\n    pub async fn establish_owner_rejects",
+        )
+        self.check("rust", async_fixture, 0)
+        self.check("rust", async_fixture.replace("valtron::test", "smol_potat::test"), 0)
+        smol_sync_fixture = (shared + local).replace(
+            "pub fn establish_owner_rejects", "#[smol_potat::test]\n    pub async fn establish_owner_rejects",
+        )
+        self.check("rust", smol_sync_fixture, 0)
+
+    def test_invalid_rust_scenario_signatures(self):
+        original = "fn establish_owner_rejects_second_owner(&mut self)"
+        for signature in (
+            "fn establish_owner_rejects_second_owner(&mut self, dsl: &mut OwnershipDsl<D>)",
+            "fn establish_owner_rejects_second_owner()",
+            "fn establish_owner_rejects_second_owner(self)",
+        ):
+            with self.subTest(signature=signature):
+                self.check("rust", RUST.replace(original, signature), 1)
+
+    def test_unsafe_local_dsl_setup(self):
+        for expression in (
+            "OwnershipDsl::new(&mut self.protocol_driver.clone())",
+            "OwnershipDsl::new(&mut EntityOwnerProtocolDriver::new())",
+            "OwnershipDsl { protocol_driver: &mut self.protocol_driver, result: Some(self.protocol_driver.establish_owner(\"other\")) }",
+        ):
+            with self.subTest(expression=expression):
+                self.check("rust", RUST.replace("OwnershipDsl::new(&mut self.protocol_driver)", expression), 1)
+
     def test_valid_python_direct_test(self):
         self.check("python", PYTHON, 0)
 
@@ -219,7 +283,7 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
         self.check("python", python, 1)
 
     def test_scenario_driver_setup(self):
-        rust = RUST.replace(RUST_CALLS, "        let mut dsl = OwnershipDsl::new(&mut self.protocol_driver);\n" + RUST_CALLS)
+        rust = RUST.replace("OwnershipDsl::new(&mut self.protocol_driver)", "OwnershipDsl::new(&mut EntityOwnerProtocolDriver::new())")
         python = PYTHON.replace("    dsl.given_i_established_ownership()",
                                 "    dsl = OwnershipDsl(protocol_driver)\n    dsl.given_i_established_ownership()")
         self.check("rust", rust, 1)
@@ -292,7 +356,7 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
         ), 0, gherkin)
 
     def test_async_scenario_steps(self):
-        rust = RUST.replace("pub fn establish_owner_rejects", "pub async fn establish_owner_rejects")
+        rust = RUST.replace("pub fn establish_owner_rejects", "#[valtron::test]\n    pub async fn establish_owner_rejects")
         rust = rust.replace("fn when_another", "async fn when_another")
         rust = rust.replace("dsl.when_another_person_claims_ownership();",
                             "dsl.when_another_person_claims_ownership().await;")
@@ -302,6 +366,58 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
                                 "await dsl.when_another_person_claims_ownership()")
         self.check("rust", rust, 0)
         self.check("python", python, 0)
+
+    def test_rust_runtime_requirements(self):
+        async_spec = RUST.replace("pub fn establish_owner_rejects", "pub async fn establish_owner_rejects")
+        self.check("rust", async_spec, 1)
+        self.check("rust", RUST.replace("#[scenario]", "#[scenario]\n    #[valtron::test]"), 1)
+        self.check("rust", async_spec.replace("#[scenario]", "#[scenario]\n    #[valtron::test]\n    #[valtron::test]"), 1)
+
+    def test_smol_runtime_requirements(self):
+        asynchronous = RUST.replace("pub fn establish_owner_rejects", "pub async fn establish_owner_rejects")
+        for attributes in (
+            "",
+            "#[smol::test]",
+            "#[smol_potat::test]\n    #[smol_potat::test]",
+            "#[smol_potat::test]\n    #[valtron::test]",
+        ):
+            with self.subTest(attributes=attributes):
+                self.check("rust", asynchronous.replace("#[scenario]", "#[scenario]\n    " + attributes), 1)
+        self.check("rust", RUST.replace("#[scenario]", "#[scenario]\n    #[smol_potat::test]"), 1)
+        self.check("rust", asynchronous.replace("#[scenario]", "#[scenario]\n    #[smol_potat::test]"), 0)
+
+    def test_checker_recognizes_supported_runtime_marker_syntax(self):
+        # These strings check macro syntax without starting any runtime.
+        async_spec = RUST.replace("pub fn establish_owner_rejects", "pub async fn establish_owner_rejects")
+        for marker in (
+            "valtron::test", "tokio::test", "async_std::test", "actix_rt::test",
+            "actix_web::test", "monoio::test", "glommio::test", "smol_potat::test",
+            'valtron::test()', 'tokio::test(flavor = "current_thread")',
+        ):
+            with self.subTest(marker=marker):
+                self.check("rust", async_spec.replace("#[scenario]", f"#[scenario]\n    #[{marker}]"), 0)
+        for marker in ("smol::test", "unsupported::test"):
+            with self.subTest(marker=marker):
+                self.check("rust", async_spec.replace("#[scenario]", f"#[scenario]\n    #[{marker}]"), 1)
+
+    def test_sync_scenario_cannot_await(self):
+        rust = RUST.replace("fn when_another", "async fn when_another")
+        rust = rust.replace("dsl.when_another_person_claims_ownership();",
+                            "dsl.when_another_person_claims_ownership().await;")
+        self.check("rust", rust, 1)
+
+    def test_local_constructor_cannot_operate_driver(self):
+        rust = RUST.replace(
+            "Self { protocol_driver, result: None }",
+            'protocol_driver.establish_owner("first").expect("owner"); Self { protocol_driver, result: None }',
+        )
+        self.check("rust", rust, 1)
+
+    def test_inline_local_dsl_scope(self):
+        local = RUST.replace(RUST_STEPS, "").replace(
+            RUST_CALLS, RUST_CALLS + RUST_STEPS,
+        )
+        self.check("rust", local, 0)
 
     def test_unawaited_async_step_fails(self):
         self.check("rust", RUST.replace("fn when_another", "async fn when_another"), 1)

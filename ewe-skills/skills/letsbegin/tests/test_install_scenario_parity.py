@@ -2,13 +2,15 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from test_scenario_parity import GHERKIN, PYTHON
+from test_scenario_parity import GHERKIN, PYTHON, RUST
 
 
 INSTALL = Path(__file__).resolve().parents[1] / "templates/install_scenario_parity.py"
@@ -65,6 +67,36 @@ class InstallScenarioParityTests(unittest.TestCase):
         self.stage()
         self.git("commit", "-m", "Add valid feature")
         self.assertEqual((self.root / "hook-result").read_text(), "previous")
+
+    def test_rust_parser_install_and_upgrade(self):
+        self.install()
+        workflow = self.root / ".github/workflows/letsbegin-acceptance.yml"
+        current = workflow.read_text()
+        setup = (
+            "      - uses: actions/setup-python@v5\n"
+            "        with:\n"
+            "          python-version: '3.12'\n"
+            "      - run: python3 -m pip install tree-sitter==0.27.0 tree-sitter-rust==0.24.2\n"
+        )
+        self.assertIn(setup, current)
+        self.assertLess(current.index(setup), current.index("python3 -B .workbenches/scenario_gate.py"))
+        workflow.write_text(current.replace(setup, ""))
+        self.install()
+        self.assertEqual(workflow.read_text(), current)
+        self.feature.write_text(GHERKIN + f"\n```rust\n{RUST}\n```\n")
+        self.stage()
+        self.check("--index")
+        path = str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]
+        with patch.dict(os.environ, {"PATH": path}):
+            self.git("commit", "-m", "Accept Rust with installed parser")
+
+    def test_preserve_custom_workflow_before_checker_upgrade(self):
+        workflow = self.root / ".github/workflows/letsbegin-acceptance.yml"
+        workflow.parent.mkdir(parents=True)
+        workflow.write_text("name: Custom workflow\n")
+        self.install(expected=1)
+        self.assertEqual(workflow.read_text(), "name: Custom workflow\n")
+        self.assertFalse((self.workbench / "checks/03-scenario-parity").exists())
 
     def test_staged_failure_with_valid_working_copy(self):
         self.install()

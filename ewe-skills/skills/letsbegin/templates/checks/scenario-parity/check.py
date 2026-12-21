@@ -159,11 +159,7 @@ def read_external(feature: Path, source: str, language: str):
             return
         # Read ordinary Rust module declarations only. Do not expand includes,
         # paths supplied by attributes, or arbitrary macros.
-        items = rust_source.lex(text)
-        for index, token in enumerate(items[:-2]):
-            if token != "mod" or items[index + 2] != ";":
-                continue
-            name = items[index + 1]
+        for name in rust_source.external_modules(sources[-1]):
             candidates = [module_dir / f"{name}.rs", module_dir / name / "mod.rs"]
             matches = [candidate for candidate in candidates if candidate.is_file()]
             if len(matches) != 1:
@@ -254,7 +250,9 @@ def check_file(path: Path) -> list[str]:
         scenarios = scenarios_in(text)
         parser, program, source, sources = source_program(path, text)
     except (EvidenceError, OSError, SyntaxError, ImportError, IndexError) as error:
-        return [f"{path}:{getattr(error, 'lineno', 1) or 1}: {error}; resolve the executable specification evidence"]
+        location = getattr(error, "source", None) or path
+        line = getattr(error, "line", None) or getattr(error, "lineno", None) or 1
+        return [f"{location}:{line}: {error}; resolve the executable specification evidence"]
     tests = [function for function in program.functions if function.scenario]
     problems = []
     used = set()

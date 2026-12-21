@@ -19,7 +19,8 @@ After approval, write the executable specification and its protocol drivers.
 
 The language skill owns the language rules. For Rust, read the [index](../../../rust/SKILL.md) first.
 Choose [implementation](../../../rust/implementation/SKILL.md), [testing](../../../rust/testing/SKILL.md),
-[Tokio](../../../rust/tokio/SKILL.md) or [Valtron](../../../rust/valtron/SKILL.md) for the task.
+and the [confirmed runtime](../../Coordinator.md#choose-the-asynchronous-runtime) for the task.
+Read [Valtron](../../../rust/valtron/SKILL.md) for Valtron work or [Tokio](../../../rust/tokio/SKILL.md) after explicit Tokio selection.
 
 In `ewe_platform` or a related project, follow the platform rules as well. The Rust skills and the
 project `AGENTS.md` own them: `foundation_errstacks` for errors, `derive_more`, the `Ctx` bundle for
@@ -369,7 +370,7 @@ The skill owns the contract. In Rust, `ewe_specs` provides it. In Python, the pr
 
 | Capability | Purpose | Where |
 | --- | --- | --- |
-| [Alias](capabilities/alias.md) | Gives a unique value in the run. | `ewe_specs` in Rust. The test support module in Python. |
+| [Alias](capabilities/alias.md) | Gives a stable identity for a role. | `ewe_specs` in Rust. The test support module in Python. |
 
 ## Isolation
 
@@ -378,39 +379,43 @@ Use the fixture context (`Ctx`) when available. Obtain a `ContextualAlias` from 
 When fixtures share a context, call `ctx.unique(role)` once per fixture and role.
 Store the result in the domain-specific language. Use it for each action and expected result.
 Use `ctx.alias(role)` for stable lookup within a context that belongs to one case.
-Use `ewe_specs::Alias` for Rust tests without a context.
+Use one `ewe_specs::CachedAlias` per Rust scenario without a context.
 
-The DSL aliases each value. Each alias instance gives a value unique in the run. Two tests in one run never collide. The same test must pass twice against the same system. Tests must pass in parallel.
+The DSL reuses the identity for each role. Isolate writable resources across parallel tests and repeated runs.
+A seeded generator can repeat identities. A process-local counter can restart at zero.
 
-The scenario names the role. The DSL maps the role to an alias. Use the [Alias capability](capabilities/alias.md).
+The scenario names the role. The DSL maps the role to an alias.
+The [executable example](examples/rust.md#run-the-examples) uses `ewe_specs` 0.5.0.
+See [source selection](capabilities/alias.md#choose-a-random-source) for the caller-supplied generator.
 
 ```rust
+use ewe_specs::{AliasGenerator, CachedAlias};
+use foundation_compact::rng::SysRng;
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
+
 pub struct OwnershipDsl<'a, D> {
     protocol_driver: &'a mut D,
-    alias: Alias,
-    owner: Option<OwnerAddress>,
+    aliases: CachedAlias<SysRng>,
 }
 
 impl<'a, D: OwnershipProtocol> OwnershipDsl<'a, D> {
     fn new(protocol_driver: &'a mut D) -> Self {
         Self {
             protocol_driver,
-            alias: Alias::new("owner"),
-            owner: None,
+            aliases: CachedAlias::with_generator(GENERATOR.clone()),
         }
     }
 
-    fn owner_address(&mut self) -> OwnerAddress {
-        self.owner
-            .get_or_insert_with(|| OwnerAddress::new(self.alias.email("example.test")))
-            .clone()
+    fn owner_address(&self) -> OwnerAddress {
+        OwnerAddress::new(self.aliases.email("owner", "example.test"))
     }
 }
 ```
 
-`ewe_specs` provides the `Alias` in Rust. Each alias instance gives one value unique in the run, such as `owner-4f2a-01@example.test`.
+`ewe_specs` provides the `Alias` in Rust. Its email and test secrets use the same identity.
 Use a fixed literal only when the literal is the behaviour: a boundary, a format rule, or the exact case.
-Do not clean up after a test. The next run uses fresh aliases.
+Keep test resources separate even when a repeated run uses the same aliases.
 
 The isolation entity is the natural thing the test owns: a new tenant, a new account, a new platform.
 State it in the feature `## Scope` section.
@@ -473,8 +478,9 @@ Keep its methods in the problem language, not in the driver's step language.
 The protocol driver exposes a small typed interface for useful system operations.
 Its method names describe capabilities, such as `issue_invoice` or `open_view`.
 It performs host work and returns typed evidence for the DSL to check.
-A narrow operation such as `confirm_total(expected)` may check an expected value from the DSL.
-Keep expected values in the DSL, even when the driver performs the confirmation.
+The driver reports host errors and failed operations to the DSL.
+Keep all business assertions and their expected values in the DSL.
+Return a typed observation so the DSL can compare it with the agreed outcome.
 
 The fixture creates the driver and owns its lifecycle. The test harness creates the fixture once.
 Add `prepare(&mut self).await` only when setup needs asynchronous work on that existing fixture.
@@ -485,8 +491,115 @@ The scenario and DSL describe the outcome without those implementation details.
 
 | Example | Scenario outcome | DSL responsibility | Driver operation |
 | --- | --- | --- | --- |
-| Invoice | Submit an invoice for the configured customer. | Resolve the customer-name alias and currency default. Set the invoice sequence and expected total. | Submit the concrete invoice inputs or confirm the expected invoice. |
+| Invoice | Submit an invoice for the configured customer. | Resolve the customer-name alias and currency default. Set the invoice sequence and expected total. | Submit the concrete invoice inputs and return the resulting invoice. |
 | Hello | The shared view shows both greetings in one window. | The fixture selects the host. Check both names, text, order, and update in one window. | `open_view` and `observe` return named text and bounds. |
+
+### Separate action, observation, and expectation
+
+The same boundary applies to Rust, Python, and TypeScript.
+Follow each step through its helpers and the protocol to the concrete driver.
+
+```mermaid
+flowchart TD
+    S[Scenario] --> L[Named steps and expected results]
+    L --> P[Protocol with typed actions and observations]
+    P --> D[Driver with host operations]
+    D --> A[Application]
+    H[Host registration] --> F[Fixture setup and cleanup]
+    F --> D
+```
+
+The diagram shows the application and test boundaries.
+
+| Layer | Responsibility |
+| --- | --- |
+| Scenario | Call the agreed named steps in order. |
+| DSL | Request domain actions. Compare typed observations with expected results from requirements. |
+| Protocol | Declare domain capabilities and typed observations. |
+| Concrete driver | Locate controls, prepare interaction, send input, wait for host readiness, and collect observations. |
+| Fixture | Create the host and driver. Release their resources after the test. |
+
+An action named `move_to_next_slide` must change the selected slide through the application.
+A semantic method name alone does not prove that the operation belongs at the correct layer.
+Read the implementation and the helpers it calls.
+
+A carousel protocol can expose these capabilities:
+
+```rust
+struct CarouselObservation {
+    selected_slide: u8,
+    selected_indicator: u8,
+}
+
+trait CarouselProtocol {
+    fn open_carousel(&mut self);
+    fn move_to_next_slide(&mut self);
+    fn observe_carousel(&mut self) -> CarouselObservation;
+}
+```
+
+The driver implements `move_to_next_slide` with the host controls.
+It handles selector lookup, scrolling, focus, key dispatch, and readiness.
+It collects the selected slide and active indicator in `observe_carousel`.
+The DSL sets the expected slide to two. It checks both fields of the returned observation.
+
+A protocol that exposes controls such as these breaks the boundary:
+
+```rust
+trait RawCarouselControls {
+    fn focus(&mut self, selector: &str);
+    fn press_key(&mut self, key: &str);
+    fn scroll(&mut self, pixels: i32);
+    fn raw_bounds(&self, selector: &str) -> (f32, f32, f32, f32);
+}
+```
+
+This interface makes each DSL know how to operate the selected host.
+A DSL step that calls these methods has the same problem even when its own name describes a domain outcome.
+Reject these operations in steps and their reachable helpers:
+
+- Selector or element lookup.
+- Focus and scroll commands, such as `focus` and `scroll`.
+- Keyboard or pointer input, such as `press_key`.
+- Raw measurement, such as `raw_bounds`.
+- Host waits, frame updates and rendering operations.
+
+Move the sequence into the driver and expose one domain action or typed observation.
+
+Use actual measurements for geometry checks.
+For example, a driver can return the visible card count, measured card width, or gap in points.
+The DSL compares those observations with the values in the approved feature.
+Pure arithmetic on typed observations can check an agreed geometric relationship.
+Keep coordinate conversion, visibility collection, selector lookup, and rendering or font mechanics in the driver.
+Do not reproduce a production renderer formula to calculate the expected value in either layer.
+
+The Then step reads or uses a recorded observation and asserts the result.
+Keep application input and state changes in action steps.
+The driver may wait for host readiness and report missing controls or failed reads.
+It does not decide whether the observed selected slide or measured gap satisfies the feature.
+
+See the [Rust](examples/rust.md), [Python](examples/python.md), and [TypeScript](examples/typescript.md) examples.
+
+### Trace the boundary during review
+
+Give the worker the agreed behavior, expected observation, and protocol boundary.
+Require the worker to return one complete action and observation trace for each reviewed scenario.
+Record the source file and line at each point:
+
+1. The agreed scenario and named step.
+2. The protocol capability and its concrete driver implementation.
+3. The host operation that performs the action.
+4. The driver code that collects and returns the typed observation.
+5. The DSL assertion and the approved source of its expected value.
+
+Give this trace and the source files to a fresh reviewer.
+The reviewer follows all reachable helpers that participate in the action and observation.
+Check that no host operations enter the steps and no business expectations enter the driver.
+Check that assertions use actual observations and that the expected values come from the agreed feature.
+Review calculations for duplication of application algorithms.
+For Rust, review the [caller location rules](examples/rust.md#keep-failures-at-the-scenario-step-call) and verify the reported failure line.
+Record the specific file and line for each violation and send it back to the worker.
+A passing scenario parity check does not replace this review.
 
 Check independence with two separate changes:
 
@@ -555,9 +668,18 @@ fn pending_setup<D: OwnershipProtocol>(
 ### Scenario-specific DSL
 
 Keep steps specific to a scenario when the steps do not apply to another scenario.
-Create the DSL and its state in the specification constructor or fixture.
-Put the steps on the specification or on a DSL field.
-The scenario body contains only named step calls.
+Create the driver and fixture outside the scenario. Each generated test gets a fresh driver or fixture.
+A Rust scenario can bind a local DSL before its first named step.
+Use the constructor or a struct literal to borrow an existing shared DSL or driver field from the specification.
+Keep scenario-specific state in that local DSL. Delegate repeated steps to the shared DSL.
+Permit local type declarations and step definitions. Keep application operations in the step definitions.
+The scenario calls the named steps in order. Reject unrelated assignments and direct driver calls.
+A Rust scenario uses only `&self` or `&mut self` as its parameter.
+Use the confirmed runtime's supported test attribute. Recommend `#[valtron::test]` for Valtron.
+Use Tokio or smol only after explicit selection. Check framework support before generating asynchronous scenarios.
+For smol, use `#[smol_potat::test]` with `ewe_specs` 0.5.0.
+Use no runtime test attribute when the owner selects no asynchronous runtime.
+Await asynchronous step calls. The fixture owns setup and shutdown, including asynchronous setup and shutdown.
 
 ```rust
 #[scenario]
@@ -1106,7 +1228,8 @@ The domain types, `OwnerAddress`, `SetupSecret`, `SetupToken`, `OwnerView`, and 
 
 ### Test values
 
-`ewe_specs` provides the standard `Alias`. Do not copy it into `tests/support.rs`.
+Use `CachedAlias` for every role. Only the cache creates an `Alias`.
+Use the [example dependencies](examples/rust.md#run-the-examples). Supply the random source through the generator.
 
 ### `tests/`
 
@@ -1118,7 +1241,10 @@ The scenario calls the DSL and the shared step functions. It never calls the pro
 mod protocol_drivers;
 mod support;
 
-use ewe_specs::{Alias, scenario, specification};
+use ewe_specs::{AliasGenerator, CachedAlias, scenario, specification};
+use foundation_compact::rng::SysRng;
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
 
 use crate::ownership::{OwnerError, SetupStarted};
 use protocol_drivers::owner::{AcmeOwnerProtocolDriver, Actor, OwnerProtocol};
@@ -1144,21 +1270,16 @@ fn start_setup<D: OwnerProtocol>(
 
 pub struct OwnershipSpec<D> {
     protocol_driver: D,
-    address: String,
-    secret: String,
-    wrong_secret: String,
+    aliases: CachedAlias<SysRng>,
     setup: Option<SetupStarted>,
 }
 
 #[specification(tests = ownership_spec_tests)]
 impl<D: OwnerProtocol> OwnershipSpec<D> {
     pub fn new(protocol_driver: D) -> Self {
-        let alias = Alias::new("owner");
         Self {
             protocol_driver,
-            address: alias.email("example.test"),
-            secret: alias.secret(),
-            wrong_secret: alias.wrong_secret(),
+            aliases: CachedAlias::with_generator(GENERATOR.clone()),
             setup: None,
         }
     }
@@ -1191,13 +1312,13 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
         self.setup = Some(start_setup(
             &mut self.protocol_driver,
             Actor::Lee,
-            &self.secret,
+            &self.aliases.secret("owner"),
         ));
     }
 
     fn then_my_setup_enters_mailbox_verification_at_the_address_i_entered(&mut self) {
         let setup = self.setup.as_ref().expect("the setup started");
-        assert_eq!(setup.recipient, self.address);
+        assert_eq!(setup.recipient, self.aliases.email("owner", "example.test"));
     }
 
     fn and_i_am_signed_in(&mut self) {
@@ -1207,7 +1328,7 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
     fn when_i_start_setup_with_an_incorrect_secret(&mut self) {
         assert_eq!(
             self.protocol_driver
-                .start_setup(Actor::Lee.user_id(), &self.wrong_secret),
+                .start_setup(Actor::Lee.user_id(), &self.aliases.wrong_secret("owner")),
             Err(OwnerError::IncorrectSecret)
         );
     }

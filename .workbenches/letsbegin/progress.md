@@ -10,3 +10,69 @@ The installer adds a staged commit check and a GitHub Actions workflow.
 An independent review on macOS confirms 61 passing tests.
 The review also confirms the fix for [symbolic link handling](https://github.com/ewe-studios/ewe-skills/issues/44).
 The tests use isolated repositories. No active project changes its hooks.
+
+## Rust scenarios on 21 December 2026
+
+[Task 03](tasks/03-rust-scenarios/task.md) covers [issue 46](https://github.com/ewe-studios/ewe-skills/issues/46).
+The owner permits a scenario to borrow the shared steps or the current protocol driver.
+Lets Begin asks for the Rust runtime once and saves the answer in the workbench and story.
+The [Rust guide](../../ewe-skills/skills/letsbegin/story/spec-by-example/examples/rust.md) uses Valtron for asynchronous tests.
+Cargo runs six generated cases on macOS. All six pass. Formatting and Clippy pass.
+The source checker accepts all three guide features. All 70 regression tests pass.
+The syntax tests cover seven existing runtime markers. The example runs only Valtron for asynchronous cases.
+
+## Smol support
+
+[Task 04](tasks/04-smol-runtime/task.md) adds `#[smol_potat::test]` as the eighth recognized marker.
+[`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0) adds the marker.
+[Framework pull request 12](https://github.com/ewe-studios/ewe_specs/pull/12) covers the macro and its tests.
+On macOS all 53 framework tests pass. Four generated cases run with smol. Five checks cover invalid attributes.
+Formatting and strict Clippy checks pass. The independent Lets Begin review confirms all 71 tests pass.
+The example still selects Valtron. The framework also supports smol in version 0.5.0.
+
+## Driver responsibilities and Rust failure locations
+
+[Task 05](tasks/05-driver-boundaries/task.md) applies the [driver boundary plan](plans/driver-boundaries.md).
+The guides show the same carousel behavior in Rust, Python and TypeScript.
+The reviewer follows each named action to the concrete host operation and traces the observation back to its assertion.
+The checker detects known host calls, read-only queries in action steps and direct self-comparisons.
+Exact method names can cause false positives. The reviewer still checks the business meaning and the source of expected values.
+
+On macOS, all six generated Rust cases and three feature checks pass.
+A deliberate failure in a nested synchronous assertion reports the scenario call at `repro.rs:15:5` on stable Rust 1.98.1.
+The test awaits the operation before it calls the tracked synchronous helper.
+The test leaves the asynchronous scenario without the tracking attribute.
+All 86 regression tests pass on macOS.
+The final targeted check also rejects an unrelated read that stores a value during a different action.
+
+## Alias generation on 21 December 2026
+
+[Task 06](tasks/06-alias-generation/task.md) separates allocation from scenario lookup.
+The [Rust example](../../ewe-skills/skills/letsbegin/story/spec-by-example/examples/rust.md) gives each owner a separate address and secret.
+The mailbox checks the original owner's address through the same cache.
+The example uses [`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0) and `foundation_compact` 0.2.7.
+Only the generator is static. Each scenario uses a separate cache.
+The default example dependency tree excludes `getrandom`.
+All three Rust feature checks pass.
+All six Valtron cases pass on macOS with the locked revision and the platform random source.
+Formatting and strict Clippy pass. The three default alias snippets pass.
+All four snippets pass when the example enables the optional generator.
+The 87 checker tests pass with TypeScript 6.0.3.
+
+## Published Rust test framework
+
+Cargo selects `ewe_specs` and `ewe_specs_macros` 0.5.0 from crates.io.
+Both archive checksums match the public index and lock file.
+The [example manifest](../../ewe-skills/skills/letsbegin/story/spec-by-example/examples/rust/Cargo.toml) uses a semantic version without a source override.
+On macOS, six locked Valtron cases, three feature checks, formatting and strict Clippy pass.
+Three default snippets and four snippets with `get_random_rng` pass.
+All 87 checker regression tests pass with TypeScript 6.0.3.
+
+## Rust parsing on 21 December 2026
+
+[Task 07](tasks/07-rust-parser/task.md) replaces the handwritten Rust parser with Tree-sitter.
+Module discovery and scenario checks use the Rust grammar. Python and TypeScript keep their existing parsers.
+The installer updates the earlier generated workflow and preserves custom workflows.
+Independent review finds two cases that compare a value to itself inside parentheses or a block.
+Both cases now fail on the correct line. All three executable Rust features pass.
+All 99 checker tests pass on macOS with Tree-sitter 0.27.0, the Rust grammar 0.24.2 and TypeScript 6.0.3.

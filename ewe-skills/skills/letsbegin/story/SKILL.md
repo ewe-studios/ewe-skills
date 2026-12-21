@@ -210,6 +210,9 @@ It writes `STORY.md` and each feature document in the story's `features/` direct
 ## Write the story before its features
 
 Record the agreed story in `stories/<number>-<scope>/STORY.md`.
+For Rust, add `## Rust runtime` after `## Context`. Record the confirmed choice or no asynchronous runtime.
+Use Unconfirmed until the owner selects an option. See [runtime selection](../Coordinator.md#choose-the-asynchronous-runtime).
+Copy the confirmed runtime between the workbench and story records if only one has a choice.
 Use `00` for the overall journey. Use the other numbers to show the reading order.
 Name the story after an outcome that a person wants. Put standards that explain that outcome in the story's research.
 Link to the part of `GOAL.md` that explains the want. Name the person, their situation, and their desired outcome.
@@ -290,6 +293,9 @@ Feature: Lend a tool
 ```
 
 ## Discuss the technical design
+
+For Rust, follow the [runtime selection rules](../Coordinator.md#choose-the-asynchronous-runtime) during this discussion.
+Recommend Valtron. Ask only when the choice is open, the records conflict, or the owner requests a change.
 
 Hold this discussion with the owner after you agree the story, features, and scenarios.
 Complete the discussion before you write or revise an implementation plan.
