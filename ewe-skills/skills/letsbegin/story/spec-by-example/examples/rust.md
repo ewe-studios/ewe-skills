@@ -10,11 +10,11 @@ Use the same structure with a real application and its protocol driver.
 
 ## Run the examples
 
-Use Rust 1.98 or later. The [example package](rust/Cargo.toml) pins the framework revision that supports caller-supplied generators.
+Use Rust 1.98 or later. The [example package](rust/Cargo.toml) uses `ewe_specs` 0.5.0 from crates.io.
 
 ```toml
 [dev-dependencies]
-ewe_specs = { git = "https://github.com/ewe-studios/ewe_specs", rev = "0cd3f0946ca9e38843f946db8c6a9ca319c4a40f" }
+ewe_specs = "0.5.0"
 foundation_compact = "=0.2.7"
 foundation_core = "=0.0.28"
 ```
@@ -537,8 +537,8 @@ Read the [asynchronous fixture source](rust/tests/async_fixture.rs), [registrati
 - Use either `fixture` or `async_fixture` if the specification borrows a fixture.
 - Give each `#[scenario]` method only a `&self` or `&mut self` receiver.
 - Give an asynchronous scenario exactly one supported runtime test attribute. Use `#[valtron::test]` for these examples.
-- For explicit smol selection, use `#[smol_potat::test]` with the [compatible `ewe_specs` revision](https://github.com/ewe-studios/ewe_specs/commit/e250ec8e8e8a6ad6fbfdb21906679b77597a391a).
-- Add the test attribute with `cargo add --dev smol-potat@1.1.2`. Published `ewe_specs` 0.4.2 lacks support.
+- For explicit smol selection, use `#[smol_potat::test]` with [`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0).
+- Add the test attribute with `cargo add --dev smol-potat@1.1.2`.
 - `smol::test` is unsupported.
 - Await asynchronous steps and driver operations. Call synchronous steps directly.
 - The macro moves the runtime attribute to the generated test. The scenario stays callable as a method.
@@ -549,4 +549,4 @@ If any scenario is asynchronous, call `run().await` instead.
 This method calls each scenario in declaration order on the existing instance.
 It does not create or release fixtures. Use independent generated tests for the examples on this page.
 
-The examples use the real [specification macro](https://github.com/ewe-studios/ewe_specs/blob/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f/ewe_specs_macros/src/specification.rs) and [fixture traits](https://github.com/ewe-studios/ewe_specs/tree/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f/src).
+The [specification macro](https://docs.rs/ewe_specs_macros/0.5.0/ewe_specs_macros/attr.specification.html) and [fixture traits](https://docs.rs/ewe_specs/0.5.0/ewe_specs/) use version 0.5.0.

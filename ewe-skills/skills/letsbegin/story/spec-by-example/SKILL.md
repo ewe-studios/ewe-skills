@@ -385,7 +385,7 @@ The DSL reuses the identity for each role. Isolate writable resources across par
 A seeded generator can repeat identities. A process-local counter can restart at zero.
 
 The scenario names the role. The DSL maps the role to an alias.
-The [executable example](examples/rust.md#run-the-examples) pins the framework revision that supports this constructor.
+The [executable example](examples/rust.md#run-the-examples) uses `ewe_specs` 0.5.0.
 See [source selection](capabilities/alias.md#choose-a-random-source) for the caller-supplied generator.
 
 ```rust
@@ -677,7 +677,7 @@ The scenario calls the named steps in order. Reject unrelated assignments and di
 A Rust scenario uses only `&self` or `&mut self` as its parameter.
 Use the confirmed runtime's supported test attribute. Recommend `#[valtron::test]` for Valtron.
 Use Tokio or smol only after explicit selection. Check framework support before generating asynchronous scenarios.
-For smol, use `#[smol_potat::test]` with a compatible `ewe_specs` revision. Published version 0.4.2 lacks support.
+For smol, use `#[smol_potat::test]` with `ewe_specs` 0.5.0.
 Use no runtime test attribute when the owner selects no asynchronous runtime.
 Await asynchronous step calls. The fixture owns setup and shutdown, including asynchronous setup and shutdown.
 

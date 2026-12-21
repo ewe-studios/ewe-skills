@@ -51,3 +51,9 @@ The checker initially rejects a cached email lookup inside an ownership action.
 Resolve the cache field through the shared steps. A lookup supplies data and cannot prove a driver action.
 A shared generator advances one sequence across separate caches. A shared cache returns the same identity to every caller.
 A static generator shares one sequence. A constant does not give callers shared mutable state.
+
+## Public framework verification
+
+A source revision can compile before a public release includes the same changes.
+Verify the locked framework and macro archives against the registry index.
+Run the [migration examples](../../ewe-skills/skills/letsbegin/story/spec-by-example/capabilities/alias.md#migrate-from-042-to-050) in both feature configurations.

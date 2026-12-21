@@ -162,9 +162,8 @@ Never select a runtime from dependencies. Recommend Valtron. Use Tokio only afte
 If the choice is no asynchronous runtime, use synchronous scenarios without a runtime test attribute.
 Continue runtime-independent work while the choice is open.
 Before generating asynchronous tests, verify that the installed test framework supports the confirmed runtime.
-For an explicitly selected smol runtime, use `#[smol_potat::test]` with the [compatible revision of `ewe_specs`](https://github.com/ewe-studios/ewe_specs/commit/e250ec8e8e8a6ad6fbfdb21906679b77597a391a).
+For an explicitly selected smol runtime, use `#[smol_potat::test]` with [`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0).
 Add the test attribute with `cargo add --dev smol-potat@1.1.2`.
-Published `ewe_specs` 0.4.2 lacks this support.
 The `smol::test` attribute is unsupported.
 Discuss a compatible test runner with the owner if the selected runtime needs one. Never silently substitute a runtime.
 
@@ -177,7 +176,7 @@ Each row shows the recorded values in the two files and the action to take.
 | Unconfirmed | Unconfirmed | Ask once. If the owner selects Valtron, record Valtron in both files. |
 | Valtron | Valtron | Resume with Valtron. |
 | Valtron | Unconfirmed | Copy Valtron to the story. |
-| Unconfirmed | smol | Copy smol to the workbench. Verify the compatible macro revision and runner before generating tests. |
+| Unconfirmed | smol | Copy smol to the workbench. Verify the compatible macro version and runner before generating tests. |
 | Valtron | Tokio | Discuss the conflict. Record the owner's confirmed choice in both files. |
 | No asynchronous runtime | No asynchronous runtime | Write synchronous tests. Do not add a runtime attribute. |
 

@@ -30,10 +30,10 @@ The claim that each acceptance scenario has executable evidence for its context,
 - Use the confirmed runtime's supported test attribute. Recommend Valtron with `#[valtron::test]`. Use Tokio only after explicit selection.
 - Each generated test gets a fresh driver or fixture. Synchronous scenarios have no runtime attribute.
 - Resolve missing, conflicting or unsupported choices with the owner before generating asynchronous tests.
-- For explicit smol selection, use `#[smol_potat::test]` with a compatible macro revision. Published `ewe_specs` 0.4.2 lacks this support.
+- For explicit smol selection, use `#[smol_potat::test]` with `ewe_specs` 0.5.0.
 - The `smol::test` attribute is unsupported.
 
-The checker recognizes these runtime attribute paths with a compatible macro revision: `valtron::test`, `tokio::test`, `async_std::test`, `actix_rt::test`, `actix_web::test`, `monoio::test`, `glommio::test` and `smol_potat::test`.
+The checker recognizes these runtime attribute paths with `ewe_specs` 0.5.0: `valtron::test`, `tokio::test`, `async_std::test`, `actix_rt::test`, `actix_web::test`, `monoio::test`, `glommio::test` and `smol_potat::test`.
 Check the selected runner and its attribute arguments against the installed version before generating tests.
 
 See the [Rust examples](../../../story/spec-by-example/examples/rust.md) for lifecycle and runtime details.

@@ -17,7 +17,7 @@ Follow the [approved alias plan](../../plans/acceptance-structure.md#prevent-ali
 Keep the scenario independent of the process and random source.
 Use different credentials for the two roles. Preserve one identity for each role.
 
-The [framework revision](https://github.com/ewe-studios/ewe_specs/commit/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f) requires `CachedAlias::with_generator` in both configurations.
+[`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0) requires `CachedAlias::with_generator` in both configurations.
 The [alias guide](../../../../ewe-skills/skills/letsbegin/story/spec-by-example/capabilities/alias.md) covers the default platform source and seeded replay.
 The guide also tests static sharing and the optional system source.
 See the [verification results](../../progress.md#alias-generation-on-21-december-2026).

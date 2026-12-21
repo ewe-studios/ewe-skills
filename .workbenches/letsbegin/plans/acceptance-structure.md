@@ -72,7 +72,7 @@ Record the selection in `WORKBENCH.md` and the applicable `STORY.md`.
 Reuse a confirmed choice on resume. Resolve conflicting choices with the owner.
 Keep runtime-independent work available while the choice remains open.
 Check the selected runtime against the installed test framework before generating tests.
-The published ewe_specs 0.4.2 macro has no direct smol test attribute.
+Use ewe_specs 0.5.0 for the smol test attribute.
 Discuss a compatible test runner if necessary. Never substitute another runtime silently.
 Verify new, resumed, conflicting, synchronous and unsupported choices.
 This change affects text prompts and records. It requires no graphical assets.
@@ -87,7 +87,7 @@ Keep smol dependencies in the test dependency list. Preserve the other runtime m
 Run actual smol cases with plain drivers, synchronous fixtures and asynchronous fixtures.
 Verify setup, preparation, scenario execution and shutdown.
 Reject missing markers, duplicate markers and markers on synchronous scenarios.
-Document the supported dependency and the required framework revision.
+Document the supported dependency and the required framework version.
 Keep Valtron in the main example. Use smol only when the owner selects it.
 The change needs no visual assets or public package release.
 
@@ -137,5 +137,13 @@ Keep process identifiers and random generation out of scenarios and drivers.
 Verify repeated calls, clones, independent caches, concurrent threads and fresh child processes.
 Check derived credentials, the role prefix and email length for the example roles.
 Run formatting, strict lint checks, the framework tests and all six Valtron example cases.
-Document the framework revision that supplies cross-process protection.
+Document the framework version that supplies cross-process protection.
 This change needs no visual assets.
+
+## Use the published Rust test framework
+
+The owner requires semantic versions for Cargo dependencies.
+Use `ewe_specs = "0.5.0"` from crates.io in the guide and executable example.
+Remove the temporary Git dependency. Regenerate the lock file with Cargo.
+Verify both public archive checksums and run the example with the lock file.
+Check the supplied source and the optional operating system source.

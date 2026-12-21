@@ -24,11 +24,11 @@ The syntax tests cover seven existing runtime markers. The example runs only Val
 ## Smol support
 
 [Task 04](tasks/04-smol-runtime/task.md) adds `#[smol_potat::test]` as the eighth recognized marker.
-The [framework revision](https://github.com/ewe-studios/ewe_specs/commit/e250ec8e8e8a6ad6fbfdb21906679b77597a391a) adds the marker.
+[`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0) adds the marker.
 [Framework pull request 12](https://github.com/ewe-studios/ewe_specs/pull/12) covers the macro and its tests.
 On macOS all 53 framework tests pass. Four generated cases run with smol. Five checks cover invalid attributes.
 Formatting and strict Clippy checks pass. The independent Lets Begin review confirms all 71 tests pass.
-The example still selects Valtron. The published framework version 0.4.2 lacks the smol change.
+The example still selects Valtron. The framework also supports smol in version 0.5.0.
 
 ## Driver responsibilities and Rust failure locations
 
@@ -50,7 +50,7 @@ The final targeted check also rejects an unrelated read that stores a value duri
 [Task 06](tasks/06-alias-generation/task.md) separates allocation from scenario lookup.
 The [Rust example](../../ewe-skills/skills/letsbegin/story/spec-by-example/examples/rust.md) gives each owner a separate address and secret.
 The mailbox checks the original owner's address through the same cache.
-The example pins [the cache-only revision](https://github.com/ewe-studios/ewe_specs/commit/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f) and uses `foundation_compact` 0.2.7.
+The example uses [`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0) and `foundation_compact` 0.2.7.
 Only the generator is static. Each scenario uses a separate cache.
 The default example dependency tree excludes `getrandom`.
 All three Rust feature checks pass.
@@ -58,3 +58,12 @@ All six Valtron cases pass on macOS with the locked revision and the platform ra
 Formatting and strict Clippy pass. The three default alias snippets pass.
 All four snippets pass when the example enables the optional generator.
 The 87 checker tests pass with TypeScript 6.0.3.
+
+## Published Rust test framework
+
+Cargo selects `ewe_specs` and `ewe_specs_macros` 0.5.0 from crates.io.
+Both archive checksums match the public index and lock file.
+The [example manifest](../../ewe-skills/skills/letsbegin/story/spec-by-example/examples/rust/Cargo.toml) uses a semantic version without a source override.
+On macOS, six locked Valtron cases, three feature checks, formatting and strict Clippy pass.
+Three default snippets and four snippets with `get_random_rng` pass.
+All 87 checker regression tests pass with TypeScript 6.0.3.

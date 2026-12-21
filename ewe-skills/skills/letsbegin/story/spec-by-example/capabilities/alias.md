@@ -17,22 +17,27 @@ Two independent scenarios need separate caches. Give each case separate writable
 
 ## Rust without a context
 
-The [executable Rust example](../examples/rust.md#share-the-ownership-steps) supplies a generator for each case.
-Use `CachedAlias::with_generator` in every configuration.
-Version 0.4.2 uses a process-local counter. Separate processes can both generate `owner-0`.
+The [executable Rust example](../examples/rust.md#share-the-ownership-steps) shares one generator across cases.
+Each scenario creates its own cache.
+
+### Migrate from 0.4.2 to 0.5.0
+
+The old process-local counter can generate `owner-0` in two separate processes.
+Update the test dependency to `ewe_specs = "0.5.0"`. Remove any Git source or local override.
+Replace direct alias construction with `aliases.identity("owner")`.
+Replace the empty cache constructor with `CachedAlias::with_generator(GENERATOR.clone())`.
+Keep `aliases.alias("owner")` when the caller needs only the name.
 
 ## Choose a random source
 
-[Framework change 12](https://github.com/ewe-studios/ewe_specs/pull/12) adds `AliasGenerator`.
-Version 0.4.2 lacks this type and the `get_random_rng` feature.
-On the new revision, supply a random source by default.
+Supply a random source by default.
 Use an implementation of `rand_core::TryRng` from version 0.10.
 For example, the platform can supply its own source without enabling `getrandom` in `ewe_specs`.
-These examples use [the pinned revision](https://github.com/ewe-studios/ewe_specs/commit/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f) and `foundation_compact` 0.2.7.
+These examples use [`ewe_specs` 0.5.0](https://crates.io/crates/ewe_specs/0.5.0) and `foundation_compact` 0.2.7.
 
 ```toml
 [dev-dependencies]
-ewe_specs = { git = "https://github.com/ewe-studios/ewe_specs", rev = "0cd3f0946ca9e38843f946db8c6a9ca319c4a40f" }
+ewe_specs = "0.5.0"
 foundation_compact = "=0.2.7"
 ```
 
@@ -76,7 +81,7 @@ Only a new role advances the generator in a cache.
 The same algorithm, seed and allocation order repeat the same identities.
 Isolate repeated runs that use the same seed.
 
-To use system randomness through `getrandom`, add `features = ["get_random_rng"]` to the `ewe_specs` entry.
+To use system randomness through `getrandom`, replace the dependency entry with `ewe_specs = { version = "0.5.0", features = ["get_random_rng"] }`.
 This feature adds a system random source. Keep the same cache constructor.
 Each fresh identity uses 128 random bits and a local counter.
 Independent random sources make collisions extremely unlikely across processes. They cannot guarantee uniqueness.
