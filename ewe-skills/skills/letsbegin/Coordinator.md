@@ -64,6 +64,20 @@ For a new workbench, use the assigned checkout and follow these steps.
 8. Fill `progress.md` with the first unit.
 9. Add the research approval hook if the owner agrees. See [Research approval](#10-research-approval).
 
+On every new workbench and resume, install the maintained acceptance checks from the selected checkout.
+
+```bash
+python3 -B "$SKILL/templates/install_scenario_parity.py" "$PROJECT" "<name>"
+```
+
+Use the absolute skill path for `SKILL` and the selected repository root for `PROJECT`.
+The installer refreshes scenario parity and preserves the existing specification lock.
+It adds a Git pre-commit hook and a GitHub Actions workflow with full Git history.
+The commit hook checks the staged snapshot and retains the existing hook.
+Run `python3 -B .workbenches/scenario_gate.py` to check installed workbenches manually.
+Commit the installed checks, marker, gate and workflow with the workbench records.
+Report any custom-file conflict before you proceed.
+
 For letsagent sessions, follow [begin](../letsagent/README.md#begin) or [resume](../letsagent/README.md#resume) in the assigned checkout.
 After either action, verify the remote records and [publish the pointer](../letsagent/README.md#publish-pointer).
 
@@ -157,7 +171,11 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 6. For each feature:
    - Write its executable specification from the agreed feature outcomes.
    - Use a fresh review agent. Give it the agreed examples, laws, scenarios, research, executable specification, and verification skills.
-   - Fix the reported mismatches. Get the owner’s agreement on the feature document and executable specification.
+   - Fix the reported mismatches.
+   - Run [scenario parity](templates/checks/scenario-parity/check.md) on the feature before the spec lock.
+   - Require each scenario to use its agreed named steps in order. Keep setup in fixture code.
+   - Require step definitions, protocol driver declarations, and observation assertions. Fix unresolved evidence before proceeding.
+   - Get the owner’s agreement on the feature document and executable specification.
    - Commit the agreed files.
    - Record them in the spec lock:
      ```bash
@@ -181,7 +199,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Run the determinism check through a fresh agent. The specification passes twice and in parallel. No test sleeps.
 7. After the last feature:
    - Run the releasability check through a fresh agent. It fails on skipped tests, test filters, and `continue-on-error`.
-   - Run the story checks in numeric order.
+   - Run the story checks in numeric order, including scenario parity.
    - Record the result in `progress.md`.
    - Append each lasting finding to `learnings.md`.
    - Commit the verified story.
@@ -246,6 +264,9 @@ Each check has its own directory with a `check.md` and the scripts or tools it n
 - the evidence that the fresh agent must return
 
 The coordinator runs the checks in numeric order.
+Run scenario parity on the complete workbench before release.
+Run the same check for the affected boundary before commits and in continuous integration.
+Keep the spec lock and all existing checks in force.
 A check without a runnable command is not a check. Change it or remove it.
 
 ## 8. Fresh agent rule
