@@ -30,3 +30,8 @@ See the [approved examples](features/02-adopt-and-coordinate.md) and [design](pl
 
 I want the main agent and each worker to show their project-relative worktree paths in their records. I want the main agent to keep the records in its own checkout.
 See the [approved worktree rules and examples](plans/04-worktree-records.md).
+
+## Prune finished agent records
+
+I want to remove finished agent records during an open session.
+See the [approved examples](features/03-agent-record-cleanup.md) and [design](plans/06-agent-record-cleanup.md).

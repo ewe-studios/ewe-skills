@@ -150,7 +150,7 @@ Use the [adaptive schedule](README.md#adaptive-timing). Check each deadline and 
 Review completed assignments and new blockers immediately. Read all numbered events through the last result you check.
 Acknowledge only those events with a [main checkpoint](README.md#review-worker-results). Record ready, blocked or no remaining work.
 Follow the [review checklist](README.md#coordinate-and-report) for every current result. Give the owner a brief update on assignments, blockers and actions.
-Discard stale reminders without interrupting approved work.
+Discard stale reminders without interrupting approved work. Continue approved pending work without waiting for the owner.
 Verify removal after the final review confirms no work remains. Report delayed delivery or a failed timer.
 
 ## Assign and update
@@ -225,3 +225,13 @@ Keep private outputs under .agentbench-local/<workbench>/artifacts and .agentben
 Each private directory needs a .owner file containing the main session identifier.
 Exclude private outputs and .worktrees/ from Git.
 Preserve shared resources, unrelated worktrees and both record directories.
+
+During an open session, prune removes finished agent records and owned resources.
+Preview first. Apply only after you review every path and blocker.
+Keep worker outputs in .agentbench-local/<workbench>/artifacts/<agent-name>/ so prune removes them.
+
+```sh
+python3 -B "$tool" prune --workbench "$bench" --session "$session"
+```
+
+Apply the reviewed preview with --apply --idle. Commit the removed records with the project changes.

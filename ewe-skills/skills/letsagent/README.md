@@ -29,6 +29,7 @@ On `master`, [discover the worktree](#discover) first. For new work, use [letsbe
 | Publish a verified unit | [Publish and recover](#publish-and-recover) | [commit](#commit), [verify](#verify) |
 | Close after verification | [stop](#stop) | [cleanup](#cleanup) |
 | Leave unfinished work safely | [destroy](#destroy) | [Preview cleanup](#preview-cleanup) |
+| Prune finished agents during a session | [Prune finished records](#prune) | [prune](#prune) |
 | Check reminders | [Manage the coordination reminder](#manage-the-coordination-reminder) | [reminder](#reminder), [reminder-tick](#reminder-tick) |
 | Diagnose an event | [How the nine events work](#how-the-nine-events-work) | [hook](#hook) |
 | Adopt an existing conversation | [overtake](#overtake) | [Review worker results](#review-worker-results), [adaptive timing](#adaptive-timing) |
@@ -724,6 +725,34 @@ The `--idle` flag records your confirmation. Check active users yourself.
 If the tool rejects a directory, preserve it and investigate ownership, unique files or remote differences.
 Repeat the preview after resolving the problem.
 
+### prune
+
+Use prune to remove finished agent records during an open session.
+It accepts active and stopping workbenches. It refuses closed workbenches.
+The default action previews the changes. It removes nothing.
+
+```sh
+python3 -B "$tool" prune --workbench "$bench" --session "$session"
+```
+
+The result lists safe agents, worker records, orphan records and owned paths.
+It also lists blocked items and their reasons. Check every listed item.
+The script keeps the main agent and unfinished workers. It keeps agents with unreviewed reports.
+It keeps a supervisor when a child remains. It keeps a shared worktree.
+It removes an exclusive worktree only when its branch, local state and remote commit match.
+It removes `.agentbench-local/<workbench>/artifacts/<agent-name>/` for each finished agent.
+It keeps the shared cache and top-level artifact files.
+Workers keep private outputs in `.agentbench-local/<workbench>/artifacts/<agent-name>/`.
+
+After confirming each path and blocker, apply the reviewed removal.
+
+```sh
+python3 -B "$tool" prune --workbench "$bench" --session "$session" --apply --idle
+```
+
+The `--idle` flag records that you checked for active users.
+Commit the removed records with the project changes.
+
 ## Manage the coordination reminder
 
 The [reminder tool](scripts/reminders.py) tracks the complete worker tree.
@@ -733,7 +762,7 @@ Keep timer commands and keys private. Local job identifiers stay in Git metadata
 ### Coordinate and report
 
 Use this checklist for every current review, including immediate reports, native timers, queued messages and delayed hooks.
-Discard only stale, duplicate or expired reminders. Never pause ongoing work because of a reminder.
+Discard only stale, duplicate or expired reminders. Continue approved pending work without waiting for the owner. Never pause ongoing work because of a reminder.
 
 Discuss architecture with the owner. Delegate unless the owner asks otherwise. Choose the least costly capable model within budget.
 
@@ -890,7 +919,7 @@ python3 -B "$tool" reminder-tick --key "$receipt" --ack
 
 A valid acknowledgement returns `current` and the checklist. It does not acknowledge worker evidence. The tool suppresses further submissions while one awaits acknowledgement.
 For a current checklist, [coordinate and report](#coordinate-and-report) immediately.
-Discard stale, duplicate or expired receipts without interrupting work.
+Discard stale, duplicate or expired receipts. Continue approved pending work without waiting for the owner.
 Check [reminder status](#reminder-status) if the expected job no longer exists.
 
 ## How the nine events work
@@ -938,7 +967,7 @@ python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -v
 
 The [hook tests](tests/test_hooks.py) send example product events to the installed commands.
 The [recovery tests](tests/test_recovery.py) use real Git pushes and fresh clones in both directions.
-The [registry tests](tests/test_registry.py) check assignments. The [delivery tests](tests/test_delivery.py) check publication and cleanup.
+The [registry tests](tests/test_registry.py) check assignments. The [delivery tests](tests/test_delivery.py) check publication and cleanup. The [prune tests](tests/test_prune.py) check open-session record removal.
 The [writing tests](tests/test_writing_hook.py) verify the prompt command. The [timer tests](tests/test_reminders.py) check ownership and delayed delivery.
 The [command tests](tests/test_reminder_flow.py) exercise the reminder commands with simulated product events.
 

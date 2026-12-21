@@ -70,3 +70,11 @@ Limit the warning to the reminder. Recheck temporary blockers separately from ex
 - A retry can follow a successful push and an interrupted request. Check the remote branch and open request before retrying.
 - A Git worktree move preserves its private Git directory. A separate checkout can contain identical records but has another Git directory.
 - Verify the Git directory, previous owner and vacant old path before changing the session route after an authorized move.
+
+## Prune finished agents
+
+Finished records accumulate in long sessions. Remove them without closing the workbench.
+Preview before removal. Keep records that unreviewed report events reference.
+Keep a completed supervisor until its children are removable in the same operation.
+Check the exclusive worktree branch, local state and remote commit before removal.
+Agent artifacts need one directory per agent so removal cannot touch active work.
