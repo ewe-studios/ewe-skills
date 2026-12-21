@@ -57,3 +57,11 @@ A static generator shares one sequence. A constant does not give callers shared 
 A source revision can compile before a public release includes the same changes.
 Verify the locked framework and macro archives against the registry index.
 Run the [migration examples](../../ewe-skills/skills/letsbegin/story/spec-by-example/capabilities/alias.md#migrate-from-042-to-050) in both feature configurations.
+
+## Rust syntax and assertion evidence
+
+Balanced delimiters can hide invalid Rust. Tree-sitter reports syntax errors and missing syntax nodes.
+A Rust assertion macro stores its inputs in a token tree. Parse the inputs as expressions before checking the observation.
+Parentheses can hide identical operands. A block can hide control flow inside an assertion.
+Compare operands after removing parentheses. Reject control flow that the checker cannot verify.
+Preserve the original path and line when the check reads an external Rust module.

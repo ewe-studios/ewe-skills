@@ -26,6 +26,8 @@ if [ -f "$root/.workbenches/scenario_gate.py" ]; then
     python3 -B "$root/.workbenches/scenario_gate.py" --index
 fi
 """
+# The last generated workflow before Rust checks used Tree-sitter.
+PREVIOUS_WORKFLOW = "8bd8ce249ecc920f5cbab3a6781bdb71e1691151c170bc74e70f040e3f7427f5"
 WORKFLOW = """name: Lets Begin acceptance checks
 on:
   push:
@@ -43,6 +45,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install tree-sitter==0.27.0 tree-sitter-rust==0.24.2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -138,11 +144,12 @@ def install(root, name):
     checks = workbench / "checks"
     parity = checks / "03-scenario-parity"
     spec_lock = checks / "06-spec-lock"
+    workflow = root / ".github/workflows/letsbegin-acceptance.yml"
     destinations = [
         parity / "installed-files.json",
         workbench / "spec-lock.json",
         root / ".workbenches/scenario_gate.py",
-        root / ".github/workflows/letsbegin-acceptance.yml",
+        workflow,
         checks / ".scenario-parity-enabled",
     ]
     for target, template in ((parity, "scenario-parity"), (spec_lock, "spec-lock")):
@@ -150,13 +157,18 @@ def install(root, name):
                             (TEMPLATES / "checks" / template).iterdir() if source.is_file())
     for destination in destinations:
         reject_symlinks(root, destination)
+    if workflow.exists():
+        previous = workflow.read_text(encoding="utf-8")
+        if previous != WORKFLOW and hashlib.sha256(previous.encode()).hexdigest() != PREVIOUS_WORKFLOW:
+            raise ValueError(f"preserve custom file {workflow}; integrate the scenario gate explicitly")
     refresh_checker(parity)
     spec_lock.mkdir(parents=True, exist_ok=True)
     for source in (TEMPLATES / "checks/spec-lock").iterdir():
         if source.is_file() and not (spec_lock / source.name).exists():
             shutil.copy2(source, spec_lock / source.name)
     install_file(root / ".workbenches/scenario_gate.py", (TEMPLATES / "scenario_gate.py").read_text())
-    install_file(root / ".github/workflows/letsbegin-acceptance.yml", WORKFLOW)
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    workflow.write_text(WORKFLOW, encoding="utf-8")
     install_hook(hook)
     install_file(checks / ".scenario-parity-enabled", "scenario-parity\n")
 

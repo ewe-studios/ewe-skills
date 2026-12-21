@@ -67,3 +67,12 @@ The [example manifest](../../ewe-skills/skills/letsbegin/story/spec-by-example/e
 On macOS, six locked Valtron cases, three feature checks, formatting and strict Clippy pass.
 Three default snippets and four snippets with `get_random_rng` pass.
 All 87 checker regression tests pass with TypeScript 6.0.3.
+
+## Rust parsing on 21 December 2026
+
+[Task 07](tasks/07-rust-parser/task.md) replaces the handwritten Rust parser with Tree-sitter.
+Module discovery and scenario checks use the Rust grammar. Python and TypeScript keep their existing parsers.
+The installer updates the earlier generated workflow and preserves custom workflows.
+Independent review finds two cases that compare a value to itself inside parentheses or a block.
+Both cases now fail on the correct line. All three executable Rust features pass.
+All 99 checker tests pass on macOS with Tree-sitter 0.27.0, the Rust grammar 0.24.2 and TypeScript 6.0.3.

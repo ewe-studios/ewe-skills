@@ -58,6 +58,26 @@ For Rust, declare host modules using ordinary `mod` declarations.
 For TypeScript, use explicit relative source imports and a string test name.
 Map that name with spaces replaced by underscores.
 
+## Install the Rust parser
+
+Use Python 3.11 or later for Rust checks. The generated workflow uses Python 3.12.
+From the repository root, create a virtual environment and install the Tree-sitter bindings and Rust grammar.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install tree-sitter==0.27.0 tree-sitter-rust==0.24.2
+python3 -B .workbenches/scenario_gate.py
+```
+
+Activate the environment before each Git commit. The hook uses the first `python3` on the search path.
+For a graphical Git client, start the client from the active environment.
+The checker loads the parser only for Rust. It never installs packages or runs submitted source.
+Run the installer again to update an unchanged generated workflow.
+If the workflow has local changes, add the Python setup and package installation steps before the scenario check.
+
+## Install the TypeScript compiler
+
 Install Node.js and the TypeScript compiler with the JavaScript parsing interface before checking TypeScript sources.
 
 ```bash

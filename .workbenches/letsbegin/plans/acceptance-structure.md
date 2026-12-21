@@ -147,3 +147,15 @@ Use `ewe_specs = "0.5.0"` from crates.io in the guide and executable example.
 Remove the temporary Git dependency. Regenerate the lock file with Cargo.
 Verify both public archive checksums and run the example with the lock file.
 Check the supplied source and the optional operating system source.
+
+## Parse Rust with Tree-sitter
+
+The owner approves the [Rust parser change](../tasks/07-rust-parser/task.md) on 21 December 2026.
+Replace the custom Rust syntax reader with the Tree-sitter Rust grammar.
+Reject malformed syntax before checking scenario steps. Preserve source paths and line numbers.
+Use the syntax tree for module discovery, declarations, attributes, calls and expressions.
+Keep the existing rules for scenarios, steps, protocol drivers and observations.
+Keep the Python and TypeScript parsers unchanged.
+Document local dependencies and install them in the generated workflow.
+Verify the existing examples and regression cases. Add syntax and installation checks.
+No graphical output changes.
