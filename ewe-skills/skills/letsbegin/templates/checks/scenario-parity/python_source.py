@@ -3,7 +3,40 @@
 from __future__ import annotations
 
 import ast
+import re
 from evidence import Call, EvidenceError, Function, Program, StepEvidence
+
+
+# Match complete operation names. Domain actions can contain words such as
+# "focus" without exposing a host operation.
+HOST_OPERATIONS = {
+    "selector", "query_selector", "query_selector_all", "get_element_by_id", "find_element",
+    "find_elements", "locator", "get_by_role", "get_by_text", "get_by_test_id",
+    "focus", "blur", "reveal", "key", "tap", "bounds", "raw_bounds", "scroll", "scroll_to", "scroll_by",
+    "scroll_into_view", "scroll_into_view_if_needed", "press_key", "send_keys",
+    "key_down", "key_up", "dispatch_key", "dispatch_event", "dispatch_key_event", "keyboard_press",
+    "keyboard_type", "get_bounding_client_rect", "bounding_box", "measure",
+    "measure_text", "get_computed_style", "wait_for_selector", "wait_for_timeout",
+}
+
+
+def operation_name(name):
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", name).lower()
+
+
+def read_only_operation(name):
+    normalized = operation_name(name)
+    return normalized.startswith(
+        ("current_", "read_", "get_", "observe_", "snapshot_", "is_", "has_")
+    )
+
+
+def tautological_assertion(test):
+    return isinstance(test, ast.Compare) and any(
+        isinstance(operator, (ast.Eq, ast.Is, ast.NotEq, ast.IsNot, ast.Lt, ast.LtE, ast.Gt, ast.GtE))
+        and ast.dump(left) == ast.dump(right)
+        for left, operator, right in zip([test.left, *test.comparators], test.ops, test.comparators)
+    )
 
 
 def path(node: ast.AST) -> str:
@@ -155,7 +188,11 @@ def scenario_calls(program: Program, scenario: Function) -> list[Call]:
     return calls
 
 
-def inspect_step(program: Program, scenario: Function, call: Call, seen=frozenset()) -> StepEvidence:
+def inspect_step(program: Program, scenario: Function, call: Call, seen=frozenset(),
+                 reading=None, return_consumed=False) -> StepEvidence:
+    if reading is None:
+        words = operation_name(call.name).split("_")
+        reading = words[0] == "when" and bool({"read", "reading"}.intersection(words))
     definition = program.definition(call.name, call.receiver, scenario)
     key = (definition.owner, definition.name)
     if key in seen:
@@ -169,27 +206,53 @@ def inspect_step(program: Program, scenario: Function, call: Call, seen=frozense
             raise EvidenceError(f"empty or premature step: {call.name}")
         # Do not count assertions in nested definitions, lambdas or dead branches.
         awaited_calls = {node.value for node in ast.walk(statement) if isinstance(node, ast.Await)}
+        parents = {child: node for node in ast.walk(statement) for child in ast.iter_child_nodes(node)}
+
+        def consumed(node):
+            parent = parents.get(node)
+            while isinstance(parent, ast.Await):
+                parent = parents.get(parent)
+            if isinstance(parent, ast.Return):
+                return return_consumed
+            return parent is not None and not isinstance(parent, ast.Expr)
+
         for child in ast.walk(statement):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
                 raise EvidenceError(f"unresolved nested executable evidence: {call.name}")
             if isinstance(child, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Match, ast.IfExp, ast.Lambda)):
                 raise EvidenceError(f"unresolved control flow in step: {call.name}")
             if isinstance(child, ast.Assert):
-                if isinstance(child.test, ast.Constant):
-                    raise EvidenceError(f"constant assertion in step: {call.name}")
+                if isinstance(child.test, ast.Constant) or tautological_assertion(child.test):
+                    raise EvidenceError(
+                        f"constant or tautological assertion in step {call.name}; assert an observed result against a requirement",
+                        definition.source, definition.line + child.lineno - definition.body.lineno,
+                    )
                 result.assertion = True
                 result.observed |= any(isinstance(part, (ast.Attribute, ast.Call, ast.Subscript)) for part in ast.walk(child.test))
             if not isinstance(child, ast.Call):
                 continue
             receiver, name = call_path(child)
-            if program.driver_reference(receiver) or receiver in definition.driver_types and definition.driver_types[receiver] in program.driver_owners:
+            kind = definition.driver_types.get(receiver)
+            if receiver.startswith("self."):
+                kind = program.fields.get((definition.owner, receiver[5:]), kind)
+            if program.driver_reference(receiver) or program.ancestry(kind).intersection(program.driver_owners):
+                if operation_name(name) in HOST_OPERATIONS:
+                    raise EvidenceError(
+                        f"host operation in step {call.name}: {path(child.func)}; move host mechanics into the protocol driver",
+                        definition.source, definition.line + child.lineno - definition.body.lineno,
+                    )
                 program.driver_operation(name, receiver, definition, child in awaited_calls)
-                result.operation = True
-            elif (not receiver or receiver == "self") and any(
-                f.name == name and f.owner == (definition.owner if receiver else "")
+                deliberate_read = reading and operation_name(name).startswith("read_") and consumed(child)
+                result.operation |= not read_only_operation(name) or deliberate_read
+                result.observed = True
+            elif (not receiver or receiver == "self" or kind) and any(
+                f.name == name and f.owner == (definition.owner if receiver == "self" else kind or "")
                 for f in program.functions
             ):
-                result.include(inspect_step(program, scenario, Call(name, definition.owner if receiver else ""), seen | {key}))
+                owner = definition.owner if receiver == "self" else kind or ""
+                result.include(inspect_step(
+                    program, scenario, Call(name, owner), seen | {key}, reading, consumed(child)
+                ))
             elif not receiver and (name[:1].isupper() or name in {"isinstance", "len", "all", "any", "bool", "str", "int"}):
                 # Typed value construction and ordinary assertion predicates.
                 continue

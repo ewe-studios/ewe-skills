@@ -78,8 +78,19 @@ impl<D: OwnerProtocol> OwnershipDsl<D> {
         );
     }
 
+    #[track_caller]
     pub fn then_the_platform_keeps_the_first_owner(&self) {
+        self.assert_second_owner_rejected();
+        self.assert_first_owner();
+    }
+
+    #[track_caller]
+    fn assert_second_owner_rejected(&self) {
         assert_eq!(self.result, Some(Err(OwnerError::OwnerExists)));
+    }
+
+    #[track_caller]
+    fn assert_first_owner(&self) {
         assert_eq!(
             self.protocol_driver.read_owner(),
             Some(self.first_owner.clone())
@@ -111,6 +122,7 @@ impl<'a, D: OwnerProtocol> MailboxDsl<'a, D> {
         }
     }
 
+    #[track_caller]
     pub fn given_i_established_ownership(&mut self) {
         self.ownership.given_i_established_ownership();
     }
@@ -123,7 +135,13 @@ impl<'a, D: OwnerProtocol> MailboxDsl<'a, D> {
         self.recipients = Some(self.ownership.setup_mail().await);
     }
 
+    #[track_caller]
     pub fn then_only_the_first_owner_receives_setup_mail(&self) {
+        self.assert_expected_recipients();
+    }
+
+    #[track_caller]
+    fn assert_expected_recipients(&self) {
         assert_eq!(
             self.recipients,
             Some(vec![self.ownership.first_owner.clone()])
@@ -137,8 +155,158 @@ It creates no driver and performs no application operation.
 The mailbox state exists for that scenario.
 
 The local type and its step definitions can also live inside a scenario.
-Keep setup, driver operations and assertions in fixture or step definitions.
+The fixture owns setup. The driver owns host operations. Named steps assert business results.
 Use the scoped DSL binding for the named steps. The scenario body calls only these steps after the binding.
+
+## Keep failures at the scenario step call
+
+Use `#[track_caller]` on synchronous outcome steps, assertion helpers and intermediate assertion wrappers.
+Mark synchronous precondition checks in the same way.
+Omit `#[track_caller]` on the scenario itself. This keeps the reported location at the scenario's call to the step.
+Each helper in the assertion chain must carry the attribute.
+
+The mailbox scenario awaits the typed observation and then calls a synchronous outcome step.
+The outcome step calls the tracked helper `assert_expected_recipients`.
+The helper compares actual recipients with the first owner's expected address.
+A mismatch reports the line of the scenario's call to `then_only_the_first_owner_receives_setup_mail`.
+
+```rust
+#[scenario]
+#[valtron::test]
+async fn setup_mail_reaches_only_the_first_owner(&mut self) {
+    let mut mailbox = MailboxDsl::new(&mut self.ownership);
+    mailbox.given_i_established_ownership();
+    mailbox.when_another_person_claims_ownership();
+    mailbox.when_i_read_the_setup_mail().await;
+    mailbox.then_only_the_first_owner_receives_setup_mail();
+}
+```
+
+Stable Rust does not propagate `#[track_caller]` through an asynchronous function.
+Never apply it to an asynchronous step or scenario.
+Await observations first. Pass the observed state to a synchronous assertion chain.
+Keep the generated test name and named step visible in the failure report.
+Check the actual reported file and line when you verify the example.
+See the Rust documentation for [caller locations](https://doc.rust-lang.org/std/panic/struct.Location.html#method.caller)
+and the [asynchronous caller-location lint](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#ungated-async-fn-track-caller).
+
+## Keep Carousel host controls in its driver
+
+A protocol for a carousel exposes domain capabilities and typed observations.
+The DSL checks the agreed selected slide and indicator.
+
+This interface gives the DSL host control operations:
+
+```rust
+trait RawCarouselControls {
+    fn focus(&mut self, selector: &str);
+    fn press_key(&mut self, key: &str);
+    fn scroll(&mut self, pixels: i32);
+    fn raw_bounds(&self, selector: &str) -> (f32, f32, f32, f32);
+}
+```
+
+A named step that calls these operations still contains host interaction details.
+Move selector lookup, scrolling, focus, and input dispatch into the concrete driver.
+
+Use a typed protocol instead.
+
+```rust
+struct CarouselObservation {
+    selected_slide: u8,
+    selected_indicator: u8,
+}
+
+trait CarouselProtocol {
+    fn open_carousel(&mut self) -> CarouselObservation;
+    fn move_to_next_slide(&mut self);
+    async fn observe_carousel(&mut self) -> CarouselObservation;
+}
+
+struct CarouselDsl<D> {
+    driver: D,
+    observed: Option<CarouselObservation>,
+}
+
+impl<D: CarouselProtocol> CarouselDsl<D> {
+    #[track_caller]
+    fn given_carousel_is_open(&mut self) {
+        let actual = self.driver.open_carousel();
+        assert_eq!(actual.selected_slide, 1, "Initial slide");
+    }
+
+    async fn when_i_move_to_the_next_slide(&mut self) {
+        self.driver.move_to_next_slide();
+        self.observed = Some(self.driver.observe_carousel().await);
+    }
+
+    #[track_caller]
+    fn then_i_see_the_second_slide_and_indicator(&self) {
+        let actual = self.observed.as_ref().expect("read carousel");
+        self.assert_selection(actual);
+    }
+
+    #[track_caller]
+    fn assert_selection(&self, actual: &CarouselObservation) {
+        assert_eq!(actual.selected_slide, 2, "Selected slide");
+        assert_eq!(actual.selected_indicator, 2, "Selected indicator");
+    }
+}
+```
+
+A concrete driver translates those capabilities into host operations.
+This sketch uses the project's desktop host adapter.
+
+```rust
+impl CarouselProtocol for DesktopCarouselDriver {
+    fn open_carousel(&mut self) -> CarouselObservation {
+        self.host.click_named("open-carousel");
+        self.host.redraw();
+        self.read_selection()
+    }
+
+    fn move_to_next_slide(&mut self) {
+        self.host.reveal_named("carousel-track");
+        self.host.focus_named("carousel-track");
+        self.host.press_key("right");
+    }
+
+    async fn observe_carousel(&mut self) -> CarouselObservation {
+        self.host.wait_for_render().await;
+        self.read_selection()
+    }
+}
+
+impl DesktopCarouselDriver {
+    fn read_selection(&mut self) -> CarouselObservation {
+        CarouselObservation {
+            selected_slide: self.host.selected_slide_index("carousel-track"),
+            selected_indicator: self.host.active_indicator_index("carousel-indicators"),
+        }
+    }
+}
+```
+
+The host adapter reports failed operations or missing controls.
+The driver completes host readiness and reads the selection.
+The DSL owns the expected values and assertions.
+
+```rust
+#[scenario]
+#[valtron::test]
+async fn move_to_the_next_slide(&mut self) {
+    self.carousel.given_carousel_is_open();
+    self.carousel.when_i_move_to_the_next_slide().await;
+    self.carousel.then_i_see_the_second_slide_and_indicator();
+}
+```
+
+If a feature specifies geometry, return measured card widths, gaps or visible card counts in a typed observation.
+The DSL checks the approved values or relationships.
+Keep measurement collection, coordinate conversion and renderer details in the driver.
+Do not calculate the expected geometry by copying the renderer algorithm.
+
+Follow the [protocol boundary review](../SKILL.md#trace-the-boundary-during-review) for each executable scenario.
 
 ## Mode 1. Own the protocol driver
 
@@ -345,7 +513,10 @@ Read the [asynchronous fixture source](rust/tests/async_fixture.rs), [registrati
 - Use an inherent implementation with `#[specification(tests = case_macro)]`.
 - Use either `fixture` or `async_fixture` if the specification borrows a fixture.
 - Give each `#[scenario]` method only a `&self` or `&mut self` receiver.
-- Give an asynchronous scenario exactly one supported runtime test attribute. Use `#[valtron::test]`.
+- Give an asynchronous scenario exactly one supported runtime test attribute. Use `#[valtron::test]` for these examples.
+- For explicit smol selection, use `#[smol_potat::test]` with the [compatible `ewe_specs` revision](https://github.com/ewe-studios/ewe_specs/commit/e250ec8e8e8a6ad6fbfdb21906679b77597a391a).
+- Add the test attribute with `cargo add --dev smol-potat@1.1.2`. Published `ewe_specs` 0.4.2 lacks support.
+- `smol::test` is unsupported.
 - Await asynchronous steps and driver operations. Call synchronous steps directly.
 - The macro moves the runtime attribute to the generated test. The scenario stays callable as a method.
 - Assert outcomes inside the steps. The generated test calls the scenario and discards its return value.

@@ -98,7 +98,7 @@ Before you design a story acceptance test, read [spec-by-example](story/spec-by-
 The scenario calls the domain-specific language (DSL) only. The DSL owns aliases, defaults, action order, and expectations. The protocol driver runs typed host operations and returns evidence. The fixture owns the driver and lifecycle.
 A Rust scenario can bind a local DSL before its first step. It borrows an existing specification field without application operations.
 During Rust technical discussion, follow [runtime selection](Coordinator.md#choose-the-asynchronous-runtime).
-Recommend Valtron and use `#[valtron::test]` for its asynchronous tests. Use Tokio only after explicit owner selection.
+Recommend Valtron and use `#[valtron::test]` for its asynchronous tests. Use Tokio or smol only after explicit owner selection.
 Record the confirmed runtime in the workbench and story. Reuse it on resume.
 Do not select a test runtime from project dependencies. See the [Rust examples](story/spec-by-example/examples/rust.md).
 

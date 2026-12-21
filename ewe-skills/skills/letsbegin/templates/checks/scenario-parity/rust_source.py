@@ -30,9 +30,10 @@ TOKEN = re.compile(
 
 
 class Token(str):
-    def __new__(cls, text, line):
+    def __new__(cls, text, line, literal=None):
         value = super().__new__(cls, text)
         value.line = line
+        value.literal = literal
         return value
 
 
@@ -45,6 +46,7 @@ def lex(source: str) -> list:
         if not match:
             raise EvidenceError("unsupported Rust token")
         token_line = line
+        token_start = position
         line += source[position:match.end()].count("\n")
         position = match.end()
         if match.lastgroup in {"space", "line"}:
@@ -84,7 +86,7 @@ def lex(source: str) -> list:
             group = stack.pop()
             stack[-1].items.append(group)
         else:
-            stack[-1].items.append(Token(value, token_line))
+            stack[-1].items.append(Token(value, token_line, source[token_start:position] if value == "<literal>" else None))
     if len(stack) != 1:
         raise EvidenceError("unbalanced Rust delimiters")
     return stack[0].items
@@ -158,7 +160,7 @@ class RustBody:
 
 RUNTIME_TESTS = {
     "tokio::test", "valtron::test", "async_std::test", "actix_rt::test",
-    "actix_web::test", "monoio::test", "glommio::test",
+    "actix_web::test", "monoio::test", "glommio::test", "smol_potat::test",
 }
 
 
@@ -596,7 +598,53 @@ def walk_calls(items: list):
         yield from walk_calls(value.items)
 
 
-def inspect_step(program: Program, scenario: Function, call: Call, seen=frozenset(), context=None) -> StepEvidence:
+HOST_OPERATIONS = {
+    "selector", "query_selector", "query_selector_all", "get_element_by_id", "find_element",
+    "find_elements", "locator", "get_by_role", "get_by_text", "get_by_test_id",
+    "focus", "blur", "reveal", "key", "tap", "bounds", "raw_bounds", "scroll", "scroll_to", "scroll_by",
+    "scroll_into_view", "scroll_into_view_if_needed", "press_key", "send_keys",
+    "key_down", "key_up", "dispatch_key", "dispatch_event", "dispatch_key_event", "keyboard_press",
+    "keyboard_type", "get_bounding_client_rect", "bounding_box", "measure",
+    "measure_text", "get_computed_style", "wait_for_selector", "wait_for_timeout",
+}
+
+
+def normalized_name(name):
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
+
+
+def comparable_tokens(items):
+    return tuple((item.opener, comparable_tokens(item.items)) if isinstance(item, Group)
+                 else (str(item), getattr(item, "literal", None)) for item in items)
+
+
+def repeated_assertion_operand(name, arguments):
+    if name == "assert":
+        operators = {"==", "!="}
+    else:
+        operators = {","}
+    for index, token in enumerate(arguments):
+        if isinstance(token, str) and token in operators:
+            right = arguments[index + 1:]
+            if "," in right:
+                right = right[:right.index(",")]
+            return bool(right) and comparable_tokens(arguments[:index]) == comparable_tokens(right)
+    return False
+
+
+def protocol_action(name, root_step, result_used):
+    normalized = normalized_name(name)
+    if normalized.startswith(("current_", "get_", "observe_", "snapshot_", "is_", "has_")):
+        return False
+    if normalized.startswith("read_"):
+        # An explicit read can be a user action, such as reading setup mail.
+        words = normalized_name(root_step).split("_")
+        return result_used and words[0] in ("when", "and", "but") and bool({"read", "reading"}.intersection(words))
+    return True
+
+
+def inspect_step(program: Program, scenario: Function, call: Call, seen=frozenset(), context=None, root_step=None, result_used=False) -> StepEvidence:
+    root_step = root_step or call.name
     definition = program.definition(call.name, call.receiver, scenario, context)
     key = (definition.owner, definition.name)
     if key in seen:
@@ -608,7 +656,13 @@ def inspect_step(program: Program, scenario: Function, call: Call, seen=frozense
     for statement in statements(items):
         if statement[:2] == ["let", "_"] or statement[0] in ("return", "if", "loop", "while", "for", "match", "break", "continue"):
             raise EvidenceError(f"unresolved control flow in step: {call.name}")
+        uses_result = result_used or "=" in statement
         for receiver, name, macro, arguments, awaited in walk_calls(statement):
+            if not macro and normalized_name(name) in HOST_OPERATIONS:
+                raise EvidenceError(
+                    f"host operation in step {root_step}: {receiver}.{name}; move host mechanics into the protocol driver",
+                    definition.source, name.line,
+                )
             if awaited and not definition.asynchronous:
                 raise EvidenceError(f"await outside an asynchronous step: {name}")
             if macro and name in {"assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"}:
@@ -616,13 +670,15 @@ def inspect_step(program: Program, scenario: Function, call: Call, seen=frozense
                     raise EvidenceError("debug-only assertion")
                 if not arguments or arguments[0] in ("true", "false", "<literal>"):
                     raise EvidenceError("constant assertion")
+                if repeated_assertion_operand(name, arguments):
+                    raise EvidenceError(f"self-comparison in step {root_step}; compare an observation with the expected result", definition.source, name.line)
                 result.assertion = True
                 result.observed |= any(token in ("self", ".") for token in arguments if isinstance(token, str)) or any(program.driver_reference(r) for r, _, _, _, _ in walk_calls(arguments))
             elif (program.driver_reference(receiver) and not (
                     receiver.startswith("self.") and program.is_dsl(resolved_field(program, definition.owner, receiver[5:]) or "")
                 )) or receiver in definition.driver_types and definition.driver_types[receiver] in program.driver_owners:
                 program.driver_operation(name, receiver, definition, awaited)
-                result.operation = True
+                result.operation |= protocol_action(name, root_step, uses_result)
             elif not macro and (receiver in ("", "self") or receiver.startswith("self.")):
                 owner = definition.owner if receiver == "self" else ""
                 if receiver.startswith("self."):
@@ -631,7 +687,7 @@ def inspect_step(program: Program, scenario: Function, call: Call, seen=frozense
                     helper = program.definition(name, owner, scenario, definition)
                     if helper.asynchronous != awaited:
                         raise EvidenceError(f"incorrect asynchronous helper call: {name}")
-                    result.include(inspect_step(program, scenario, Call(name, owner), seen | {key}, definition))
+                    result.include(inspect_step(program, scenario, Call(name, owner), seen | {key}, definition, root_step, uses_result))
                 elif name in {"expect", "expect_err", "unwrap", "unwrap_err"}:
                     result.assertion = True
                 elif name[:1].isupper() or name in {"as_ref", "clone", "is_some", "is_none", "is_ok", "is_err", "len", "new", "from", "as_str"}:

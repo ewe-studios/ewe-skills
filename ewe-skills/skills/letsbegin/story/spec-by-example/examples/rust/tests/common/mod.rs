@@ -147,6 +147,7 @@ impl<D: OwnerProtocol> OwnershipDsl<D> {
         }
     }
 
+    #[track_caller]
     pub fn given_i_established_ownership(&mut self) {
         self.protocol_driver
             .establish_owner(&self.first_owner, &self.secret)
@@ -168,8 +169,19 @@ impl<D: OwnerProtocol> OwnershipDsl<D> {
         );
     }
 
+    #[track_caller]
     pub fn then_the_platform_keeps_the_first_owner(&self) {
+        self.assert_second_owner_rejected();
+        self.assert_first_owner();
+    }
+
+    #[track_caller]
+    fn assert_second_owner_rejected(&self) {
         assert_eq!(self.result, Some(Err(OwnerError::OwnerExists)));
+    }
+
+    #[track_caller]
+    fn assert_first_owner(&self) {
         assert_eq!(
             self.protocol_driver.read_owner(),
             Some(self.first_owner.clone())
@@ -195,6 +207,7 @@ impl<'a, D: OwnerProtocol> MailboxDsl<'a, D> {
         }
     }
 
+    #[track_caller]
     pub fn given_i_established_ownership(&mut self) {
         self.ownership.given_i_established_ownership();
     }
@@ -207,7 +220,13 @@ impl<'a, D: OwnerProtocol> MailboxDsl<'a, D> {
         self.recipients = Some(self.ownership.setup_mail().await);
     }
 
+    #[track_caller]
     pub fn then_only_the_first_owner_receives_setup_mail(&self) {
+        self.assert_expected_recipients();
+    }
+
+    #[track_caller]
+    fn assert_expected_recipients(&self) {
         assert_eq!(
             self.recipients,
             Some(vec![self.ownership.first_owner.clone()])

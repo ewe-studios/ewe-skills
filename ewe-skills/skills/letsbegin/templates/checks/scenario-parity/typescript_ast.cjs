@@ -13,6 +13,25 @@ function loadCompiler() {
     throw new Error("Install the TypeScript 6 compiler API with npm install --save-dev typescript@^6.");
 }
 
+const hostOperations = new Set([
+    "selector", "query_selector", "query_selector_all", "get_element_by_id", "find_element",
+    "find_elements", "locator", "get_by_role", "get_by_text", "get_by_test_id",
+    "focus", "blur", "reveal", "key", "tap", "bounds", "raw_bounds", "scroll", "scroll_to", "scroll_by",
+    "scroll_into_view", "scroll_into_view_if_needed", "press_key", "send_keys",
+    "key_down", "key_up", "dispatch_key", "dispatch_event", "dispatch_key_event", "keyboard_press",
+    "keyboard_type", "get_bounding_client_rect", "bounding_box", "measure",
+    "measure_text", "get_computed_style", "wait_for_selector", "wait_for_timeout",
+]);
+
+function operationName(name) {
+    return name.replace(/([A-Z])([A-Z][a-z])/g, "$1_$2").replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
+
+function readOnlyOperation(name) {
+    const normalized = operationName(name);
+    return /^(current|read|get|observe|snapshot|is|has)_/.test(normalized);
+}
+
 function fail(message) {
     throw new Error(message);
 }
@@ -244,19 +263,42 @@ function run(input, ts) {
         while (ts.isPropertyAccessExpression(receiver) && ["not", "resolves", "rejects"].includes(receiver.name.text)) receiver = receiver.expression;
         return ts.isCallExpression(receiver) && nameOf(receiver.expression) === "expect" ? receiver : null;
     }
-    function stepEvidence(target, outer, seen = new Set()) {
+    function stepEvidence(target, outer, seen = new Set(), reading, returnConsumed = false) {
+        if (reading === undefined) {
+            const words = operationName(target.name).split("_");
+            reading = words[0] === "when" && (words.includes("read") || words.includes("reading"));
+        }
         if (seen.has(target.node)) fail("cyclic step definition: " + target.name);
         const context = contextFor(target.node, target.owner, outer);
         const evidence = { assertion: false, operation: false, observed: false };
         const merge = result => {
             for (const key of Object.keys(evidence)) evidence[key] ||= result[key];
         };
-        function inspectExpression(node) {
+        function stepFailure(node, message) {
+            const entry = files.find(item => item.file === node.getSourceFile());
+            fail(entry.source.path + ":" + location(node, entry) + ": step " + target.name + ": " + message);
+        }
+        function equalExpression(left, right) {
+            return left && right && unwrap(left).getText() === unwrap(right).getText();
+        }
+        function tautology(node, assertion, expect) {
+            const args = (expect || node).arguments;
+            if (expect && equalExpression(args[0], node.arguments[0])) return true;
+            if (assertion && equalExpression(args[0], args[1])) return true;
+            const expression = unwrap(args[0]);
+            return expression && ts.isBinaryExpression(expression)
+                && equalExpression(expression.left, expression.right);
+        }
+        function inspectExpression(node, consumed = true) {
             if (ts.isNewExpression(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node)
                 || ts.isConditionalExpression(node) || (ts.isBinaryExpression(node)
                     && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind))) fail("unsupported operation inside step: " + node.getText());
             if (!ts.isCallExpression(node)) {
-                ts.forEachChild(node, inspectExpression);
+                if (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node)) {
+                    inspectExpression(node.expression, consumed);
+                } else {
+                    ts.forEachChild(node, child => inspectExpression(child, true));
+                }
                 if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
                     rememberObservation(node.left, node.right, context);
                 }
@@ -269,6 +311,9 @@ function run(input, ts) {
             const expect = expectTarget(expression);
             if (assertion || expect) {
                 const argument = (expect || node).arguments[0];
+                if (tautology(node, assertion, expect)) {
+                    stepFailure(node, "tautological assertion; assert an observed result against a requirement");
+                }
                 if (!observedExpression(argument, context)) fail("constant or missing observation assertion");
                 evidence.assertion = true;
                 evidence.observed = true;
@@ -279,11 +324,15 @@ function run(input, ts) {
             if (ts.isPropertyAccessExpression(expression)) {
                 const owner = expressionType(expression.expression, context);
                 if (isDriver(owner)) {
+                    if (hostOperations.has(operationName(expression.name.text))) {
+                        stepFailure(node, "host operation " + expression.getText() + "; move host mechanics into the protocol driver");
+                    }
                     if (!typeMember(owner, "methods", expression.name.text)
                         || !concreteOperation(owner, expression.name.text)) {
                         fail("unresolved protocol driver implementation: " + expression.getText());
                     }
-                    evidence.operation = true;
+                    const deliberateRead = reading && operationName(expression.name.text).startsWith("read_") && consumed;
+                    evidence.operation ||= !readOnlyOperation(expression.name.text) || deliberateRead;
                     evidence.observed = true;
                     for (const argument of node.arguments) inspectExpression(argument);
                     return;
@@ -291,7 +340,7 @@ function run(input, ts) {
             }
             const next = functionFor(expression, context);
             if (next) {
-                merge(stepEvidence(next, context, new Set([...seen, target.node])));
+                merge(stepEvidence(next, context, new Set([...seen, target.node]), reading, consumed));
                 for (const argument of node.arguments) inspectExpression(argument);
                 return;
             }
@@ -301,7 +350,7 @@ function run(input, ts) {
         for (const statement of target.node.body.statements) {
             if (ts.isFunctionDeclaration(statement)) continue;
             executed = true;
-            if (ts.isExpressionStatement(statement)) inspectExpression(statement.expression);
+            if (ts.isExpressionStatement(statement)) inspectExpression(statement.expression, false);
             else if (ts.isVariableStatement(statement)) {
                 for (const declaration of statement.declarationList.declarations) {
                     if (!ts.isIdentifier(declaration.name) || !declaration.initializer) fail("unresolved binding in step");
@@ -309,7 +358,7 @@ function run(input, ts) {
                     inspectExpression(declaration.initializer);
                     rememberObservation(declaration.name, declaration.initializer, context);
                 }
-            } else if (ts.isReturnStatement(statement) && statement.expression) inspectExpression(statement.expression);
+            } else if (ts.isReturnStatement(statement) && statement.expression) inspectExpression(statement.expression, returnConsumed);
             else fail("unsupported control flow inside step: " + statement.getText());
         }
         if (!executed) fail("empty step definition: " + target.name);

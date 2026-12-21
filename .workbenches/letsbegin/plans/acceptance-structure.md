@@ -72,14 +72,15 @@ Record the selection in `WORKBENCH.md` and the applicable `STORY.md`.
 Reuse a confirmed choice on resume. Resolve conflicting choices with the owner.
 Keep runtime-independent work available while the choice remains open.
 Check the selected runtime against the installed test framework before generating tests.
-The current ewe_specs macro has no direct smol test attribute.
+The published ewe_specs 0.4.2 macro has no direct smol test attribute.
 Discuss a compatible test runner if necessary. Never substitute another runtime silently.
 Verify new, resumed, conflicting, synchronous and unsupported choices.
 This change affects text prompts and records. It requires no graphical assets.
 
 ## Add smol support
 
-The proposed smol runner uses the `#[smol_potat::test]` attribute.
+The owner approves the smol integration on 21 December 2026.
+The smol runner uses the `#[smol_potat::test]` attribute.
 Recognize it in the ewe_specs macro and the Lets Begin checker.
 Move the attribute to the generated test. Keep one runtime marker per asynchronous scenario.
 Keep smol dependencies in the test dependency list. Preserve the other runtime markers.

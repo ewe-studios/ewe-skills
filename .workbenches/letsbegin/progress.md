@@ -20,3 +20,27 @@ The [Rust guide](../../ewe-skills/skills/letsbegin/story/spec-by-example/example
 Cargo runs six generated cases on macOS. All six pass. Formatting and Clippy pass.
 The source checker accepts all three guide features. All 70 regression tests pass.
 The syntax tests cover seven existing runtime markers. The example runs only Valtron for asynchronous cases.
+
+## Smol support
+
+[Task 04](tasks/04-smol-runtime/task.md) adds `#[smol_potat::test]` as the eighth recognized marker.
+The [framework revision](https://github.com/ewe-studios/ewe_specs/commit/e250ec8e8e8a6ad6fbfdb21906679b77597a391a) adds the marker.
+[Framework pull request 12](https://github.com/ewe-studios/ewe_specs/pull/12) covers the macro and its tests.
+On macOS all 53 framework tests pass. Four generated cases run with smol. Five checks cover invalid attributes.
+Formatting and strict Clippy checks pass. The independent Lets Begin review confirms all 71 tests pass.
+The example still selects Valtron. The published framework version 0.4.2 lacks the smol change.
+
+## Driver responsibilities and Rust failure locations
+
+[Task 05](tasks/05-driver-boundaries/task.md) applies the [driver boundary plan](plans/driver-boundaries.md).
+The guides show the same carousel behavior in Rust, Python and TypeScript.
+The reviewer follows each named action to the concrete host operation and traces the observation back to its assertion.
+The checker detects known host calls, read-only queries in action steps and direct self-comparisons.
+Exact method names can cause false positives. The reviewer still checks the business meaning and the source of expected values.
+
+On macOS, all six generated Rust cases and three feature checks pass.
+A deliberate failure in a nested synchronous assertion reports the scenario call at `repro.rs:15:5` on stable Rust 1.98.1.
+The test awaits the operation before it calls the tracked synchronous helper.
+The test leaves the asynchronous scenario without the tracking attribute.
+All 86 regression tests pass on macOS.
+The final targeted check also rejects an unrelated read that stores a value during a different action.

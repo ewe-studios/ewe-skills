@@ -29,9 +29,11 @@ The claim that each acceptance scenario has executable evidence for its context,
 - A Rust scenario has only an `&self` or `&mut self` parameter. An asynchronous scenario has one supported runtime attribute and awaits asynchronous steps.
 - Use the confirmed runtime's supported test attribute. Recommend Valtron with `#[valtron::test]`. Use Tokio only after explicit selection.
 - Each generated test gets a fresh driver or fixture. Synchronous scenarios have no runtime attribute.
-- Resolve missing, conflicting or unsupported choices with the owner before generating asynchronous tests. The current macro has no direct smol test attribute.
+- Resolve missing, conflicting or unsupported choices with the owner before generating asynchronous tests.
+- For explicit smol selection, use `#[smol_potat::test]` with a compatible macro revision. Published `ewe_specs` 0.4.2 lacks this support.
+- The `smol::test` attribute is unsupported.
 
-The current macro recognizes these runtime attribute paths: `valtron::test`, `tokio::test`, `async_std::test`, `actix_rt::test`, `actix_web::test`, `monoio::test` and `glommio::test`.
+The checker recognizes these runtime attribute paths with a compatible macro revision: `valtron::test`, `tokio::test`, `async_std::test`, `actix_rt::test`, `actix_web::test`, `monoio::test`, `glommio::test` and `smol_potat::test`.
 Check the selected runner and its attribute arguments against the installed version before generating tests.
 
 See the [Rust examples](../../../story/spec-by-example/examples/rust.md) for lifecycle and runtime details.
@@ -114,3 +116,25 @@ Run the acceptance tests separately to verify the actual behavior.
 ## Evidence for the fresh agent
 
 Return the command, exit code, full output, count of feature files and the checked boundary.
+
+
+## Check the boundary between steps and drivers
+
+The checker follows named steps and supported helper calls.
+It checks for direct host operations in those bodies, including selector lookup, focus, reveal, scrolling, key dispatch, and raw measurements.
+These operations belong in concrete protocol drivers.
+Domain actions and typed application observations belong in the named steps.
+The checker rejects known observation-only calls as the sole evidence of a When action.
+An explicit reading action can supply action evidence when the step uses its result.
+The checker also rejects direct comparisons of an expression with itself.
+
+The checker reserves known host method names, including `key`, `tap`, `bounds`, `raw_bounds`, and `rawBounds`.
+A domain method with one of these names can produce a false positive.
+Use a more specific domain capability name. A typed observation field such as `bounds` remains valid.
+The automated check does not prove the meaning of every domain method or the origin of every expected value.
+
+A reviewer must trace each acceptance scenario through its named step, reachable helpers, protocol declaration, and concrete driver.
+Verify that the driver performs the requested application action or collects the requested observation.
+Verify that the step compares that observation with an expected result from the agreed requirements.
+Check that the step and driver do not reproduce the production calculation to derive the expected result.
+Run the executable tests separately and inspect their failure locations.

@@ -474,8 +474,9 @@ Keep its methods in the problem language, not in the driver's step language.
 The protocol driver exposes a small typed interface for useful system operations.
 Its method names describe capabilities, such as `issue_invoice` or `open_view`.
 It performs host work and returns typed evidence for the DSL to check.
-A narrow operation such as `confirm_total(expected)` may check an expected value from the DSL.
-Keep expected values in the DSL, even when the driver performs the confirmation.
+The driver reports host errors and failed operations to the DSL.
+Keep all business assertions and their expected values in the DSL.
+Return a typed observation so the DSL can compare it with the agreed outcome.
 
 The fixture creates the driver and owns its lifecycle. The test harness creates the fixture once.
 Add `prepare(&mut self).await` only when setup needs asynchronous work on that existing fixture.
@@ -486,8 +487,115 @@ The scenario and DSL describe the outcome without those implementation details.
 
 | Example | Scenario outcome | DSL responsibility | Driver operation |
 | --- | --- | --- | --- |
-| Invoice | Submit an invoice for the configured customer. | Resolve the customer-name alias and currency default. Set the invoice sequence and expected total. | Submit the concrete invoice inputs or confirm the expected invoice. |
+| Invoice | Submit an invoice for the configured customer. | Resolve the customer-name alias and currency default. Set the invoice sequence and expected total. | Submit the concrete invoice inputs and return the resulting invoice. |
 | Hello | The shared view shows both greetings in one window. | The fixture selects the host. Check both names, text, order, and update in one window. | `open_view` and `observe` return named text and bounds. |
+
+### Separate action, observation, and expectation
+
+The same boundary applies to Rust, Python, and TypeScript.
+Follow each step through its helpers and the protocol to the concrete driver.
+
+```mermaid
+flowchart TD
+    S[Scenario] --> L[Named steps and expected results]
+    L --> P[Protocol with typed actions and observations]
+    P --> D[Driver with host operations]
+    D --> A[Application]
+    H[Host registration] --> F[Fixture setup and cleanup]
+    F --> D
+```
+
+The diagram shows the application and test boundaries.
+
+| Layer | Responsibility |
+| --- | --- |
+| Scenario | Call the agreed named steps in order. |
+| DSL | Request domain actions. Compare typed observations with expected results from requirements. |
+| Protocol | Declare domain capabilities and typed observations. |
+| Concrete driver | Locate controls, prepare interaction, send input, wait for host readiness, and collect observations. |
+| Fixture | Create the host and driver. Release their resources after the test. |
+
+An action named `move_to_next_slide` must change the selected slide through the application.
+A semantic method name alone does not prove that the operation belongs at the correct layer.
+Read the implementation and the helpers it calls.
+
+A carousel protocol can expose these capabilities:
+
+```rust
+struct CarouselObservation {
+    selected_slide: u8,
+    selected_indicator: u8,
+}
+
+trait CarouselProtocol {
+    fn open_carousel(&mut self);
+    fn move_to_next_slide(&mut self);
+    fn observe_carousel(&mut self) -> CarouselObservation;
+}
+```
+
+The driver implements `move_to_next_slide` with the host controls.
+It handles selector lookup, scrolling, focus, key dispatch, and readiness.
+It collects the selected slide and active indicator in `observe_carousel`.
+The DSL sets the expected slide to two. It checks both fields of the returned observation.
+
+A protocol that exposes controls such as these breaks the boundary:
+
+```rust
+trait RawCarouselControls {
+    fn focus(&mut self, selector: &str);
+    fn press_key(&mut self, key: &str);
+    fn scroll(&mut self, pixels: i32);
+    fn raw_bounds(&self, selector: &str) -> (f32, f32, f32, f32);
+}
+```
+
+This interface makes each DSL know how to operate the selected host.
+A DSL step that calls these methods has the same problem even when its own name describes a domain outcome.
+Reject these operations in steps and their reachable helpers:
+
+- Selector or element lookup.
+- Focus and scroll commands, such as `focus` and `scroll`.
+- Keyboard or pointer input, such as `press_key`.
+- Raw measurement, such as `raw_bounds`.
+- Host waits, frame updates and rendering operations.
+
+Move the sequence into the driver and expose one domain action or typed observation.
+
+Use actual measurements for geometry checks.
+For example, a driver can return the visible card count, measured card width, or gap in points.
+The DSL compares those observations with the values in the approved feature.
+Pure arithmetic on typed observations can check an agreed geometric relationship.
+Keep coordinate conversion, visibility collection, selector lookup, and rendering or font mechanics in the driver.
+Do not reproduce a production renderer formula to calculate the expected value in either layer.
+
+The Then step reads or uses a recorded observation and asserts the result.
+Keep application input and state changes in action steps.
+The driver may wait for host readiness and report missing controls or failed reads.
+It does not decide whether the observed selected slide or measured gap satisfies the feature.
+
+See the [Rust](examples/rust.md), [Python](examples/python.md), and [TypeScript](examples/typescript.md) examples.
+
+### Trace the boundary during review
+
+Give the worker the agreed behavior, expected observation, and protocol boundary.
+Require the worker to return one complete action and observation trace for each reviewed scenario.
+Record the source file and line at each point:
+
+1. The agreed scenario and named step.
+2. The protocol capability and its concrete driver implementation.
+3. The host operation that performs the action.
+4. The driver code that collects and returns the typed observation.
+5. The DSL assertion and the approved source of its expected value.
+
+Give this trace and the source files to a fresh reviewer.
+The reviewer follows all reachable helpers that participate in the action and observation.
+Check that no host operations enter the steps and no business expectations enter the driver.
+Check that assertions use actual observations and that the expected values come from the agreed feature.
+Review calculations for duplication of application algorithms.
+For Rust, review the [caller location rules](examples/rust.md#keep-failures-at-the-scenario-step-call) and verify the reported failure line.
+Record the specific file and line for each violation and send it back to the worker.
+A passing scenario parity check does not replace this review.
 
 Check independence with two separate changes:
 
@@ -564,7 +672,8 @@ Permit local type declarations and step definitions. Keep application operations
 The scenario calls the named steps in order. Reject unrelated assignments and direct driver calls.
 A Rust scenario uses only `&self` or `&mut self` as its parameter.
 Use the confirmed runtime's supported test attribute. Recommend `#[valtron::test]` for Valtron.
-Use Tokio only after explicit selection. Check framework support before generating asynchronous scenarios.
+Use Tokio or smol only after explicit selection. Check framework support before generating asynchronous scenarios.
+For smol, use `#[smol_potat::test]` with a compatible `ewe_specs` revision. Published version 0.4.2 lacks support.
 Use no runtime test attribute when the owner selects no asynchronous runtime.
 Await asynchronous step calls. The fixture owns setup and shutdown, including asynchronous setup and shutdown.
 

@@ -192,6 +192,11 @@ impl<'a, 'b, D: OwnerProtocol> MailboxDsl<'a, 'b, D> {
             "pub fn establish_owner_rejects", "#[valtron::test]\n    pub async fn establish_owner_rejects",
         )
         self.check("rust", async_fixture, 0)
+        self.check("rust", async_fixture.replace("valtron::test", "smol_potat::test"), 0)
+        smol_sync_fixture = (shared + local).replace(
+            "pub fn establish_owner_rejects", "#[smol_potat::test]\n    pub async fn establish_owner_rejects",
+        )
+        self.check("rust", smol_sync_fixture, 0)
 
     def test_invalid_rust_scenario_signatures(self):
         original = "fn establish_owner_rejects_second_owner(&mut self)"
@@ -368,12 +373,25 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
         self.check("rust", RUST.replace("#[scenario]", "#[scenario]\n    #[valtron::test]"), 1)
         self.check("rust", async_spec.replace("#[scenario]", "#[scenario]\n    #[valtron::test]\n    #[valtron::test]"), 1)
 
+    def test_smol_runtime_requirements(self):
+        asynchronous = RUST.replace("pub fn establish_owner_rejects", "pub async fn establish_owner_rejects")
+        for attributes in (
+            "",
+            "#[smol::test]",
+            "#[smol_potat::test]\n    #[smol_potat::test]",
+            "#[smol_potat::test]\n    #[valtron::test]",
+        ):
+            with self.subTest(attributes=attributes):
+                self.check("rust", asynchronous.replace("#[scenario]", "#[scenario]\n    " + attributes), 1)
+        self.check("rust", RUST.replace("#[scenario]", "#[scenario]\n    #[smol_potat::test]"), 1)
+        self.check("rust", asynchronous.replace("#[scenario]", "#[scenario]\n    #[smol_potat::test]"), 0)
+
     def test_checker_recognizes_supported_runtime_marker_syntax(self):
         # These strings check macro syntax without starting any runtime.
         async_spec = RUST.replace("pub fn establish_owner_rejects", "pub async fn establish_owner_rejects")
         for marker in (
             "valtron::test", "tokio::test", "async_std::test", "actix_rt::test",
-            "actix_web::test", "monoio::test", "glommio::test",
+            "actix_web::test", "monoio::test", "glommio::test", "smol_potat::test",
             'valtron::test()', 'tokio::test(flavor = "current_thread")',
         ):
             with self.subTest(marker=marker):

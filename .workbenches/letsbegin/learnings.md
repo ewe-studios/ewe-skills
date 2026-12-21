@@ -28,3 +28,16 @@ The binding must leave driver operations inside the named steps.
 The checker verifies source structure. Cargo verifies the generated Rust tests.
 The runtime marker moves from the scenario to its generated test.
 The macro cannot infer the owner's runtime choice from project dependencies.
+
+## Driver responsibilities
+
+A declaration that matches a method name does not establish that the method performs a domain action.
+The original Rust checker accepts a step that reads the current slide without changing it.
+It also accepts an assertion that compares the expected slide with itself.
+The review must follow the action, the observation and the source of each expected value.
+
+The checker uses known host method names and source structure.
+Use the same read rule in every language. An explicit reading step must use the result.
+A special case for the mailbox example misses other valid reads.
+A synchronous Rust assertion reports the step call when each assertion wrapper has `#[track_caller]`.
+An untracked wrapper stops that propagation.

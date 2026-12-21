@@ -162,7 +162,10 @@ Never select a runtime from dependencies. Recommend Valtron. Use Tokio only afte
 If the choice is no asynchronous runtime, use synchronous scenarios without a runtime test attribute.
 Continue runtime-independent work while the choice is open.
 Before generating asynchronous tests, verify that the installed test framework supports the confirmed runtime.
-The current `ewe_specs` macro does not provide a direct smol test attribute.
+For an explicitly selected smol runtime, use `#[smol_potat::test]` with the [compatible revision of `ewe_specs`](https://github.com/ewe-studios/ewe_specs/commit/e250ec8e8e8a6ad6fbfdb21906679b77597a391a).
+Add the test attribute with `cargo add --dev smol-potat@1.1.2`.
+Published `ewe_specs` 0.4.2 lacks this support.
+The `smol::test` attribute is unsupported.
 Discuss a compatible test runner with the owner if the selected runtime needs one. Never silently substitute a runtime.
 
 ### Example records
@@ -174,7 +177,7 @@ Each row shows the recorded values in the two files and the action to take.
 | Unconfirmed | Unconfirmed | Ask once. If the owner selects Valtron, record Valtron in both files. |
 | Valtron | Valtron | Resume with Valtron. |
 | Valtron | Unconfirmed | Copy Valtron to the story. |
-| Unconfirmed | smol | Copy smol to the workbench. Discuss a compatible runner before generating tests. |
+| Unconfirmed | smol | Copy smol to the workbench. Verify the compatible macro revision and runner before generating tests. |
 | Valtron | Tokio | Discuss the conflict. Record the owner's confirmed choice in both files. |
 | No asynchronous runtime | No asynchronous runtime | Write synchronous tests. Do not add a runtime attribute. |
 
@@ -201,7 +204,11 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - The owner can explicitly approve implementation when they request the plan update.
 6. For each feature:
    - Write its executable specification from the agreed feature outcomes.
-   - Use a fresh review agent. Give it the agreed examples, laws, scenarios, research, executable specification, and verification skills.
+   - Give the worker the [protocol boundary contract](story/spec-by-example/SKILL.md#separate-action-observation-and-expectation).
+   - Require the worker to [trace each reviewed scenario](story/spec-by-example/SKILL.md#trace-the-boundary-during-review) from the named step through the driver to the observation and assertion.
+   - Use a fresh review agent. Give it the agreed examples, laws, scenarios, research, executable specification, worker trace, and verification skills.
+   - Require the reviewer to inspect the concrete driver and the helpers in the trace.
+   - Reject host operations in steps and business assertions in drivers. Check that the expected values come from the agreed requirements.
    - Fix the reported mismatches.
    - Run [scenario parity](templates/checks/scenario-parity/check.md) on the feature before the spec lock.
    - Require each scenario to use its agreed named steps in order. Keep driver construction and fixture setup outside the scenario.
@@ -225,7 +232,9 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Assign [Lets Improve](../letsimprove/SKILL.md) to design and run the planned performance measurements.
    - Require the acceptance and performance receipts that the feature plan names before closing the feature.
    - Give the worker the language implementation and test skills.
+   - Include the protocol boundary contract and require the action and observation trace for new or changed implementations.
    - Run the feature checks through a fresh agent. Run the spec-lock check too.
+   - Use a fresh reviewer to check changed driver behavior against the protocol and the locked expectations.
    - Fix every failure in the system. Never change a locked file to make the implementation pass.
    - If a locked specification cannot pass, stop. Report to the owner that changing the acceptance test would be the only way to make the implementation pass. The owner decides.
    - Rerun the check in a new fresh agent.
