@@ -123,7 +123,7 @@ All 102 macOS tests pass, including 23 reminder checks with simulated product ev
 
 ## Prune finished agents
 
-The owner approves the [prune plan](stories/01-resume-work/plans/05-agent-record-cleanup.md) and examples on 2026-12-20.
+The owner approves the [prune plan](stories/01-resume-work/plans/06-agent-record-cleanup.md) and examples on 2026-12-20.
 The `prune` command removes finished agent records during an open session.
 Its default preview lists safe agents, worker records, orphan records and owned paths.
 It also lists blocked items with a reason.
@@ -139,3 +139,22 @@ The 12 new prune tests use disposable linked worktrees and a local Git remote.
 They cover preview, apply, revision changes, state writers, supervisors and orphan files.
 They cover dirty and unpushed worktrees, shared worktrees, unsafe artifacts and closed sessions.
 The skill reference check passes after the documentation changes.
+The merged suite passes 139 tests across 15 modules on macOS.
+
+## Discovery from master and pointer publication
+
+The owner approves the [plan and diagram](stories/01-resume-work/plans/05-master-discovery.md) and [examples](stories/01-resume-work/features/05-master-discovery.md).
+Version 2.12.0 checks the pointer and registered worktrees before setup on `master`.
+The main agent verifies the work branch checkpoint after each begin or resume.
+A separate pull request changes only `.agentbench/current.json`. The owner controls the merge.
+
+### Recovery evidence
+
+All 127 tests across 13 modules pass in 179.588 seconds with six parallel processes. The suite skips no tests.
+The suite includes 17 discovery tests, six pointer tests and nine routing tests.
+The tests use local Git repositories and simulate the GitHub command-line tool.
+The installed tool publishes a verified checkpoint and pointer. After a local merge, discovery selects the same session from `master`.
+An authorized Git move preserves the handover and previous path. A copied active checkout fails the ownership check.
+[Issue 38](https://github.com/ewe-studios/ewe-skills/issues/38) tracks live GitHub publication.
+The project records identify no authorized disposable GitHub repository. The live check needs an approved target and an owner-controlled merge.
+Live product handovers need separate evidence.

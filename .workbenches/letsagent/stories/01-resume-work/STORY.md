@@ -34,4 +34,4 @@ See the [approved worktree rules and examples](plans/04-worktree-records.md).
 ## Prune finished agent records
 
 I want to remove finished agent records during an open session.
-See the [approved examples](features/03-agent-record-cleanup.md) and [design](plans/05-agent-record-cleanup.md).
+See the [approved examples](features/03-agent-record-cleanup.md) and [design](plans/06-agent-record-cleanup.md).

@@ -8,6 +8,7 @@ last_updated: 2026-11-01
 # Agent Configuration
 
 - If the user starts your session, read the [main agent guide](ewe-skills/skills/letsagent/agents/main-agent.md).
+- On `master`, the main agent runs [discovery](ewe-skills/skills/letsagent/README.md#discover) before hook installation or workbench setup.
 - If another agent assigns your work, read the [worker guide](ewe-skills/skills/letsagent/agents/worker-agent.md).
 - For a delegated record update, read the [temporary state writer guide](ewe-skills/skills/letsagent/agents/state-writer.md).
 

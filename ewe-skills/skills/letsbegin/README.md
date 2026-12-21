@@ -23,7 +23,7 @@ Only the verified target can create records. Check its first checkpoint and publ
 5. Confirm the outcome before discussing how to build it.
 
 The [coordinator](Coordinator.md) applies the Simplified Technical English rules immediately on each start or resume.
-It [checks the writing reminder](SKILL.md#check-the-writing-reminder-first) before it looks for a workbench.
+On `master`, it [finds the worktree](../letsagent/README.md#discover) before it [checks the writing reminder](SKILL.md#check-the-writing-reminder).
 For missing or duplicate commands, it runs the letsagent installer with `--writing-only`.
 [Review the writing reminder](../letsagent/README.md#review-the-writing-reminder) for both products. You need no active letsagent session.
 For new work, it uses [templates](templates/README.md) and selects checks for the project language.

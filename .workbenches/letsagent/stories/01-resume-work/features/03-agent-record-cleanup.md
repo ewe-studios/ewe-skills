@@ -1,6 +1,6 @@
 # Prune finished agent records from an open session
 
-The owner approves these examples with the [technical plan](../plans/05-agent-record-cleanup.md).
+The owner approves these examples with the [technical plan](../plans/06-agent-record-cleanup.md).
 
 As the owner, I want to remove finished agent records during a live session.
 I do not want old records to clutter the workbench.

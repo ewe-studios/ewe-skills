@@ -1,0 +1,16 @@
+{
+  "name": "ewe-skills",
+  "displayName": "Ewe Skills",
+  "version": "2.12.0",
+  "description": "Manage workbenches with letsbegin and resume agent sessions with letsagent.",
+  "author": {
+    "name": "Ewe Studios",
+    "url": "https://github.com/ewe-studios"
+  },
+  "repository": "https://github.com/ewe-studios/ewe-skills",
+  "suggestedPrompts": [
+    "Start or resume a workbench with letsbegin",
+    "Check active worker status with letsagent",
+    "Review Rust or Python changes with code verification"
+  ]
+}

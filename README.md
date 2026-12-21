@@ -23,10 +23,20 @@ Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.m
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── publish-antigravity-plugin.yml
 ├── README.md
 ├── AGENTS.md
 ├── CHANGELOG.md
+├── plugins.json               # Submodule Antigravity plugins
+├── skills.json                # Submodule Antigravity skills
+├── .agents/
+│   ├── plugins.json           # Standalone Antigravity plugins
+│   ├── skills.json            # Standalone Antigravity skills
+│   └── plugins/marketplace.json
 ├── ewe-skills/
+│   ├── .antigravity-plugin/plugin.json
 │   ├── .claude-plugin/plugin.json
 │   ├── .codex-plugin/plugin.json
 │   └── skills/
@@ -45,16 +55,19 @@ Read the **[letsagent setup and hook guide](ewe-skills/skills/letsagent/README.m
 │       ├── games/
 │       ├── researching/
 │       └── git-workflow/
+├── scripts/
+│   └── build-antigravity-plugin.py
 └── templates/                 # Older specification templates
 ```
 
 ## Manage agent sessions
 
 Use [letsagent](ewe-skills/skills/letsagent/README.md) with an existing letsbegin workbench.
-A worktree is a directory that holds one checkout. Start in the main agent's assigned Git worktree.
+A worktree is a directory that holds one checkout. On `master`, [find the assigned checkout](ewe-skills/skills/letsagent/README.md#discover) before setup.
 Use a linked checkout at `[project]/.worktrees/<name>` for every agent, even after cloning.
 The branch must match `<name>` exactly. For example, use branch `gallery` in `.worktrees/gallery`.
-Use a named feature branch. Never start on `master`. Letsagent does not create worktrees automatically.
+Use the workbench name for the main branch and directory. Ask the owner before creating or renaming a checkout.
+After each begin or resume, the main agent [publishes the pointer](ewe-skills/skills/letsagent/README.md#publish-pointer) separately from project changes.
 The main and worker records show each worktree path relative to the primary project directory.
 The main agent manages workers and publishes their records with project changes.
 Workers in linked checkouts [save their records in the main worktree](ewe-skills/skills/letsagent/README.md#use-the-assigned-worktree).
@@ -96,6 +109,40 @@ claude plugin install ewe-skills@ewe-studios --scope project
 ```
 
 Start a session and enter `/ewe-skills:letsbegin`.
+
+### Antigravity
+
+Install `ewe-skills` with the Antigravity command-line interface (CLI).
+Clone `https://github.com/ewe-studios/ewe-skills`, or open an existing `.agents` checkout:
+
+```sh
+git clone https://github.com/ewe-studios/ewe-skills.git
+cd ewe-skills
+```
+
+Validate `ewe-skills/.antigravity-plugin/plugin.json` and install the plugin from the `./ewe-skills` directory:
+
+```sh
+agy plugin validate --strict ./ewe-skills
+agy plugin install ./ewe-skills
+```
+
+Antigravity scans plugin `skills/` directories one level deep.
+In a workspace, Antigravity loads nested skills from `skills.json`.
+For a `.agents/` submodule mount, use the root `plugins.json` and `skills.json` files.
+For a standalone checkout of this repository, use `.agents/plugins.json` and `.agents/skills.json`.
+
+#### Flat bundle without a `.agents` submodule
+
+Use the `antigravity-plugin` branch to install all 42 skills without a `.agents` submodule:
+
+```sh
+git clone --branch antigravity-plugin --single-branch https://github.com/ewe-studios/ewe-skills.git ~/.local/share/ewe-skills-antigravity
+agy plugin validate --strict ~/.local/share/ewe-skills-antigravity
+agy plugin install ~/.local/share/ewe-skills-antigravity
+```
+
+The GitHub Actions workflow `.github/workflows/publish-antigravity-plugin.yml` runs `scripts/build-antigravity-plugin.py` on pushes to `master` to publish this branch.
 
 ### Local checkout
 
@@ -204,12 +251,15 @@ It gives an agent only the skills that its task needs.
 
 ## Discovery
 
+Antigravity reads `ewe-skills/.antigravity-plugin/plugin.json` and scans one level under `skills/`.
+In a workspace, Antigravity also reads `plugins.json` and `skills.json` to discover plugins and nested skills.
 Claude Code scans one level under `skills/` and reads the `skills` list in `.claude-plugin/plugin.json`.
 Codex scans the `skills/` tree recursively.
-Both clients require the exact file name `SKILL.md`.
+All three clients require the exact file name `SKILL.md`.
 
 When you add a nested skill, add its directory to the Claude `skills` list.
-From this repository root, run `claude plugin validate ./ewe-skills` to see the list of skills that the plugin provides.
+Also add any new parent skill directory to `skills.json` and `.agents/skills.json` for Antigravity.
+From this repository root, run `claude plugin validate ./ewe-skills` or `agy plugin validate --strict ./ewe-skills`.
 
 ## Core principles
 
@@ -231,7 +281,8 @@ From this repository root, run `claude plugin validate ./ewe-skills` to see the 
    Add a sibling `README.md` and link it from the skill guides above.
 3. Add the skill to `ewe-skills/skills/letsbegin/skills.md`.
 4. If the skill is nested, add its directory to the `skills` list in `.claude-plugin/plugin.json`.
-5. From this repository root, run `claude plugin validate ./ewe-skills`.
+   If its parent directory is new, add that directory to `skills.json` and `.agents/skills.json`.
+5. From this repository root, run `claude plugin validate ./ewe-skills` and `agy plugin validate --strict ./ewe-skills`.
 
 ### Add a group index
 
@@ -265,9 +316,10 @@ Edit the packaged guides. Local edits to installed copies can prevent an upgrade
 ### A skill is not listed
 
 - Check the file name. It must be `SKILL.md`, exactly.
-- Check the folder. Claude Code scans one level under `skills/`.
+- Check the folder. Claude Code and Antigravity scan one level under `skills/`.
 - Add a nested skill directory to the Claude `skills` list.
-- From this repository root, run `claude plugin validate ./ewe-skills`.
+- Add a nested skill parent directory to `skills.json` and `.agents/skills.json` for Antigravity.
+- From this repository root, run `claude plugin validate ./ewe-skills` and `agy plugin validate --strict ./ewe-skills`.
 
 ### A check fails
 
