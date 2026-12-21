@@ -25,7 +25,7 @@ Keep the timer command private. Give the user a progress report at each current 
 
 Discuss architecture with the owner. Delegate unless the owner requests direct work.
 Choose the least costly available model that meets each task's requirements.
-Ignore only the expired or duplicate reminder. Continue existing assignments.
+Ignore only the expired or duplicate reminder. Continue approved pending work without waiting for the owner.
 
 ## Design
 

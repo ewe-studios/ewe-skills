@@ -120,3 +120,22 @@ It reports assignments, progress and blockers to the user. It resumes approved w
 It checks delivery before assigning new tasks. Stale messages affect only the reminder.
 The schedule stays unchanged.
 All 102 macOS tests pass, including 23 reminder checks with simulated product events. Live delivery remains unverified.
+
+## Prune finished agents
+
+The owner approves the [prune plan](stories/01-resume-work/plans/05-agent-record-cleanup.md) and examples on 2026-12-20.
+The `prune` command removes finished agent records during an open session.
+Its default preview lists safe agents, worker records, orphan records and owned paths.
+It also lists blocked items with a reason.
+The command applies only with `--apply --idle`, under the registry lock and main-session ownership.
+It keeps the main agent, unfinished workers, shared worktrees and agents with unreviewed reports.
+It removes exclusive worktrees only after branch, local-state and remote-commit checks.
+It removes `.agentbench-local/<workbench>/artifacts/<agent-name>/` and keeps the shared cache.
+It preserves links, mounts and nested repositories and reports them as blocked.
+
+### Prune checks
+
+The 12 new prune tests use disposable linked worktrees and a local Git remote.
+They cover preview, apply, revision changes, state writers, supervisors and orphan files.
+They cover dirty and unpushed worktrees, shared worktrees, unsafe artifacts and closed sessions.
+The skill reference check passes after the documentation changes.

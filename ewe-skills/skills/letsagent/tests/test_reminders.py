@@ -26,10 +26,13 @@ class ReminderAssertions(unittest.TestCase):
     def assert_continuation_prompt(self, prompt):
         text = prompt.lower()
         self.assertRegex(text, r"current check.*checklist.*continue.*approved work")
-        self.assertRegex(text, r"early.*expired.*duplicate.*ignore only.*reminder")
-        self.assertRegex(text, r"continue.*approved task.*owner.*hold.*stop")
-        self.assertNotIn("do not restart work", prompt.lower())
-        self.assertNotIn("follow only", prompt.lower())
+        self.assertRegex(text, r"early.*expired.*duplicate.*ignore the check")
+        self.assertRegex(text, r"continue approved pending work.*do not wait for the owner")
+        self.assertRegex(text, r"start approved work.*progress report")
+        self.assertRegex(text, r"stop or hold work only when the owner says so")
+        self.assertNotIn("ignore only", text)
+        self.assertNotIn("do not restart work", text)
+        self.assertNotIn("follow only", text)
 
 
 class Reminders(ReminderAssertions):

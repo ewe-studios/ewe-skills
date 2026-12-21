@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True
 import adoption
 import delivery
 import hooks
+import pruning
 import registry
 import reminders
 import routing
@@ -73,6 +74,7 @@ def commands() -> argparse.ArgumentParser:
             sub.add_argument("--verified", action="store_true", help="Confirm all workbench checks pass")
     hooks.add_commands(group)
     delivery.add_commands(group)
+    pruning.add_commands(group)
     reminders.add_commands(group)
     return parser
 

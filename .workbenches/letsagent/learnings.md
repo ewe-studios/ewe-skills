@@ -63,3 +63,11 @@ A fresh clone restores the published records. Resume rebuilds the local lookup i
 
 [Issue 35](https://github.com/ewe-studios/ewe-skills/issues/35) shows how a warning about stale reminders can interrupt active work.
 Limit the warning to the reminder. Recheck temporary blockers separately from explicit owner holds.
+
+## Prune finished agents
+
+Finished records accumulate in long sessions. Remove them without closing the workbench.
+Preview before removal. Keep records that unreviewed report events reference.
+Keep a completed supervisor until its children are removable in the same operation.
+Check the exclusive worktree branch, local state and remote commit before removal.
+Agent artifacts need one directory per agent so removal cannot touch active work.
