@@ -148,6 +148,36 @@ Load [tasks/SKILL.md](tasks/SKILL.md). Follow it.
 6. Append each lasting finding to `learnings.md`.
 7. Commit the verified task.
 
+## Choose the asynchronous runtime
+
+During Rust technical discussion, ask one question if no runtime choice is confirmed.
+
+> Which asynchronous runtime should this project use: Valtron (recommended), Tokio, smol, another runtime, or no asynchronous runtime?
+
+Record the owner's answer in `WORKBENCH.md` and the applicable `STORY.md`, under `## Rust runtime`.
+Use the recorded choice on resume. If only one record has a confirmed choice, copy it to the other.
+Ask again only if the records conflict or the owner requests a change.
+Discuss the conflict with the owner and update both records after agreement.
+Never select a runtime from dependencies. Recommend Valtron. Use Tokio only after explicit selection.
+If the choice is no asynchronous runtime, use synchronous scenarios without a runtime test attribute.
+Continue runtime-independent work while the choice is open.
+Before generating asynchronous tests, verify that the installed test framework supports the confirmed runtime.
+The current `ewe_specs` macro does not provide a direct smol test attribute.
+Discuss a compatible test runner with the owner if the selected runtime needs one. Never silently substitute a runtime.
+
+### Example records
+
+Each row shows the recorded values in the two files and the action to take.
+
+| Workbench choice | Story choice | Action |
+| --- | --- | --- |
+| Unconfirmed | Unconfirmed | Ask once. If the owner selects Valtron, record Valtron in both files. |
+| Valtron | Valtron | Resume with Valtron. |
+| Valtron | Unconfirmed | Copy Valtron to the story. |
+| Unconfirmed | smol | Copy smol to the workbench. Discuss a compatible runner before generating tests. |
+| Valtron | Tokio | Discuss the conflict. Record the owner's confirmed choice in both files. |
+| No asynchronous runtime | No asynchronous runtime | Write synchronous tests. Do not add a runtime attribute. |
+
 ## 6. Run a story
 
 Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SKILL.md](story/spec-by-example/SKILL.md) when you write the story and its features.
@@ -160,6 +190,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Give a writer the agreed material. Record the story and feature outcomes.
 4. Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) with the owner.
    - Start with the agreed outcomes. Discuss one technical decision per exchange.
+   - For Rust, follow [Choose the asynchronous runtime](#choose-the-asynchronous-runtime).
    - Resolve the decisions the plan needs. Record confirmed decisions and their reasons in the story’s research.
    - Close this step before you write or revise the implementation plan.
 5. Write or update the feature plans in the story's `plans/` directory. See [Place and link feature plans](#place-and-link-feature-plans).
@@ -173,7 +204,10 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Use a fresh review agent. Give it the agreed examples, laws, scenarios, research, executable specification, and verification skills.
    - Fix the reported mismatches.
    - Run [scenario parity](templates/checks/scenario-parity/check.md) on the feature before the spec lock.
-   - Require each scenario to use its agreed named steps in order. Keep setup in fixture code.
+   - Require each scenario to use its agreed named steps in order. Keep driver construction and fixture setup outside the scenario.
+   - Permit a Rust local DSL binding before its first step. It borrows a shared DSL or driver field and performs no application operation.
+   - Use the confirmed Rust runtime and its supported test attribute. Recommend Valtron. Use Tokio only after explicit owner selection.
+   - Follow the [Rust examples](story/spec-by-example/examples/rust.md) for the scenario receiver, fixture lifecycle and local step definitions.
    - Require step definitions, protocol driver declarations, and observation assertions. Fix unresolved evidence before proceeding.
    - Get the owner’s agreement on the feature document and executable specification.
    - Commit the agreed files.

@@ -52,7 +52,7 @@ class SourceEvidenceTests(unittest.TestCase):
         }
 
     def rust_mapping(self):
-        return "".join(f"| {TITLE} | `{host}::{SCENARIO}` |\n" for host in ("desktop", "web"))
+        return "".join(f"| {TITLE} | `{host}::{host}::{SCENARIO}` |\n" for host in ("desktop", "web"))
 
     def test_two_external_rust_hosts(self):
         self.run_case("rust", self.rust_sources(), self.rust_mapping(), 0)

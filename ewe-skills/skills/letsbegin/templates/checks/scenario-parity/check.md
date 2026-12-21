@@ -23,7 +23,18 @@ The claim that each acceptance scenario has executable evidence for its context,
 - Each scenario has Given, When and Then in order. And and But continue the current phase.
 - Each Rust scenario uses `#[scenario]`. Each Python scenario uses a `test_*` function or a supported parameterized specification.
 - Each TypeScript scenario uses a named `test` or `it` registration with a callback.
-- A scenario calls only named steps. Construction, input preparation and fixture setup occur outside the scenario.
+- A scenario calls the named steps in order. Driver construction, input preparation and fixture setup occur outside the scenario.
+- A Rust scenario can bind a local DSL before the first step. It borrows the existing shared DSL or driver from a specification field.
+- The binding uses a constructor or struct literal. It makes no application call. Local type and step definitions are permitted.
+- A Rust scenario has only an `&self` or `&mut self` parameter. An asynchronous scenario has one supported runtime attribute and awaits asynchronous steps.
+- Use the confirmed runtime's supported test attribute. Recommend Valtron with `#[valtron::test]`. Use Tokio only after explicit selection.
+- Each generated test gets a fresh driver or fixture. Synchronous scenarios have no runtime attribute.
+- Resolve missing, conflicting or unsupported choices with the owner before generating asynchronous tests. The current macro has no direct smol test attribute.
+
+The current macro recognizes these runtime attribute paths: `valtron::test`, `tokio::test`, `async_std::test`, `actix_rt::test`, `actix_web::test`, `monoio::test` and `glommio::test`.
+Check the selected runner and its attribute arguments against the installed version before generating tests.
+
+See the [Rust examples](../../../story/spec-by-example/examples/rust.md) for lifecycle and runtime details.
 - Each step resolves to a definition. The steps can use local methods or a shared domain-specific language (DSL).
 - The Given step establishes or verifies context. The When step performs an action through the protocol driver.
 - The Then step asserts the observable result. Include driver declarations, concrete driver implementations, and the code that obtains the result.
@@ -39,7 +50,7 @@ Map each scenario to its executable test in the feature.
 
 | Scenario | Test |
 | --- | --- |
-| Establish owner rejects second owner | `entity::establish_owner_rejects_second_owner` |
+| Establish owner rejects second owner | `entity::entity::establish_owner_rejects_second_owner` |
 
 For Rust, declare host modules using ordinary `mod` declarations.
 For TypeScript, use explicit relative source imports and a string test name.

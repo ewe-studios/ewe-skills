@@ -35,6 +35,11 @@ Use the [state writer](../letsagent/agents/state-writer.md) guide for a delegate
 
 ## Rust
 
+Use the [confirmed runtime](Coordinator.md#choose-the-asynchronous-runtime) to select runtime-specific skills.
+Recommend Valtron. Select Tokio skills only after explicit owner selection.
+For smol or another runtime, check framework support and select the skills that match the confirmed runner.
+For no asynchronous runtime, use the synchronous Rust implementation and testing skills.
+
 | Skill | Path | Use when |
 | --- | --- | --- |
 | Rust Clean Code | `rust/SKILL.md` | Start Rust work. It indexes the Rust skills. |

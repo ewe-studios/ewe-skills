@@ -1,0 +1,23 @@
+[package]
+name = "ownership-example"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+autotests = false
+
+[dev-dependencies]
+ewe_specs = "=0.4.2"
+foundation_core = "=0.0.28"
+
+[[test]]
+name = "plain"
+path = "tests/plain.rs"
+
+[[test]]
+name = "fixture"
+path = "tests/fixture.rs"
+
+[[test]]
+name = "async_fixture"
+path = "tests/async_fixture.rs"

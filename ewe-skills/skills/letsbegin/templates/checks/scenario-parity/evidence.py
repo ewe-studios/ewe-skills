@@ -130,7 +130,7 @@ class Program:
         )
 
     def is_dsl(self, owner: str) -> bool:
-        return owner not in self.driver_owners and any(
+        return not self.ancestry(owner).intersection(self.driver_owners) and any(
             function.owner == owner
             and re.match(r"^(given|when|then|and|but)_", function.name)
             for function in self.functions

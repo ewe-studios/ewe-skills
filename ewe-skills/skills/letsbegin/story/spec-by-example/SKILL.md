@@ -19,7 +19,8 @@ After approval, write the executable specification and its protocol drivers.
 
 The language skill owns the language rules. For Rust, read the [index](../../../rust/SKILL.md) first.
 Choose [implementation](../../../rust/implementation/SKILL.md), [testing](../../../rust/testing/SKILL.md),
-[Tokio](../../../rust/tokio/SKILL.md) or [Valtron](../../../rust/valtron/SKILL.md) for the task.
+and the [confirmed runtime](../../Coordinator.md#choose-the-asynchronous-runtime) for the task.
+Read [Valtron](../../../rust/valtron/SKILL.md) for Valtron work or [Tokio](../../../rust/tokio/SKILL.md) after explicit Tokio selection.
 
 In `ewe_platform` or a related project, follow the platform rules as well. The Rust skills and the
 project `AGENTS.md` own them: `foundation_errstacks` for errors, `derive_more`, the `Ctx` bundle for
@@ -555,9 +556,17 @@ fn pending_setup<D: OwnershipProtocol>(
 ### Scenario-specific DSL
 
 Keep steps specific to a scenario when the steps do not apply to another scenario.
-Create the DSL and its state in the specification constructor or fixture.
-Put the steps on the specification or on a DSL field.
-The scenario body contains only named step calls.
+Create the driver and fixture outside the scenario. Each generated test gets a fresh driver or fixture.
+A Rust scenario can bind a local DSL before its first named step.
+Use the constructor or a struct literal to borrow an existing shared DSL or driver field from the specification.
+Keep scenario-specific state in that local DSL. Delegate repeated steps to the shared DSL.
+Permit local type declarations and step definitions. Keep application operations in the step definitions.
+The scenario calls the named steps in order. Reject unrelated assignments and direct driver calls.
+A Rust scenario uses only `&self` or `&mut self` as its parameter.
+Use the confirmed runtime's supported test attribute. Recommend `#[valtron::test]` for Valtron.
+Use Tokio only after explicit selection. Check framework support before generating asynchronous scenarios.
+Use no runtime test attribute when the owner selects no asynchronous runtime.
+Await asynchronous step calls. The fixture owns setup and shutdown, including asynchronous setup and shutdown.
 
 ```rust
 #[scenario]
