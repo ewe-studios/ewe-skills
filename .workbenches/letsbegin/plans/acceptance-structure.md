@@ -90,3 +90,52 @@ Reject missing markers, duplicate markers and markers on synchronous scenarios.
 Document the supported dependency and the required framework revision.
 Keep Valtron in the main example. Use smol only when the owner selects it.
 The change needs no visual assets or public package release.
+
+## Prevent alias collisions across test processes
+
+The owner approves the three types and implementation on 21 December 2026.
+
+Two fresh processes can both create `owner-0`. Shared external services can then mix test data.
+Keep identity generation in ewe_specs. Require a caller-supplied generator by default.
+Alias stores one stable identity. AliasGenerator creates each fresh identity.
+The owner selects the optional get_random_rng feature. Disable it by default.
+Enable it explicitly for getrandom and AliasGenerator::new.
+Require CachedAlias::with_generator(generator) in both configurations.
+Expose no direct cache constructor without a generator. Do not implement Default for the cache.
+Keep getrandom optional in the ewe_specs package only.
+The owner requires CachedAlias as the sole public source of Alias values.
+Keep Alias public. Make Alias::new private in every configuration. Keep allocation private inside the generator.
+Expose cache.identity(role) for the stable Alias. Preserve cache.alias(role) for the name string.
+Check that direct construction and direct generator allocation fail to compile in both configurations.
+Verify that no public constructor can bypass the cache or its generator.
+Each fresh identity uses 128 random bits from its selected source.
+Exercise the default and opt-in test suites separately. Document the change for existing callers.
+Use rand_core::TryRng directly for caller-supplied generators in both configurations.
+With default features off, accept foundation_compact::rng::SysRng without a framework dependency on the platform.
+Test both configurations. Verify the external consumer and check its dependency tree for getrandom.
+Keep the counter inside each generator. Use no global counter. Prevent counter wrap.
+Clones of one generator share its sequence. Independent generators do not share mutable state.
+Use a constant constructor to declare a static generator directly with AliasGenerator::with_rng(SysRng).
+Clone the static generator into a new cache for each scenario.
+Only the caller decides when to share a cache. Show no static cache in the example.
+Test concurrent first use, cloning and independent caches with a shared static generator.
+Allow callers to supply a seeded random number generator for replay.
+Keep replay state and its counter independent of other tests.
+The same seed and call order reproduce the same values.
+A repeated seed can repeat identities across independent runs.
+CachedAlias::with_generator accepts the generator. A cache miss requests one identity.
+Repeated lookups and clones use the same identity. Separate scenarios use separate caches.
+Use a compact email-safe suffix. Preserve the role prefix and the existing derived values.
+Report a random source failure explicitly. Never use the counter alone after a failure.
+Random generation makes a collision across processes extremely unlikely. It cannot guarantee uniqueness.
+Keep each alias stable across calls to its name, email and secret methods.
+Keep one `CachedAlias` per scenario. Clones share the same roles and values.
+Use the cache in the shared Rust example. Keep the two owners' secrets separate.
+Let mailbox steps reuse the first owner's identity through the shared steps.
+Keep process identifiers and random generation out of scenarios and drivers.
+
+Verify repeated calls, clones, independent caches, concurrent threads and fresh child processes.
+Check derived credentials, the role prefix and email length for the example roles.
+Run formatting, strict lint checks, the framework tests and all six Valtron example cases.
+Document the framework revision that supplies cross-process protection.
+This change needs no visual assets.

@@ -7,7 +7,8 @@ publish = false
 autotests = false
 
 [dev-dependencies]
-ewe_specs = "=0.4.2"
+ewe_specs = { git = "https://github.com/ewe-studios/ewe_specs", rev = "0cd3f0946ca9e38843f946db8c6a9ca319c4a40f" }
+foundation_compact = "=0.2.7"
 foundation_core = "=0.0.28"
 
 [[test]]

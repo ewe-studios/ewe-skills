@@ -44,3 +44,17 @@ The test awaits the operation before it calls the tracked synchronous helper.
 The test leaves the asynchronous scenario without the tracking attribute.
 All 86 regression tests pass on macOS.
 The final targeted check also rejects an unrelated read that stores a value during a different action.
+
+## Alias generation on 21 December 2026
+
+[Task 06](tasks/06-alias-generation/task.md) separates allocation from scenario lookup.
+The [Rust example](../../ewe-skills/skills/letsbegin/story/spec-by-example/examples/rust.md) gives each owner a separate address and secret.
+The mailbox checks the original owner's address through the same cache.
+The example pins [the cache-only revision](https://github.com/ewe-studios/ewe_specs/commit/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f) and uses `foundation_compact` 0.2.7.
+Only the generator is static. Each scenario uses a separate cache.
+The default example dependency tree excludes `getrandom`.
+All three Rust feature checks pass.
+All six Valtron cases pass on macOS with the locked revision and the platform random source.
+Formatting and strict Clippy pass. The three default alias snippets pass.
+All four snippets pass when the example enables the optional generator.
+The 87 checker tests pass with TypeScript 6.0.3.

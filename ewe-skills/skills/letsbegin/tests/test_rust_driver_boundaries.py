@@ -24,6 +24,23 @@ class RustDriverBoundaryTests(unittest.TestCase):
                 line = next(i for i, value in enumerate(content.splitlines(), 1) if offending_line in value)
                 self.assertIn(f"feature.md:{line}", result.stdout)
 
+    def test_cached_alias_lookup_only_supplies_test_data(self):
+        source = RUST.replace("    result: Option", "    aliases: CachedAlias<SysRng>,\n    result: Option")
+        source = source.replace("Self { protocol_driver,", "Self { protocol_driver, aliases: CachedAlias::with_generator(GENERATOR.clone()),")
+        source = source.replace("struct OwnershipSpec<D> { protocol_driver: D }",
+                                "struct OwnershipSpec<D> { shared: OwnershipDsl<D> }")
+        source = source.replace("'a, ", "").replace("&'a mut D", "D")
+        source = source.replace("let mut dsl = OwnershipDsl::new(&mut self.protocol_driver);", "")
+        source = source.replace("dsl.", "self.shared.")
+        lookup = 'self.aliases.email("other", "example.test")'
+        action = 'self.result = Some(self.protocol_driver.establish_owner("second"));'
+        self.check(source.replace('"second"', '&' + lookup), 0)
+        self.check(source.replace(action, 'self.aliases.identity("other");'), 1, "missing protocol action")
+        self.check(source.replace(action, lookup + ";"), 1, "missing protocol action")
+        self.check(source.replace(action, lookup + ";").replace("aliases: CachedAlias<SysRng>,", "aliases: Other,"),
+                   1, "unresolved operation in step")
+        self.check(source.replace(action, 'self.aliases.send();'), 1, "unresolved operation in step")
+
     def test_host_operations_in_steps(self):
         for operation in ("query_selector", "focus", "reveal", "scroll_into_view", "press_key", "measure", "key", "tap", "bounds", "raw_bounds", "rawBounds", "get_computed_style", "keyboard_press"):
             with self.subTest(operation=operation):

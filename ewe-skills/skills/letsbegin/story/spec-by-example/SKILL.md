@@ -370,7 +370,7 @@ The skill owns the contract. In Rust, `ewe_specs` provides it. In Python, the pr
 
 | Capability | Purpose | Where |
 | --- | --- | --- |
-| [Alias](capabilities/alias.md) | Gives a unique value in the run. | `ewe_specs` in Rust. The test support module in Python. |
+| [Alias](capabilities/alias.md) | Gives a stable identity for a role. | `ewe_specs` in Rust. The test support module in Python. |
 
 ## Isolation
 
@@ -379,39 +379,43 @@ Use the fixture context (`Ctx`) when available. Obtain a `ContextualAlias` from 
 When fixtures share a context, call `ctx.unique(role)` once per fixture and role.
 Store the result in the domain-specific language. Use it for each action and expected result.
 Use `ctx.alias(role)` for stable lookup within a context that belongs to one case.
-Use `ewe_specs::Alias` for Rust tests without a context.
+Use one `ewe_specs::CachedAlias` per Rust scenario without a context.
 
-The DSL aliases each value. Each alias instance gives a value unique in the run. Two tests in one run never collide. The same test must pass twice against the same system. Tests must pass in parallel.
+The DSL reuses the identity for each role. Isolate writable resources across parallel tests and repeated runs.
+A seeded generator can repeat identities. A process-local counter can restart at zero.
 
-The scenario names the role. The DSL maps the role to an alias. Use the [Alias capability](capabilities/alias.md).
+The scenario names the role. The DSL maps the role to an alias.
+The [executable example](examples/rust.md#run-the-examples) pins the framework revision that supports this constructor.
+See [source selection](capabilities/alias.md#choose-a-random-source) for the caller-supplied generator.
 
 ```rust
+use ewe_specs::{AliasGenerator, CachedAlias};
+use foundation_compact::rng::SysRng;
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
+
 pub struct OwnershipDsl<'a, D> {
     protocol_driver: &'a mut D,
-    alias: Alias,
-    owner: Option<OwnerAddress>,
+    aliases: CachedAlias<SysRng>,
 }
 
 impl<'a, D: OwnershipProtocol> OwnershipDsl<'a, D> {
     fn new(protocol_driver: &'a mut D) -> Self {
         Self {
             protocol_driver,
-            alias: Alias::new("owner"),
-            owner: None,
+            aliases: CachedAlias::with_generator(GENERATOR.clone()),
         }
     }
 
-    fn owner_address(&mut self) -> OwnerAddress {
-        self.owner
-            .get_or_insert_with(|| OwnerAddress::new(self.alias.email("example.test")))
-            .clone()
+    fn owner_address(&self) -> OwnerAddress {
+        OwnerAddress::new(self.aliases.email("owner", "example.test"))
     }
 }
 ```
 
-`ewe_specs` provides the `Alias` in Rust. Each alias instance gives one value unique in the run, such as `owner-4f2a-01@example.test`.
+`ewe_specs` provides the `Alias` in Rust. Its email and test secrets use the same identity.
 Use a fixed literal only when the literal is the behaviour: a boundary, a format rule, or the exact case.
-Do not clean up after a test. The next run uses fresh aliases.
+Keep test resources separate even when a repeated run uses the same aliases.
 
 The isolation entity is the natural thing the test owns: a new tenant, a new account, a new platform.
 State it in the feature `## Scope` section.
@@ -1224,7 +1228,8 @@ The domain types, `OwnerAddress`, `SetupSecret`, `SetupToken`, `OwnerView`, and 
 
 ### Test values
 
-`ewe_specs` provides the standard `Alias`. Do not copy it into `tests/support.rs`.
+Use `CachedAlias` for every role. Only the cache creates an `Alias`.
+Use the [example dependencies](examples/rust.md#run-the-examples). Supply the random source through the generator.
 
 ### `tests/`
 
@@ -1236,7 +1241,10 @@ The scenario calls the DSL and the shared step functions. It never calls the pro
 mod protocol_drivers;
 mod support;
 
-use ewe_specs::{Alias, scenario, specification};
+use ewe_specs::{AliasGenerator, CachedAlias, scenario, specification};
+use foundation_compact::rng::SysRng;
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
 
 use crate::ownership::{OwnerError, SetupStarted};
 use protocol_drivers::owner::{AcmeOwnerProtocolDriver, Actor, OwnerProtocol};
@@ -1262,21 +1270,16 @@ fn start_setup<D: OwnerProtocol>(
 
 pub struct OwnershipSpec<D> {
     protocol_driver: D,
-    address: String,
-    secret: String,
-    wrong_secret: String,
+    aliases: CachedAlias<SysRng>,
     setup: Option<SetupStarted>,
 }
 
 #[specification(tests = ownership_spec_tests)]
 impl<D: OwnerProtocol> OwnershipSpec<D> {
     pub fn new(protocol_driver: D) -> Self {
-        let alias = Alias::new("owner");
         Self {
             protocol_driver,
-            address: alias.email("example.test"),
-            secret: alias.secret(),
-            wrong_secret: alias.wrong_secret(),
+            aliases: CachedAlias::with_generator(GENERATOR.clone()),
             setup: None,
         }
     }
@@ -1309,13 +1312,13 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
         self.setup = Some(start_setup(
             &mut self.protocol_driver,
             Actor::Lee,
-            &self.secret,
+            &self.aliases.secret("owner"),
         ));
     }
 
     fn then_my_setup_enters_mailbox_verification_at_the_address_i_entered(&mut self) {
         let setup = self.setup.as_ref().expect("the setup started");
-        assert_eq!(setup.recipient, self.address);
+        assert_eq!(setup.recipient, self.aliases.email("owner", "example.test"));
     }
 
     fn and_i_am_signed_in(&mut self) {
@@ -1325,7 +1328,7 @@ impl<D: OwnerProtocol> OwnershipSpec<D> {
     fn when_i_start_setup_with_an_incorrect_secret(&mut self) {
         assert_eq!(
             self.protocol_driver
-                .start_setup(Actor::Lee.user_id(), &self.wrong_secret),
+                .start_setup(Actor::Lee.user_id(), &self.aliases.wrong_secret("owner")),
             Err(OwnerError::IncorrectSecret)
         );
     }

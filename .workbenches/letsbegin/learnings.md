@@ -41,3 +41,13 @@ Use the same read rule in every language. An explicit reading step must use the 
 A special case for the mailbox example misses other valid reads.
 A synchronous Rust assertion reports the step call when each assertion wrapper has `#[track_caller]`.
 An untracked wrapper stops that propagation.
+
+## Alias sources and test evidence
+
+The 0.4.2 counter restarts in each process. Independent test programs can produce the same name.
+A cache keeps one identity per role. The generator controls identity allocation across calls.
+A seeded generator repeats the sequence when the source and allocation order match.
+The checker initially rejects a cached email lookup inside an ownership action.
+Resolve the cache field through the shared steps. A lookup supplies data and cannot prove a driver action.
+A shared generator advances one sequence across separate caches. A shared cache returns the same identity to every caller.
+A static generator shares one sequence. A constant does not give callers shared mutable state.

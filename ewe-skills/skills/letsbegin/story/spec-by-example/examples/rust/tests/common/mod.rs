@@ -1,7 +1,10 @@
 #![allow(dead_code)]
 
-use ewe_specs::{Alias, AsyncFixture, Fixture};
+use ewe_specs::{AliasGenerator, AsyncFixture, CachedAlias, Fixture};
+use foundation_compact::rng::SysRng;
 use std::{error::Error, future::poll_fn, task::Poll};
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
 
 pub mod valtron {
     pub use foundation_core::valtron::valtron_test as test;
@@ -128,21 +131,15 @@ impl<D: OwnerProtocol> OwnerProtocol for &mut D {
 // Shared domain-specific language (DSL). It owns expected values and assertions.
 pub struct OwnershipDsl<D> {
     protocol_driver: D,
-    first_owner: String,
-    second_owner: String,
-    secret: String,
+    aliases: CachedAlias<SysRng>,
     result: Option<Result<(), OwnerError>>,
 }
 
 impl<D: OwnerProtocol> OwnershipDsl<D> {
     pub fn new(protocol_driver: D) -> Self {
-        let owner = Alias::new("owner");
-        let other = Alias::new("second-owner");
         Self {
             protocol_driver,
-            first_owner: owner.email("example.test"),
-            second_owner: other.email("example.test"),
-            secret: owner.secret(),
+            aliases: CachedAlias::with_generator(GENERATOR.clone()),
             result: None,
         }
     }
@@ -150,21 +147,27 @@ impl<D: OwnerProtocol> OwnershipDsl<D> {
     #[track_caller]
     pub fn given_i_established_ownership(&mut self) {
         self.protocol_driver
-            .establish_owner(&self.first_owner, &self.secret)
+            .establish_owner(
+                &self.aliases.email("owner", "example.test"),
+                &self.aliases.secret("owner"),
+            )
             .expect("establish the first owner");
     }
 
     pub fn when_another_person_claims_ownership(&mut self) {
-        self.result = Some(
-            self.protocol_driver
-                .establish_owner(&self.second_owner, &self.secret),
-        );
+        self.result = Some(self.protocol_driver.establish_owner(
+            &self.aliases.email("second-owner", "example.test"),
+            &self.aliases.secret("second-owner"),
+        ));
     }
 
     pub async fn when_another_person_submits_an_owner_claim(&mut self) {
         self.result = Some(
             self.protocol_driver
-                .submit_owner(&self.second_owner, &self.secret)
+                .submit_owner(
+                    &self.aliases.email("second-owner", "example.test"),
+                    &self.aliases.secret("second-owner"),
+                )
                 .await,
         );
     }
@@ -184,7 +187,7 @@ impl<D: OwnerProtocol> OwnershipDsl<D> {
     fn assert_first_owner(&self) {
         assert_eq!(
             self.protocol_driver.read_owner(),
-            Some(self.first_owner.clone())
+            Some(self.aliases.email("owner", "example.test"))
         );
     }
 
@@ -229,7 +232,7 @@ impl<'a, D: OwnerProtocol> MailboxDsl<'a, D> {
     fn assert_expected_recipients(&self) {
         assert_eq!(
             self.recipients,
-            Some(vec![self.ownership.first_owner.clone()])
+            Some(vec![self.ownership.aliases.email("owner", "example.test")])
         );
     }
 }

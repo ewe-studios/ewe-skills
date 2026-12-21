@@ -10,11 +10,12 @@ Use the same structure with a real application and its protocol driver.
 
 ## Run the examples
 
-Use Rust 1.98 or later. The [example package](rust/Cargo.toml) uses these published dependencies.
+Use Rust 1.98 or later. The [example package](rust/Cargo.toml) pins the framework revision that supports caller-supplied generators.
 
 ```toml
 [dev-dependencies]
-ewe_specs = "=0.4.2"
+ewe_specs = { git = "https://github.com/ewe-studios/ewe_specs", rev = "0cd3f0946ca9e38843f946db8c6a9ca319c4a40f" }
+foundation_compact = "=0.2.7"
 foundation_core = "=0.0.28"
 ```
 
@@ -54,28 +55,47 @@ Each check reports zero problems.
 ## Share the ownership steps
 
 The shared `OwnershipDsl<D>` holds a protocol driver and test values.
-Its constructor creates the owner aliases. Its methods call the driver and assert the outcomes.
+Create one `CachedAlias` for each scenario. The first lookup creates an identity for the requested role.
+The two roles use separate addresses and secrets. All later lookups reuse the corresponding identity.
+The mailbox steps borrow the shared steps and check the original address.
 See [the shared protocol, concrete driver and steps](rust/tests/common/mod.rs).
 
 ```rust
+use ewe_specs::{AliasGenerator, CachedAlias};
+use foundation_compact::rng::SysRng;
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
+
 pub struct OwnershipDsl<D> {
     protocol_driver: D,
-    first_owner: String,
-    second_owner: String,
-    secret: String,
+    aliases: CachedAlias<SysRng>,
     result: Option<Result<(), OwnerError>>,
 }
-```
 
-The DSL performs the operation and checks the returned error and observed owner.
-
-```rust
 impl<D: OwnerProtocol> OwnershipDsl<D> {
+    pub fn new(protocol_driver: D) -> Self {
+        Self {
+            protocol_driver,
+            aliases: CachedAlias::with_generator(GENERATOR.clone()),
+            result: None,
+        }
+    }
+
+    #[track_caller]
+    pub fn given_i_established_ownership(&mut self) {
+        self.protocol_driver
+            .establish_owner(
+                &self.aliases.email("owner", "example.test"),
+                &self.aliases.secret("owner"),
+            )
+            .expect("establish the first owner");
+    }
+
     pub fn when_another_person_claims_ownership(&mut self) {
-        self.result = Some(
-            self.protocol_driver
-                .establish_owner(&self.second_owner, &self.secret),
-        );
+        self.result = Some(self.protocol_driver.establish_owner(
+            &self.aliases.email("second-owner", "example.test"),
+            &self.aliases.secret("second-owner"),
+        ));
     }
 
     #[track_caller]
@@ -93,14 +113,17 @@ impl<D: OwnerProtocol> OwnershipDsl<D> {
     fn assert_first_owner(&self) {
         assert_eq!(
             self.protocol_driver.read_owner(),
-            Some(self.first_owner.clone())
+            Some(self.aliases.email("owner", "example.test"))
         );
     }
 }
 ```
 
-Use the standard [Alias capability](../capabilities/alias.md) for test values.
-Use `ewe_specs::Alias` without a context, as these examples do.
+Each case uses a separate in-memory application and a fresh cache.
+Only the generator is static. Each cache uses a clone of the shared generator.
+The example supplies `foundation_compact::rng::SysRng` without enabling `get_random_rng`.
+For seeded replay or optional system randomness, read [Choose a random source](../capabilities/alias.md#choose-a-random-source).
+Always construct the cache with `CachedAlias::with_generator`. Only the cache returns an `Alias`.
 When the fixture has a context, use `foundation_context::ContextualAlias` and supply that context to the DSL constructor.
 
 ## Add a local mailbox DSL
@@ -144,7 +167,7 @@ impl<'a, D: OwnerProtocol> MailboxDsl<'a, D> {
     fn assert_expected_recipients(&self) {
         assert_eq!(
             self.recipients,
-            Some(vec![self.ownership.first_owner.clone()])
+            Some(vec![self.ownership.aliases.email("owner", "example.test")])
         );
     }
 }
@@ -526,4 +549,4 @@ If any scenario is asynchronous, call `run().await` instead.
 This method calls each scenario in declaration order on the existing instance.
 It does not create or release fixtures. Use independent generated tests for the examples on this page.
 
-The examples use the real [specification macro](https://docs.rs/ewe_specs_macros/0.4.2/ewe_specs_macros/attr.specification.html) and [fixture traits](https://docs.rs/ewe_specs/0.4.2/ewe_specs/).
+The examples use the real [specification macro](https://github.com/ewe-studios/ewe_specs/blob/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f/ewe_specs_macros/src/specification.rs) and [fixture traits](https://github.com/ewe-studios/ewe_specs/tree/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f/src).

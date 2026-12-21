@@ -421,6 +421,16 @@ def resolved_field(program, owner, name):
     return program.bounds.get((owner, kind), kind)
 
 
+def cached_alias_lookup(program, owner, receiver, name):
+    if not receiver.startswith("self.") or name not in {"alias", "identity", "email", "secret", "wrong_secret"}:
+        return False
+    for field in receiver[5:].split("."):
+        owner = resolved_field(program, owner, field)
+        if not owner:
+            return False
+    return owner == "CachedAlias"
+
+
 def borrowed_field(program, scenario, tokens):
     if len(tokens) != 5 or tokens[:4] != ["&", "mut", "self", "."]:
         return None
@@ -688,6 +698,9 @@ def inspect_step(program: Program, scenario: Function, call: Call, seen=frozense
                     if helper.asynchronous != awaited:
                         raise EvidenceError(f"incorrect asynchronous helper call: {name}")
                     result.include(inspect_step(program, scenario, Call(name, owner), seen | {key}, definition, root_step, uses_result))
+                elif not awaited and cached_alias_lookup(program, definition.owner, receiver, name):
+                    # A role lookup supplies test data. It cannot prove a protocol action.
+                    continue
                 elif name in {"expect", "expect_err", "unwrap", "unwrap_err"}:
                     result.assertion = True
                 elif name[:1].isupper() or name in {"as_ref", "clone", "is_some", "is_none", "is_ok", "is_err", "len", "new", "from", "as_str"}:

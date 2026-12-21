@@ -1,55 +1,101 @@
 # Alias
 
-An `Alias` gives a test value that is unique in the run.
-Every specification uses it.
-
-## Why it is standard
-
-Each test creates its own data. The test does not share writable data with another test.
-The `Alias` makes each value unique. Two tests never collide.
-The same test passes twice against the same system. Tests pass in parallel.
-No test cleans up after itself.
-
-The scenario names the role of a value. The domain-specific language (DSL) maps the role to an alias.
-A fixed literal is correct only when the literal is the behaviour: a boundary, a format rule, or the exact case.
+An alias holds one stable test identity. A role names that identity inside a scenario.
+The domain-specific language (DSL) maps each role to its identity.
+A fixed literal belongs in a scenario only when the exact value is under test.
 
 ## The contract
 
-| Member | Result | Example |
-| --- | --- | --- |
-| `new(name)` | A name with a unique suffix. | `owner-0` |
-| `email(domain)` | An email address from the unique name. | `owner-0@example.test` |
-| `secret()` | The correct secret for the alias. | `owner-0-secret` |
-| `wrong_secret()` | An incorrect secret for the alias. | `owner-0-wrong` |
+| Type | Responsibility |
+| --- | --- |
+| `Alias` | Derive a name, email, correct test secret and incorrect test secret from one identity. |
+| `AliasGenerator` | Supply random bytes and a local sequence when the cache needs a new identity. |
+| `CachedAlias` | Request one identity per role and reuse it throughout the scenario. |
 
-One call to `new` gives one value. A second call gives a different value.
-The suffix is unique inside the process. For separate worker processes, add the process identifier to the role name.
+Use one cache per scenario. Clones share the role map.
+Two independent scenarios need separate caches. Give each case separate writable resources.
 
 ## Rust without a context
 
-`ewe_specs` provides `Alias`. Import it with `use ewe_specs::Alias;`.
-Do not copy the type into the project.
+The [executable Rust example](../examples/rust.md#share-the-ownership-steps) supplies a generator for each case.
+Use `CachedAlias::with_generator` in every configuration.
+Version 0.4.2 uses a process-local counter. Separate processes can both generate `owner-0`.
+
+## Choose a random source
+
+[Framework change 12](https://github.com/ewe-studios/ewe_specs/pull/12) adds `AliasGenerator`.
+Version 0.4.2 lacks this type and the `get_random_rng` feature.
+On the new revision, supply a random source by default.
+Use an implementation of `rand_core::TryRng` from version 0.10.
+For example, the platform can supply its own source without enabling `getrandom` in `ewe_specs`.
+These examples use [the pinned revision](https://github.com/ewe-studios/ewe_specs/commit/0cd3f0946ca9e38843f946db8c6a9ca319c4a40f) and `foundation_compact` 0.2.7.
+
+```toml
+[dev-dependencies]
+ewe_specs = { git = "https://github.com/ewe-studios/ewe_specs", rev = "0cd3f0946ca9e38843f946db8c6a9ca319c4a40f" }
+foundation_compact = "=0.2.7"
+```
 
 ```rust
-use ewe_specs::Alias;
+use ewe_specs::{AliasGenerator, CachedAlias};
+use foundation_compact::rng::SysRng;
 
-let alias = Alias::new("owner");
-let address = alias.email("example.test");
-let secret = alias.secret();
-let wrong_secret = alias.wrong_secret();
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
+
+let aliases = CachedAlias::with_generator(GENERATOR.clone());
+let owner = aliases.identity("owner");
+let address = owner.email("example.test");
+let secret = owner.secret();
+assert_eq!(aliases.alias("owner"), owner.name());
+assert_eq!(aliases.clone().email("owner", "example.test"), address);
+assert_ne!(aliases.secret("second-owner"), secret);
 ```
+
+Only the cache returns an `Alias`. Call `identity(role)` for that value or `alias(role)` for its name.
+Direct construction and direct allocation through the generator are unavailable in both configurations.
+
+For repeatable tests, supply a seeded random number generator.
+A regular function can pass a runtime seed to the platform's `SmallRng`.
+
+```rust
+use ewe_specs::{AliasGenerator, CachedAlias};
+use foundation_compact::rng::{SeedableRng, SmallRng};
+
+fn scenario_aliases(seed: u64) -> CachedAlias<SmallRng> {
+    let generator = AliasGenerator::with_rng(SmallRng::seed_from_u64(seed));
+    CachedAlias::with_generator(generator)
+}
+
+let original = scenario_aliases(42);
+let replay = scenario_aliases(42);
+assert_eq!(original.identity("owner"), replay.identity("owner"));
+```
+
+Each generator owns its counter. Clones share the sequence.
+Only a new role advances the generator in a cache.
+The same algorithm, seed and allocation order repeat the same identities.
+Isolate repeated runs that use the same seed.
+
+To use system randomness through `getrandom`, add `features = ["get_random_rng"]` to the `ewe_specs` entry.
+This feature adds a system random source. Keep the same cache constructor.
+Each fresh identity uses 128 random bits and a local counter.
+Independent random sources make collisions extremely unlikely across processes. They cannot guarantee uniqueness.
+Keep source selection in test setup. Scenarios and drivers need no process identifiers.
 
 ## Cached alias
 
+This example uses the optional `get_random_rng` feature.
 Use `CachedAlias` when the DSL asks for the same role name more than once.
 It returns the same value for the same name. Use one cache for each test case.
 Clone the cache to use it in several places. Clones share the same map.
 Do not share a cache between test cases.
 
 ```rust
-use ewe_specs::CachedAlias;
+use ewe_specs::{AliasGenerator, CachedAlias};
 
-let aliases = CachedAlias::new();
+static GENERATOR: AliasGenerator = AliasGenerator::new();
+
+let aliases = CachedAlias::with_generator(GENERATOR.clone());
 let other = aliases.clone();
 let owner = aliases.alias("owner");
 let address = aliases.email("owner", "example.test");
@@ -60,6 +106,23 @@ assert_eq!(owner, other.alias("owner"));
 assert_eq!(address, other.email("owner", "example.test"));
 assert_eq!(secret, other.secret("owner"));
 assert_ne!(owner, aliases.alias("other"));
+```
+
+## Share the generator across cases
+
+Only the generator is static. Clones advance the same sequence.
+A `const` supplies a value at each use and cannot guarantee shared state.
+Each case creates its own cache. Clone a cache only for steps that intentionally share its identities.
+
+```rust
+use ewe_specs::{AliasGenerator, CachedAlias};
+use foundation_compact::rng::SysRng;
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
+
+let first = CachedAlias::with_generator(GENERATOR.clone());
+let second = CachedAlias::with_generator(GENERATOR.clone());
+assert_ne!(first.identity("owner"), second.identity("owner"));
 ```
 
 ## Alias with a context
@@ -134,7 +197,7 @@ Check that each case observes its own data. A stale value from another fixture m
 
 | Test shape | Type |
 | --- | --- |
-| The test has no `Ctx`. | `ewe_specs::Alias`. |
+| The test has no `Ctx`. | `ewe_specs::CachedAlias` for all roles. |
 | The test owns a `Ctx`. | `foundation_context::ContextualAlias`. |
 
 Do not copy either type into the project.
@@ -177,6 +240,6 @@ secret = alias.secret()
 
 1. Choose the Rust alias type from the table above. Define it once in Python. Do not copy it into each feature.
 2. Create the alias in the DSL. Do not let the scenario choose the concrete value.
-3. Do not clean up after a test. The next run uses a fresh alias.
+3. Keep shared data isolated even when a repeated seed produces the same identity.
 4. State the isolation entity in the feature `## Scope` section: a new tenant, a new account, or a new platform.
 5. Use `ctx.alias` for a stable value and `ctx.unique` for a fresh value when the test owns a `Ctx`.
