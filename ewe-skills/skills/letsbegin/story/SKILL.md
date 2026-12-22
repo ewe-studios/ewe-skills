@@ -323,6 +323,8 @@ Explore one technical question at a time. Compare possible directions and their 
 For requested design work, read and follow [Lets Design](../../letsdesign/SKILL.md) to explore ideas and options.
 Establish workbench `design/core/` first, even when ideation starts during a story.
 Use reference images or simple HyperText Markup Language (HTML) demo pages and prototypes to validate direction.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links in `design/core/` Markdown files and page documents.
 Update core themes, `design.json`, `design.md`, and related files as stories evolve.
 Define each boundary and who can change each fact.
 For each boundary, agree on what must happen, what must never happen and why.
@@ -412,8 +414,11 @@ For requested interface changes, follow the [story design guide](../guides/story
 Use [Lets Design](../../letsdesign/SKILL.md) to explore design ideas and options before owner approval.
 Create no `design/` directory unless the owner explicitly requests design work.
 Keep shared files in workbench `design/core/`. Map scenarios to workbench `design/screens/pages/01-pagename/` with `desktop/` and `mobile/` folders.
+Embed visual assets stored beside design Markdown or in workbench `design/references/` inside `design/core/` and page documents.
 Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
-Reserve story `design/screens/evidence/01-pagename/` with `desktop/` and `mobile/` folders for actual verification results.
+Reserve story `design/screens/evidence/01-pagename/` with `README.md`, `desktop/`, and `mobile/` for actual verification results.
+In `README.md`, document checks and compare workbench gold-standard references side by side with captured screenshots.
+State that workbench `design/` pages, directions, and core files are the gold standard.
 Get explicit owner approval of the plan and design assets before implementation.
 After scenario parity passes, lock the feature, main plan, applicable model and database plans and executable specification together.
 For an owner request that changes a model or database decision, apply the revision rules.

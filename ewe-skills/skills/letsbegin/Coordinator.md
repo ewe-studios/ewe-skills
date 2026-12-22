@@ -112,6 +112,7 @@ For a new workbench, complete these startup steps before you ask story questions
 │   │   ├── style.md
 │   │   ├── direction.md
 │   │   └── principles.md
+│   ├── references/  (visual references and screenshots)
 │   └── screens/
 │       └── pages/
 │           └── 01-pagename/
@@ -139,6 +140,7 @@ For a new workbench, complete these startup steps before you ask story questions
 │       │   └── screens/
 │       │       └── evidence/  (only after verification)
 │       │           └── 01-pagename/
+│       │               ├── README.md
 │       │               ├── desktop/
 │       │               └── mobile/
 │       └── checks/
@@ -158,7 +160,8 @@ For a new workbench, complete these startup steps before you ask story questions
 - `learnings.md` holds the lifetime record. Its index is at the top.
 - Follow the [design guide](guides/story-design.md) and [Lets Design](../letsdesign/SKILL.md) only when the owner requests design work.
 - Do not create a workbench or story `design/` directory unless the owner explicitly requests design work.
-- Keep shared core files and page designs in workbench `design/`. Keep focused pointers and verification evidence in story `design/`.
+- Keep shared core files, visual references, and page designs in workbench `design/`. Keep focused pointers and verification evidence in story `design/`.
+- Embed visual assets with relative image links in design Markdown files and page documents.
 - A story check lives in the story's `checks/` directory.
 - A workbench check lives in the root `checks/` directory.
 - Shared scripts live in `tools/`.
@@ -250,6 +253,8 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Explore the design direction, governing rules, system boundaries and data models with the owner.
    - For requested design work, read [Lets Design](../letsdesign/SKILL.md). Establish workbench `design/core/` first, even during a story.
    - Explore direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+   - Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+   - Embed them with relative image links inside `design/core/` Markdown files and page documents.
    - Update core themes, `design.json`, `design.md`, and related files as stories evolve.
    - Discuss one decision at a time. Confirm the decision and reason before moving to the next question.
    - For Rust, follow [Choose the asynchronous runtime](#choose-the-asynchronous-runtime).
@@ -306,6 +311,8 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Use a fresh reviewer to check changed driver behavior against the protocol and the locked expectations.
    - Only after page verification, store observed evidence in story `design/screens/evidence/01-pagename/`.
    - Use the same page key as workbench `design/screens/pages/01-pagename/`. Separate captures into `desktop/` and `mobile/`.
+   - Write `evidence/01-pagename/README.md` with the checks performed. Compare workbench gold-standard references side by side with `desktop/` and `mobile/` captures.
+   - Include `design/references/` assets when used. State that workbench `design/` pages, directions, and core files are the gold standard.
    - Identify the technical plan and check in the evidence.
    - Keep the locked plan unchanged.
    - Fix every failure in the system. Never change a locked file to make the implementation pass.

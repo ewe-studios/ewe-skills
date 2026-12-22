@@ -45,9 +45,12 @@ Obtain explicit owner approval of the plan before implementation.
 Follow the [story design guide](../guides/story-design.md) only when the owner explicitly requests design work.
 Create no `design/` directory in the workbench or story otherwise.
 Keep `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in workbench `design/core/`.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links in `design.md`, `style.md`, `direction.md`, `principles.md`, and page documents.
 Map workbench `design/screens/pages/01-pagename/` (with `desktop/` and `mobile/`) to feature scenarios in the technical plan.
 Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
-Use story `design/screens/evidence/01-pagename/` (with `desktop/` and `mobile/`) only after verification produces evidence.
+Use story `design/screens/evidence/01-pagename/` (with `README.md`, `desktop/`, and `mobile/`) only after verification produces evidence.
+`README.md` records the checks and compares workbench gold-standard references side by side with captured screenshots.
 
 ## Shared checks
 

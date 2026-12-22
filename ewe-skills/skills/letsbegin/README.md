@@ -68,6 +68,7 @@ Each workbench uses this layout.
 │   │   ├── style.md
 │   │   ├── direction.md
 │   │   └── principles.md
+│   ├── references/  (visual references and screenshots)
 │   └── screens/
 │       └── pages/
 │           └── 01-pagename/
@@ -95,6 +96,7 @@ Each workbench uses this layout.
 │       │   └── screens/
 │       │       └── evidence/  (only after verification)
 │       │           └── 01-pagename/
+│       │               ├── README.md
 │       │               ├── desktop/
 │       │               └── mobile/
 │       └── checks/
@@ -137,11 +139,15 @@ It creates no `design/` directory or files unless the owner says yes.
 Read the [design guide](guides/story-design.md) and the [workbench layout](Coordinator.md#3-workbench-layout).
 Use [Lets Design](../letsdesign/SKILL.md) to explore directions with reference images or simple HyperText Markup Language (HTML) demo pages.
 The workbench root holds `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in `design/core/`.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links inside `design.md`, `style.md`, `direction.md`, `principles.md`, and page documents.
 Follow the technical plan to the page design in workbench `design/screens/pages/01-pagename/`.
 Page designs separate captures into `desktop/` and `mobile/` subdirectories.
 The story `design/` directory holds focused pointers to workbench files, plus story-specific tokens only when needed.
 The plan identifies the check and the expected story evidence path using the same page key.
-Only after verification, look in story `design/screens/evidence/01-pagename/` under `desktop/` or `mobile/` for observed results.
+Only after verification, look in story `design/screens/evidence/01-pagename/` for `README.md`, `desktop/`, and `mobile/`.
+`README.md` records the checks and compares workbench gold-standard references side by side with captured screenshots.
+It includes `design/references/` assets when used and states that workbench `design/` files are the gold standard.
 
 ## Resume
 

@@ -12,6 +12,10 @@ Separate desktop and mobile captures into `desktop/` and `mobile/` subdirectorie
 Create no `design/` directory until the owner explicitly requests design work.
 Before verification, describe the intended evidence location only. Create no empty evidence directories or sample results.
 After verification, save actual evidence with the tested revision, host, observed result and comparison against the approved state.
+Write `README.md` inside story `design/screens/evidence/01-pagename/` with the checks performed.
+Compare workbench gold-standard references side by side with `desktop/` and `mobile/` captures using relative image links.
+Include `design/references/` assets when used.
+State that workbench `design/` pages, directions, and core files are the gold standard.
 Keep failures visible. Link results from the check record without changing approved assets or locked plans.
 
 ## Test commitments

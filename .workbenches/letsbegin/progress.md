@@ -141,3 +141,13 @@ Ask: **"Whats the first story, to focus on based on the goal here, tell me so we
 Use the chosen story to prime all later questions.
 During story ideation, ask explicitly whether the story has a design need.
 Create no `design/` directory or files unless the owner says yes.
+
+## Embedded design visuals and side-by-side evidence README
+
+The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) and related guides add two owner rules.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links inside `design/core/{design.md, style.md, direction.md, principles.md}` and page documents under `01-pagename/`.
+Write `README.md` inside story `design/screens/evidence/01-pagename/` after verification.
+Record each check performed and compare workbench gold-standard references side by side with `desktop/` and `mobile/` captures.
+State clearly that workbench `design/` pages, directions, and core files are the gold standard.
+[Lets Design](../../ewe-skills/skills/letsdesign/SKILL.md) records the same storage rule.

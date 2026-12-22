@@ -53,6 +53,7 @@ This skill gives you the same process as Impeccable:
 
 - Never store a `design.json` sidecar under `.impeccable/`.
 - Store core files in `.workbenches/<workbench>/design/core/` and shared pages in `.workbenches/<workbench>/design/screens/pages/<page-key>/`.
+- Store visual references and screenshots beside the design Markdown file or in `.workbenches/<workbench>/design/references/`, and embed them with relative image links in design Markdown.
 - Store story verification evidence in `stories/<xx-story>/design/screens/evidence/<page-key>/`. Create no design files unless the user indicates a design is needed.
 
 ## 1. Context

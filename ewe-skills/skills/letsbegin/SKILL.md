@@ -96,6 +96,7 @@ Each workbench uses this layout. Create `design/` only when the owner requests d
 │   │   ├── style.md
 │   │   ├── direction.md
 │   │   └── principles.md
+│   ├── references/  (visual references and screenshots)
 │   └── screens/
 │       └── pages/
 │           └── 01-pagename/
@@ -123,6 +124,7 @@ Each workbench uses this layout. Create `design/` only when the owner requests d
 │       │   └── screens/
 │       │       └── evidence/  (only after verification)
 │       │           └── 01-pagename/
+│       │               ├── README.md
 │       │               ├── desktop/
 │       │               └── mobile/
 │       └── checks/
@@ -180,11 +182,15 @@ Read and follow [Lets Design](../letsdesign/SKILL.md) to establish workbench `de
 Explore direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
 Wait for owner approval before finalizing workbench `design/core/` and `design/screens/pages/01-pagename/`.
 Keep `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in workbench `design/core/`.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links inside `design.md`, `style.md`, `direction.md`, `principles.md`, and page documents under `01-pagename/`.
 Update those core files as stories evolve.
 Store intended page designs under workbench `design/screens/pages/01-pagename/` with `desktop/` and `mobile/` subdirectories.
 Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
 Link applicable workbench designs from each technical plan. Map the page key to its check and story evidence path.
-Only after verification, create story `design/screens/evidence/01-pagename/` with `desktop/` and `mobile/` subdirectories.
+Only after verification, create story `design/screens/evidence/01-pagename/` with `README.md`, `desktop/`, and `mobile/`.
+In `README.md`, record the checks and compare workbench gold-standard references side by side with the captured screenshots.
+State that workbench `design/` pages, directions, and core files are the gold standard.
 
 ## Story acceptance boundaries
 

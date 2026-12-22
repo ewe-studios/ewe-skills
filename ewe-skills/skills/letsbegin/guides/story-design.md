@@ -20,6 +20,7 @@ Wait for the owner to read and explicitly confirm the feature before exploring d
 │   │   ├── style.md
 │   │   ├── direction.md
 │   │   └── principles.md
+│   ├── references/  (visual references and screenshots)
 │   └── screens/
 │       └── pages/
 │           └── 01-pagename/
@@ -31,6 +32,7 @@ Wait for the owner to read and explicitly confirm the feature before exploring d
             └── screens/
                 └── evidence/  (only after verification)
                     └── 01-pagename/
+                        ├── README.md
                         ├── desktop/
                         └── mobile/
 ```
@@ -68,6 +70,10 @@ Update core themes, `design.json`, `design.md`, and related files as stories evo
 | `tokens.json` | Export reusable values and references for primitives, semantic roles, and component properties. |
 | `theme.json` | Map each theme and mode to token references. Keep raw values in the token definitions. |
 
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative Markdown image links in `design.md`, `style.md`, `direction.md`, and `principles.md`.
+Readers then see the visuals that drive each decided element.
+
 Follow the [design system authority and export rules](../../letsdesign/tokens/artifacts.md).
 Use workbench `design/core/design.json` and `design/core/design.md` as the authoritative design records.
 Where the project uses `PRODUCT.md`, keep it aligned with those workbench records.
@@ -81,7 +87,8 @@ Finish the [Lets Design exploration](#explore-ideas-with-lets-design) before you
 Validate layouts with reference images or simple HTML demo pages and prototypes first.
 
 1. Give each page a stable number and descriptive name, such as `01-reservations`. This is its page key.
-2. Keep proposed layouts, screenshots, and assets under workbench `design/screens/pages/01-pagename/`.
+2. Keep proposed layouts, screenshots, and assets under workbench `design/screens/pages/01-pagename/` or in `design/references/`.
+   Embed them with relative Markdown image links in page documents under `01-pagename/`.
 3. Separate platform captures into `desktop/` and `mobile/` subdirectories inside the page directory.
 4. Use the same page key across features and stories that share a page. Keep page states together.
 5. Keep focused pointers in story `design/` to the workbench files. Add story-specific tokens only when needed.
@@ -96,12 +103,48 @@ If a design changes, identify every affected plan and repeat the applicable revi
 
 Plan the evidence location as text. Leave the story evidence directory absent until a real check produces evidence.
 After verification, save actual captures and results under story `design/screens/evidence/01-pagename/`.
+Write `README.md` inside that directory to document checks and compare captures side by side with workbench references.
 Separate platform captures into `desktop/` and `mobile/` subdirectories inside the page evidence directory.
 Match the page key in workbench `design/screens/pages/` exactly. Keep separate hosts and revisions distinguishable.
 Record the page state, scenario, check, approved design revision, tested build revision, host, observation, and result.
 Link each result back to its technical plan and check. Link the evidence from the existing check record.
 Leave locked plans and approved workbench assets unchanged.
 Preserve failed results. Keep missing checks open. Never substitute an approved design for an observed result.
+
+## Side-by-side evidence README
+
+Create `README.md` inside story `design/screens/evidence/01-pagename/` after verification.
+State clearly that workbench `design/` pages, directions, and core files are the gold standard.
+List each check performed, host, approved design revision, tested build revision, and result.
+Embed relative image links that compare workbench gold-standard references side by side with `desktop/` and `mobile/` captures.
+Include `design/references/` assets when they guide a compared element.
+Use inline or reference-style relative Markdown image links.
+The owner uses this table to review and correct any mismatch.
+
+```markdown
+# Evidence for 01-reservations
+
+Workbench `design/` pages, directions, and core files are the gold standard for this page.
+Review each row and report any mismatch between the reference and the captured build.
+
+- Technical plan: `../../../../plans/technicals/03-cancel/core.md`
+- Check: `../../../../checks/01-cancel-ui/check.md`
+- Approved design revision: `<design-rev>`
+- Tested build revision: `<build-rev>`
+- Result: pass
+
+| Host and state | Gold-standard reference | Captured evidence | Notes |
+| --- | --- | --- | --- |
+| Desktop, cancelled | ![Desktop reference][desktop-ref] | ![Desktop capture][desktop-actual] | Shows one available place after two cancellations. |
+| Mobile, cancelled | ![Mobile reference][mobile-ref] | ![Mobile capture][mobile-actual] | Shows one available place after two cancellations. |
+| Reference detail | ![Reference asset][ref-detail] | ![Desktop capture][desktop-actual] | Matches the approved status indicator. |
+
+[desktop-ref]: ../../../../../../design/screens/pages/01-reservations/desktop/cancelled.png
+[desktop-actual]: desktop/cancelled.png
+[mobile-ref]: ../../../../../../design/screens/pages/01-reservations/mobile/cancelled.png
+[mobile-actual]: mobile/cancelled.png
+[ref-detail]: ../../../../../../design/references/cancel-status.png
+```
 
 ## Example
 
@@ -111,3 +154,4 @@ The plan `plans/technicals/03-cancel/core.md` maps repeat cancellation to workbe
 It references `desktop/` and `mobile/` subdirectories for the target hosts.
 The check must show a cancelled reservation and exactly one available place after two cancellation requests.
 After the check runs, save its evidence in story `design/screens/evidence/01-reservations/` under `desktop/` or `mobile/`.
+Its `README.md` compares the workbench gold-standard references side by side with the captured screenshots.

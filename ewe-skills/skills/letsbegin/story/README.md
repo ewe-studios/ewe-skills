@@ -49,6 +49,7 @@ The coordinator links the [goal](../templates/GOAL.md) to the story and orders s
 │   └── screens/
 │       └── evidence/  (only after verification)
 │           └── 01-pagename/
+│               ├── README.md
 │               ├── desktop/
 │               └── mobile/
 └── checks/
@@ -56,7 +57,8 @@ The coordinator links the [goal](../templates/GOAL.md) to the story and orders s
 ```
 
 The story `design/` directory is optional. Create it only when the owner requests design work.
-Keep shared core files and page designs in workbench `design/`. Keep focused pointers and post-verification evidence in story `design/`.
+Keep shared core files, `design/references/`, and page designs in workbench `design/`. Embed visual assets inside design Markdown files.
+Keep focused pointers and post-verification evidence in story `design/`. Write `evidence/01-pagename/README.md` to compare captures side by side with workbench references.
 
 For a story called `01-lend-a-tool`, open `stories/01-lend-a-tool/` inside the workbench.
 
@@ -67,7 +69,7 @@ For a story called `01-lend-a-tool`, open `stories/01-lend-a-tool/` inside the w
 - `plans/db/01-lend.md` describes the database and queries when applicable.
 - `plans/technicals/01-lend/core.md` links to the feature and each applicable plan. It holds core decisions and maps each scenario to its tests.
 - `plans/technicals/01-lend/{mobile,desktop,web}.md` hold platform concerns and platform tests when needed.
-- `design/` is optional. It holds focused pointers to workbench `design/` and post-verification captures in `screens/evidence/`.
+- `design/` is optional. It holds focused pointers to workbench `design/` and post-verification evidence in `screens/evidence/01-pagename/` (`README.md`, `desktop/`, and `mobile/`).
 - `checks/` contains commands and the observations that show the story works.
 
 To resume, ask “Which decision still blocks the lending plan?”

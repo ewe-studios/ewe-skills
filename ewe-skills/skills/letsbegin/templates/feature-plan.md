@@ -76,11 +76,12 @@ Replace the example with the agreed checks. Keep evidence destinations as text u
 
 | Scenario | Page key and state | Design assets | Host and expected result | Planned evidence location |
 | --- | --- | --- | --- | --- |
-| Repeat cancellation | `01-reservations`, cancelled | `../../../../../design/screens/pages/01-reservations/desktop/` | Browser shows one released place after two requests | `../../../design/screens/evidence/01-reservations/desktop/` |
+| Repeat cancellation | `01-reservations`, cancelled | `../../../../../design/screens/pages/01-reservations/desktop/` | Browser shows one released place after two requests | `../../../design/screens/evidence/01-reservations/README.md` and `desktop/` |
 
-Link each exact workbench design asset for owner review before implementation.
+Link each exact workbench design asset, including `../../../../../design/references/` when applicable, for owner review before implementation.
 Keep focused pointers in story `../../../design/` only when requested.
-After verification, record the approved design revision, tested revision, host and actual result with the evidence.
+After verification, write `README.md` in the evidence directory with the checks, approved design revision, tested revision, host, and actual result.
+Compare the workbench gold-standard references side by side with the captured screenshots and state that workbench `design/` files are the gold standard.
 Link each result back to this plan and its check. Link evidence from the check record.
 Keep this plan unchanged after locking.
 
