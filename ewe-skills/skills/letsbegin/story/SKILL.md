@@ -397,6 +397,9 @@ Use the [feature plan template](../templates/feature-plan.md) for `plans/technic
 Start only after the owner explicitly approves each applicable model and database plan. Use the approved research.
 Describe the code layout in the plan. Put acceptance metadata and test mappings under `## Executable specification` in the main plan.
 Link to the feature and each applicable model and database plan. Keep technical references out of the feature document.
+For interface changes, follow the [story design guide](../guides/story-design.md).
+Use `design/core/` for shared design decisions. Map scenarios to page states under `design/screens/pages/01-pagename/` in the technical plan.
+Reserve `design/screens/evidence/01-pagename/` for actual results after verification. Match the page key exactly.
 Get explicit owner approval of the plan and design assets before implementation.
 After scenario parity passes, lock the feature, main plan, applicable model and database plans and executable specification together.
 For an owner request that changes a model or database decision, apply the revision rules.

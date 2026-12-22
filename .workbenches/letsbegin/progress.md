@@ -100,3 +100,16 @@ The owner approves the technical plan before implementation.
 - The documentation checks cover all 43 documents and 119 links. All pass.
 - All five SQLite blocks pass, including repeat cancellation and rollback.
 - `git diff --check` reports no whitespace errors.
+
+## Story design guidance
+
+[Task 04](tasks/04-story-design/task.md) completes the [story design guidance](../../ewe-skills/skills/letsbegin/guides/story-design.md).
+Stories with design work share core files and page designs.
+The technical plan maps each page key to its scenario and check.
+After verification, the check record links the evidence under the same page key. Locked plans stay unchanged.
+
+### Independent verification
+
+- The layout check confirms the five shared files and matching page keys.
+- All 44 skill documents pass link and code fence checks.
+- The whitespace check passes.

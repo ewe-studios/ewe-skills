@@ -1,5 +1,11 @@
 # Findings
 
+## Index
+
+- [Direct calls in executable scenarios](#direct-calls-in-executable-scenarios)
+- [Feature and plan files](#feature-and-plan-files)
+- [Story design and verification](#story-design-and-verification)
+
 The specification rule says a scenario calls only named steps.
 The parity check compares names in Markdown. It does not inspect direct calls in executable files.
 The placement check looks for test code in production files. The lock protects file contents.
@@ -34,3 +40,11 @@ The directory and filename distinguish the technical plan from `plans/technicals
 The lock protects the feature, technical plan, applicable model and database plans and acceptance tests.
 The files `plans/data-models/01-feature.md` and `plans/db/01-feature.md` apply independently.
 Only legacy features keep combined evidence.
+
+## Story design and verification
+
+A page can serve several features. Use one page key across their technical plans.
+Match the key in `design/screens/pages/` and `design/screens/evidence/`.
+The technical plan identifies the expected evidence path before approval.
+Only after verification does the check record link the actual results to the page and plan.
+This keeps locked plans unchanged and distinguishes planned designs from observed results.

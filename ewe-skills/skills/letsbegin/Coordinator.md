@@ -98,6 +98,18 @@ After either action, verify the remote records and [publish the pointer](../lets
 │       ├── plans/technicals/<xx-feature>.md
 │       ├── plans/data-models/<xx-feature>.md  (only for features with models)
 │       ├── plans/db/<xx-feature>.md  (only for features that use a database)
+│       ├── design/  (only for stories with design work)
+│       │   ├── core/
+│       │   │   ├── theme.json
+│       │   │   ├── tokens.json
+│       │   │   ├── style.md
+│       │   │   ├── direction.md
+│       │   │   └── principles.md
+│       │   └── screens/
+│       │       ├── pages/
+│       │       │   └── 01-pagename/
+│       │       └── evidence/  (only after verification)
+│       │           └── 01-pagename/
 │       ├── research/<xx-research>.md
 │       └── checks/<xx-check>/{check.md, scripts, tools}
 ├── tasks/
@@ -113,6 +125,7 @@ After either action, verify the remote records and [publish the pointer](../lets
 - `GOAL.md` and `RELEASE.md` hold the north star and the release order. The story skill writes them.
 - `progress.md` holds the active unit only. Clear it when the unit closes.
 - `learnings.md` holds the lifetime record. Its index is at the top.
+- Follow the [story design guide](guides/story-design.md) only for stories with design work.
 - A story check lives in the story's `checks/` directory.
 - A workbench check lives in the root `checks/` directory.
 - Shared scripts live in `tools/`.
@@ -206,7 +219,9 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Follow [Model approval](#model-approval) for each feature.
    - Close this step before you write or revise the implementation plan.
 5. Write or update each `plans/technicals/<xx-feature>.md`. See [Place and link feature plans](#place-and-link-feature-plans).
-   - Include the design assets and screenshots that the plan requires.
+   - For stories with design work, link the applicable core files, page designs and screenshots from each technical plan.
+   - Identify each page by its directory name. Map that key to the scenario, verification check and expected evidence path.
+   - Record future evidence paths as text. Create no evidence directories or files before verification.
    - Use the [feature plan template](templates/feature-plan.md). Link the agreed outcomes, approved research and applicable model and database plans.
    - Check each planned change against these records. Follow [Technical details in the main plan](#technical-details-in-the-main-plan).
    - Record the interface test commitments, budgets, hosts, and evidence in the [acceptance plan](guides/interface-acceptance-plan.md).
@@ -250,6 +265,9 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Include the protocol boundary contract and require the action and observation trace for new or changed implementations.
    - Run the feature checks through a fresh agent. Run the spec-lock check too.
    - Use a fresh reviewer to check changed driver behavior against the protocol and the locked expectations.
+   - Only after page verification, store the observed evidence in `design/screens/evidence/01-pagename/`.
+   - Use the same page key as `design/screens/pages/01-pagename/`. Identify the technical plan and check in the evidence.
+   - Keep the locked plan unchanged.
    - Fix every failure in the system. Never change a locked file to make the implementation pass.
    - If a locked specification cannot pass, stop. Report to the owner that changing the acceptance test would be the only way to make the implementation pass. The owner decides.
    - Rerun the check in a new fresh agent.

@@ -60,6 +60,17 @@ If it uses a database, review storage choices and queries in the [database plan]
 The coordinator omits each inapplicable file. Approve each applicable file before the coordinator writes the main technical plan.
 Read the [technical plan](templates/feature-plan.md) in `technicals/01-select-image.md` for code, test mappings and verification details.
 
+## Review a page design
+
+Only stories with design work need a [story design directory](guides/story-design.md).
+The [workbench tree](Coordinator.md#3-workbench-layout) shows where it fits.
+The story shares `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` in `design/core/`.
+Follow the technical plan to the intended page design in `design/screens/pages/01-pagename/`.
+The plan identifies the check and the expected evidence path using the same page key.
+Only after verification, look in `design/screens/evidence/01-pagename/` for the observed results.
+
+## Resume
+
 To continue, ask “Resume gallery and show me the next check.”
 The coordinator checks your confirmation against the current feature revision. Missing or outdated evidence requires another review.
 A fresh agent verifies each check. Review and approve each feature plan before implementation.

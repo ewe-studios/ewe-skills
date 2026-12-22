@@ -4,6 +4,14 @@ Agree what a person can do in the interface and what result they must see.
 Record the applicable test commitments in the feature plan before implementation.
 Use the [acceptance test infrastructure](acceptance-test-infrastructure.md) for the driver and fixture design.
 
+## Page checks
+
+Follow the [story design guide](story-design.md). Match each scenario to the approved page state and design revision in the technical plan.
+Use the same page key under `design/screens/pages/` and `design/screens/evidence/`.
+Before verification, describe the intended evidence location only. Create no empty evidence directories or sample results.
+After verification, save actual evidence with the tested revision, host, observed result and comparison against the approved state.
+Keep failures visible. Link results from the check record without changing approved assets or locked plans.
+
 ## Test commitments
 
 Use these categories to check what the plan covers. Give a reason when a category does not apply.

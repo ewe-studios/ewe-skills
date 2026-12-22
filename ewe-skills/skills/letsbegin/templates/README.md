@@ -39,6 +39,13 @@ Preserve combined evidence only in legacy features. Keep existing locks intact.
 Follow the [coordinator's plan rules](../Coordinator.md#place-and-link-feature-plans).
 Obtain explicit owner approval of the plan before implementation.
 
+## Story design
+
+Follow the [story design guide](../guides/story-design.md) for interface changes.
+Keep `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` under `design/core/`.
+Map `design/screens/pages/01-pagename/` to feature scenarios in the technical plan.
+Use `design/screens/evidence/01-pagename/` with the same page key only after verification produces evidence.
+
 ## Shared checks
 
 | Template | Copy to | Purpose |

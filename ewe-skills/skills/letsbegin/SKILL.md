@@ -78,6 +78,7 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 | Guide | Use when |
 | --- | --- |
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
+| [Story design](guides/story-design.md) | Organize shared design files, page designs and verification evidence for stories with design work. |
 | [Interface acceptance plan](guides/interface-acceptance-plan.md) | Agree the tests, performance budgets, and evidence for an interface feature. |
 | [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
 
@@ -103,6 +104,14 @@ Keep verification details in that plan. Use `## Executable specification` for ac
 The section ends at the next second-level heading or the end of the file.
 Record acceptance and performance test commitments with the [interface acceptance plan](guides/interface-acceptance-plan.md).
 Get explicit owner approval before implementation.
+
+## Story design
+
+Use `design/` only for stories with design work. Follow the [workbench layout](Coordinator.md#3-workbench-layout).
+Keep `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` together in `design/core/`.
+Store the intended design for each page under `design/screens/pages/01-pagename/`.
+Link the applicable designs from each technical plan. Map the page key to its check and expected evidence path.
+Only after verification, create `design/screens/evidence/01-pagename/` for the observed results. Reuse the exact page key.
 
 ## Story acceptance boundaries
 

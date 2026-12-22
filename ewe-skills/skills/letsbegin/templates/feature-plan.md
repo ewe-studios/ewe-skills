@@ -66,6 +66,21 @@ flowchart LR
     Save --> Done
 ```
 
+### Interface pages
+
+For interface changes, link the applicable files in `../../design/core/` and identify the approved revision.
+Map each scenario to every affected page state. Use one page key across features that share a page.
+Replace the example with the agreed checks. Keep evidence destinations as text until verification produces actual results.
+
+| Scenario | Page key and state | Design assets | Host and expected result | Planned evidence location |
+| --- | --- | --- | --- | --- |
+| Repeat cancellation | `01-reservations`, cancelled | `../../design/screens/pages/01-reservations/` | Browser shows one released place after two requests | `../../design/screens/evidence/01-reservations/` |
+
+Link each exact design asset for owner review before implementation.
+After verification, record the approved design revision, tested revision, host and actual result with the evidence.
+Link each result back to this plan and its check. Link evidence from the check record.
+Keep this plan unchanged after locking.
+
 ## Code layout
 
 Use the code layout template. Give the exact file for each production component, test, protocol driver, fixture and stub.
