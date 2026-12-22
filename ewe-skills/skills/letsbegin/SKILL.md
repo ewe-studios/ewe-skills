@@ -56,9 +56,13 @@ Then:
 1. Read [Coordinator.md](Coordinator.md). Follow it.
 2. Read [skills.md](skills.md). It lists every skill, its path, and when to use it.
 3. Find the workbench in `.workbenches/`.
-4. For new work only, create missing records from `templates/` with the steps in `Coordinator.md`.
-5. Read `WORKBENCH.md`, `progress.md`, and `learnings.md`.
-6. Tell the owner the next unit and the checks it needs. For an active story, follow the [resume steps](Coordinator.md#resume-a-story).
+4. For new work, create `.workbenches/<name>/` from `templates/` and `.agentbench/<name>/` in the assigned worktree branch.
+5. Push that branch. Create a pull request to merge those initial records into `master` first.
+6. Read `WORKBENCH.md`, `progress.md`, and `learnings.md`.
+7. Do not ask story questions before setup is complete.
+8. For new work, ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+9. Use the chosen story to prime all later questions.
+10. For an active workbench, tell the owner the next unit and its checks. Follow the [resume steps](Coordinator.md#resume-a-story).
 
 ## The three units
 
@@ -108,7 +112,8 @@ Get explicit owner approval before implementation.
 
 ## Story design
 
-Create no `design/` directory in the workbench or story unless the owner explicitly requests design work.
+When you ideate a story, ask the owner explicitly whether the story has a design need.
+Create no `design/` directory or files in the workbench or story unless the owner says yes.
 Follow the [workbench layout](Coordinator.md#3-workbench-layout) and the [story design guide](guides/story-design.md).
 Read and follow [Lets Design](../letsdesign/SKILL.md) to establish workbench `design/core/` first when the owner is ready.
 Explore direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.

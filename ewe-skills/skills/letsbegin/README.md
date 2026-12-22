@@ -19,14 +19,19 @@ Only the verified target can create records. Check its first checkpoint and publ
 1. Open the project with the [plugin](https://github.com/ewe-studios/ewe-skills#install) available.
 2. Enter `$ewe-skills:lets-begin` in Codex or `/ewe-skills:letsbegin` in Claude Code.
 3. Describe your goal or name the workbench to resume.
-4. Review the proposed order of work and the checks for the first item.
-5. Confirm the outcome before discussing how to build it.
+4. For new work, wait for setup to create `.workbenches/<name>/`, `.agentbench/<name>/`, and the pull request to `master`.
+5. Name the first story to focus on so later questions have context.
+6. Review the proposed order of work and the checks for the first item.
+7. Confirm the outcome before discussing how to build it.
 
 The [coordinator](Coordinator.md) applies the Simplified Technical English rules immediately on each start or resume.
 On `master`, it [finds the worktree](../letsagent/README.md#discover) before it [checks the writing reminder](SKILL.md#check-the-writing-reminder).
 For missing or duplicate commands, it runs the letsagent installer with `--writing-only`.
 [Review the writing reminder](../letsagent/README.md#review-the-writing-reminder) for both products. You need no active letsagent session.
-For new work, it uses [templates](templates/README.md) and selects checks for the project language.
+For new work, it creates `.workbenches/<name>/` from [templates](templates/README.md) and `.agentbench/<name>/` in the assigned worktree branch.
+It pushes the branch and opens a pull request to `master` before asking story questions.
+It then asks: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+It selects checks for the project language.
 A missing prerequisite can become the first task.
 
 ## Read the results
@@ -64,6 +69,8 @@ Add `mobile.md`, `desktop.md` or `web.md` in `technicals/01-select-image/` only 
 ## Review a page design
 
 Create a `design/` directory only when the owner explicitly requests design work.
+During story ideation, the coordinator asks explicitly whether the story has a design need.
+It creates no `design/` directory or files unless the owner says yes.
 Read the [design guide](guides/story-design.md) and the [workbench layout](Coordinator.md#3-workbench-layout).
 Use [Lets Design](../letsdesign/SKILL.md) to explore directions with reference images or simple HyperText Markup Language (HTML) demo pages.
 The workbench root holds `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in `design/core/`.

@@ -16,7 +16,9 @@ Ask the owner: **What are we working on today?**
 
 If the owner already named the work, use their words. Do not ask again.
 
-Then load this file and follow it. Do not write a story, a task, or a feature before you finish the steps below.
+Then load this file and follow it.
+Do not write a story, a task, or a feature before you finish section 2.
+Do not ask story questions before section 2 completes.
 
 ## 2. Find or create the workbench
 
@@ -80,6 +82,16 @@ Report any custom-file conflict before you proceed.
 
 For letsagent sessions, follow [begin](../letsagent/README.md#begin) or [resume](../letsagent/README.md#resume) in the assigned checkout.
 After either action, verify the remote records and [publish the pointer](../letsagent/README.md#publish-pointer).
+
+For a new workbench, complete these startup steps before you ask story questions:
+
+1. Create `.workbenches/<name>/` and `.agentbench/<name>/` in the assigned worktree branch.
+2. Commit those initial `.agentbench/` and `.workbenches/` updates, checks, marker, gate, and workflow.
+3. Push the assigned worktree branch to the remote repository.
+4. Create a pull request to merge those initial updates into `master` as the first items.
+5. Do not ask story questions without context before this setup is complete.
+6. After setup completes, ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+7. Wait for the owner's answer. Use the chosen story to prime all later questions.
 
 ## 3. Workbench layout
 
@@ -216,7 +228,10 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 1. Agree the goal and write `GOAL.md`.
 2. Agree the release order and write `RELEASE.md`.
 3. Explore the domain with the owner. Agree on the story, examples, features, laws and scenarios.
+   - Use the focus story from section 2 to prime all later questions.
    - Ask one open question at a time. Use the answers to define observable outcomes.
+   - During story ideation, ask explicitly whether the story has a design need.
+   - Create no `design/` directory or files unless the owner says yes.
    - Limit evidence gathering to domain questions. Defer technical exploration until the owner confirms the written feature.
    - Give a writer the agreed material. Record the story and feature outcomes.
    - Write each new feature in `features/<xx-feature>.md`. Keep domain model details with the scenarios and laws.

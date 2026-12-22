@@ -9,6 +9,7 @@ metadata:
 
 The coordinator loads this skill for a story. The workbench is `.workbenches/<name>/`.
 All paths in this file are relative to the workbench root. Do not create the workbench here.
+Confirm that workbench setup and the initial pull request to `master` are complete before story questions.
 The coordinator owns the order and the checks. This skill owns the story discussion and the records.
 
 Help the owner explain what they want to make possible. Start with their words and their experience.
@@ -123,10 +124,15 @@ We want to borrow tools from each other so we can do occasional jobs without eac
 
 Review the proposed wording with the owner in conversation. Ask whether it captures what they want.
 Write `GOAL.md` after you agree on the goal. Then start the first story discussion.
+If the owner has not yet chosen a focus story, ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+Wait for the owner to name the focus story before asking story questions.
 
 ## Give each want an example
 
 A story is a vague goal or wish. It needs an example to make it concrete.
+Start with the focus story that the owner named. Use it to prime each question.
+During story ideation, ask explicitly: **Does this story need a design?**
+Create no `design/` directory or files unless the owner says yes.
 Discuss one want with the owner. Ask for a concrete example: who wanted what, what happened, and in what order.
 Write the example story in the owner's words first. Do not split it into parts yet.
 

@@ -130,3 +130,14 @@ Ideation validates direction with reference images or simple HyperText Markup La
 Story `design/` holds focused pointers, optional story-specific tokens, and post-verification `design/screens/evidence/01-pagename/`.
 Both `pages/` and `evidence/` separate captures into `desktop/` and `mobile/` subdirectories.
 The [feature plan template](../../ewe-skills/skills/letsbegin/templates/feature-plan.md) uses `../../../../../design/` for workbench artifacts and `../../../design/` for story evidence.
+
+## Workbench-first startup and design check
+
+The [entry skill](../../ewe-skills/skills/letsbegin/SKILL.md), [coordinator guide](../../ewe-skills/skills/letsbegin/Coordinator.md), [README](../../ewe-skills/skills/letsbegin/README.md), and [story skill](../../ewe-skills/skills/letsbegin/story/SKILL.md) record two owner rules.
+After the owner gives the goal, create `.workbenches/<name>/` and `.agentbench/<name>/` in the assigned worktree branch.
+Push the branch and open a pull request to merge those initial records into `master` first.
+Do not ask story questions before setup completes.
+Ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+Use the chosen story to prime all later questions.
+During story ideation, ask explicitly whether the story has a design need.
+Create no `design/` directory or files unless the owner says yes.
