@@ -146,6 +146,16 @@ Review each row and report any mismatch between the reference and the captured b
 [ref-detail]: ../../../../../../design/references/cancel-status.png
 ```
 
+## Turn design rules into checks
+
+Create design checks only when the owner explicitly requests design work.
+Turn every agreed design rule, guideline, and visual standard into a runnable check.
+Place shared checks in workbench `checks/<xx-check>/`.
+Place story-scoped checks in story `checks/<xx-check>/`.
+Follow the [check contract](../Coordinator.md#7-the-check-contract) so each check runs and validates alignment.
+Use the [Lets Design check contract](../../letsdesign/checks/README.md) and [check index](../../letsdesign/checks/index.md) to structure each check and choose rules.
+Related `ewe_platform` projects also build dedicated tooling for stronger control and inspection capabilities.
+
 ## Example
 
 The cancellation feature uses the reservations page. The page number and feature number can differ.

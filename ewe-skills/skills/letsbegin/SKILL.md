@@ -191,6 +191,8 @@ Link applicable workbench designs from each technical plan. Map the page key to 
 Only after verification, create story `design/screens/evidence/01-pagename/` with `README.md`, `desktop/`, and `mobile/`.
 In `README.md`, record the checks and compare workbench gold-standard references side by side with the captured screenshots.
 State that workbench `design/` pages, directions, and core files are the gold standard.
+When requested, turn agreed design rules, guidelines, and visual standards into runnable checks under workbench or story `checks/<xx-check>/`.
+Use the [Lets Design check contract](../letsdesign/checks/README.md) and [check index](../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
 
 ## Story acceptance boundaries
 

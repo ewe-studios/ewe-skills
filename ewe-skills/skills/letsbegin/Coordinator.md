@@ -256,6 +256,8 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
    - Embed them with relative image links inside `design/core/` Markdown files and page documents.
    - Update core themes, `design.json`, `design.md`, and related files as stories evolve.
+   - When the owner requests design work, turn agreed design rules, guidelines, and visual standards into checks under `checks/<xx-check>/`.
+   - Use the [Lets Design check contract](../letsdesign/checks/README.md) and [check index](../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
    - Discuss one decision at a time. Confirm the decision and reason before moving to the next question.
    - For Rust, follow [Choose the asynchronous runtime](#choose-the-asynchronous-runtime).
    - If an outcome changes, pause technical exploration. Reopen domain review and obtain explicit confirmation of the revised feature before continuing.

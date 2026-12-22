@@ -55,6 +55,8 @@ This skill gives you the same process as Impeccable:
 - Store core files in `.workbenches/<workbench>/design/core/` and shared pages in `.workbenches/<workbench>/design/screens/pages/<page-key>/`.
 - Store visual references and screenshots beside the design Markdown file or in `.workbenches/<workbench>/design/references/`, and embed them with relative image links in design Markdown.
 - Store story verification evidence in `stories/<xx-story>/design/screens/evidence/<page-key>/`. Create no design files unless the user indicates a design is needed.
+- When requested, turn each agreed rule, guideline, and visual standard into a runnable check under workbench or story `checks/<xx-check>/`. Use [checks/README.md](./checks/README.md) and [checks/index.md](./checks/index.md) for check guidance.
+- Related `ewe_platform` projects also build dedicated tooling for stronger control and inspection capabilities.
 
 ## 1. Context
 

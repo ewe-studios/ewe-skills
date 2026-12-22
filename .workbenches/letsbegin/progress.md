@@ -151,3 +151,11 @@ Write `README.md` inside story `design/screens/evidence/01-pagename/` after veri
 Record each check performed and compare workbench gold-standard references side by side with `desktop/` and `mobile/` captures.
 State clearly that workbench `design/` pages, directions, and core files are the gold standard.
 [Lets Design](../../ewe-skills/skills/letsdesign/SKILL.md) records the same storage rule.
+
+## Design rules as runnable checks
+
+The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) and related guides now require runnable checks for agreed design rules, guidelines, and visual standards.
+Shared checks live in workbench `checks/<xx-check>/`, and story-scoped checks live in story `checks/<xx-check>/`.
+Create design checks only when the owner explicitly requests design work.
+Each guide links to the [Lets Design check contract](../../ewe-skills/skills/letsdesign/checks/README.md) and [check index](../../ewe-skills/skills/letsdesign/checks/index.md).
+The guides also note that related `ewe_platform` projects build dedicated tooling for stronger control and inspection capabilities.

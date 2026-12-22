@@ -80,6 +80,7 @@ Replace the example with the agreed checks. Keep evidence destinations as text u
 
 Link each exact workbench design asset, including `../../../../../design/references/` when applicable, for owner review before implementation.
 Keep focused pointers in story `../../../design/` only when requested.
+When requested, turn agreed design rules, guidelines, and visual standards into runnable checks under workbench `../../../../../checks/<xx-check>/` or story `../../../checks/<xx-check>/`.
 After verification, write `README.md` in the evidence directory with the checks, approved design revision, tested revision, host, and actual result.
 Compare the workbench gold-standard references side by side with the captured screenshots and state that workbench `design/` files are the gold standard.
 Link each result back to this plan and its check. Link evidence from the check record.
