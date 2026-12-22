@@ -109,6 +109,8 @@ Get explicit owner approval before implementation.
 ## Story design
 
 Use `design/` only for stories with design work. Follow the [workbench layout](Coordinator.md#3-workbench-layout).
+Read and follow [Lets Design](../letsdesign/SKILL.md) to help the owner explore design ideas, directions, and options.
+Wait for owner approval of the selected direction before you finalize `design/core/` and `design/screens/pages/01-pagename/`.
 Keep `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` together in `design/core/`.
 Store the intended design for each page under `design/screens/pages/01-pagename/`.
 Link the applicable designs from each technical plan. Map the page key to its check and expected evidence path.

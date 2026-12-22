@@ -5,6 +5,17 @@ Use these paths relative to the story that contains `STORY.md`.
 First finish the feature discussion and document the complete outcome.
 Wait for the owner to read and explicitly confirm the feature before exploring design choices.
 
+## Explore ideas with Lets Design
+
+When a story creates or updates a design, read and follow [Lets Design](../../letsdesign/SKILL.md) first.
+Use it to help the owner explore different design ideas, directions, and options before the owner approves the design.
+
+1. Read project context and the [design route](../../letsdesign/SKILL.md#2-route) to select the matching playbook.
+2. For a new visual world or surface, use [new visual work](../../letsdesign/guidance/new-work.md#3-choose-the-right-amount-of-invention) to explore options.
+3. If no design system exists, use [establish the system](../../letsdesign/tokens/establish.md) to scan existing code or seed a system.
+4. On a composition-led (comp-led) build, use [visual exploration](../../letsdesign/guidance/visualize.md#the-comp-round) to show three distinct comps for comparison.
+5. Wait for the owner to approve a direction before you finalize `design/core/` and `design/screens/pages/<page-key>/`.
+
 ## Shared design
 
 Discuss one design choice at a time. Use a confirmed scenario to explain each choice.
@@ -25,6 +36,8 @@ Change approved values at the source and regenerate exports before reviewing aff
 Never promote a page detail to a shared design rule without owner approval.
 
 ## Page designs before implementation
+
+Finish the [Lets Design exploration](#explore-ideas-with-lets-design) before you store approved page designs.
 
 1. Give each page a stable number and descriptive name, such as `01-reservations`. This is its page key.
 2. Keep proposed layouts, screenshots and design assets under `design/screens/pages/01-pagename/`. Substitute the actual page key.

@@ -113,3 +113,9 @@ After verification, the check record links the evidence under the same page key.
 - The layout check confirms the five shared files and matching page keys.
 - All 44 skill documents pass link and code fence checks.
 - The whitespace check passes.
+
+## Lets Design exploration for story designs
+
+The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) now requires [Lets Design](../../ewe-skills/skills/letsdesign/SKILL.md) when a story creates or updates a design.
+The [coordinator guide](../../ewe-skills/skills/letsbegin/Coordinator.md), [story skill](../../ewe-skills/skills/letsbegin/story/SKILL.md), [entry skill](../../ewe-skills/skills/letsbegin/SKILL.md), and [README](../../ewe-skills/skills/letsbegin/README.md) link to this requirement.
+The owner explores ideas, directions, and options before approving `design/core/` and `design/screens/pages/<page-key>/`.

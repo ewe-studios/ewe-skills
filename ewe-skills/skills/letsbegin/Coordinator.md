@@ -129,7 +129,7 @@ After either action, verify the remote records and [publish the pointer](../lets
 - `GOAL.md` and `RELEASE.md` hold the north star and the release order. The story skill writes them.
 - `progress.md` holds the active unit only. Clear it when the unit closes.
 - `learnings.md` holds the lifetime record. Its index is at the top.
-- Follow the [story design guide](guides/story-design.md) only for stories with design work.
+- Follow the [story design guide](guides/story-design.md) and [Lets Design](../letsdesign/SKILL.md) only for stories with design work.
 - A story check lives in the story's `checks/` directory.
 - A workbench check lives in the root `checks/` directory.
 - Shared scripts live in `tools/`.
@@ -216,6 +216,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 4. Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design) for the confirmed feature.
    - Identify the technical questions that follow from the confirmed scenarios and laws.
    - Explore the design direction, governing rules, system boundaries and data models with the owner.
+   - For design work, read and follow [Lets Design](../letsdesign/SKILL.md) to explore ideas and options with the owner.
    - Discuss one decision at a time. Confirm the decision and reason before moving to the next question.
    - For Rust, follow [Choose the asynchronous runtime](#choose-the-asynchronous-runtime).
    - If an outcome changes, pause technical exploration. Reopen domain review and obtain explicit confirmation of the revised feature before continuing.

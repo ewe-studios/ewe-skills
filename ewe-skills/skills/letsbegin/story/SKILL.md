@@ -314,6 +314,7 @@ Defer code inspection, technical research, design proposals and technical questi
 
 Start only after the owner reads and explicitly confirms the documented feature.
 Explore one technical question at a time. Compare possible directions and their trade-offs.
+For design work, read and follow [Lets Design](../../letsdesign/SKILL.md) to explore design ideas and options with the owner.
 Define each boundary and who can change each fact.
 For each boundary, agree on what must happen, what must never happen and why.
 Apply these rules to technical models, storage and failure handling.
@@ -399,6 +400,7 @@ Start only after the owner explicitly approves each applicable model and databas
 Describe the code layout in the plan. Put acceptance metadata and test mappings under `## Executable specification` in the main plan.
 Link to the feature and each applicable model and database plan. Keep technical references out of the feature document.
 For interface changes, follow the [story design guide](../guides/story-design.md).
+Use [Lets Design](../../letsdesign/SKILL.md) to explore design ideas and options before owner approval.
 Use `design/core/` for shared design decisions. Map scenarios to page states under `design/screens/pages/01-pagename/` in the technical plan.
 Reserve `design/screens/evidence/01-pagename/` for actual results after verification. Match the page key exactly.
 Get explicit owner approval of the plan and design assets before implementation.

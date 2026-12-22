@@ -65,6 +65,7 @@ Add `mobile.md`, `desktop.md` or `web.md` in `technicals/01-select-image/` only 
 
 Only stories with design work need a [story design directory](guides/story-design.md).
 The [workbench tree](Coordinator.md#3-workbench-layout) shows where it fits.
+Use [Lets Design](../letsdesign/SKILL.md) to explore different design ideas, directions, and options before you approve the design.
 The story shares `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` in `design/core/`.
 Follow the technical plan to the intended page design in `design/screens/pages/01-pagename/`.
 The plan identifies the check and the expected evidence path using the same page key.
