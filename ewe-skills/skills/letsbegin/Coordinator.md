@@ -16,7 +16,9 @@ Ask the owner: **What are we working on today?**
 
 If the owner already named the work, use their words. Do not ask again.
 
-Then load this file and follow it. Do not write a story, a task, or a feature before you finish the steps below.
+Then load this file and follow it.
+Do not write a story, a task, or a feature before you finish section 2.
+Do not ask story questions before section 2 completes.
 
 ## 2. Find or create the workbench
 
@@ -81,27 +83,72 @@ Report any custom-file conflict before you proceed.
 For letsagent sessions, follow [begin](../letsagent/README.md#begin) or [resume](../letsagent/README.md#resume) in the assigned checkout.
 After either action, verify the remote records and [publish the pointer](../letsagent/README.md#publish-pointer).
 
+For a new workbench, complete these startup steps before you ask story questions:
+
+1. Create `.workbenches/<name>/` and `.agentbench/<name>/` in the assigned worktree branch.
+2. Commit those initial `.agentbench/` and `.workbenches/` updates, checks, marker, gate, and workflow.
+3. Push the assigned worktree branch to the remote repository.
+4. Create a pull request to merge those initial updates into `master` as the first items.
+5. Do not ask story questions without context before this setup is complete.
+6. After setup completes, ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+7. Wait for the owner's answer. Use the chosen story to prime all later questions.
+
 ## 3. Workbench layout
 
 ```text
-.workbenches/<name>/
+.workbenches/<workbench>/
 ├── WORKBENCH.md
 ├── GOAL.md
 ├── RELEASE.md
 ├── progress.md
 ├── learnings.md
 ├── spec-lock.json
+├── design/  (only when the owner requests design work)
+│   ├── core/
+│   │   ├── design.json
+│   │   ├── design.md
+│   │   ├── theme.json
+│   │   ├── tokens.json
+│   │   ├── style.md
+│   │   ├── direction.md
+│   │   └── principles.md
+│   ├── references/  (visual references and screenshots)
+│   └── screens/
+│       └── pages/
+│           └── 01-pagename/
+│               ├── desktop/
+│               └── mobile/
 ├── stories/
 │   └── <xx-story>/
 │       ├── STORY.md
-│       ├── features/<xx-feature>.md
-│       ├── plans/<xx-feature>.md
-│       ├── research/<xx-research>.md
-│       └── checks/<xx-check>/{check.md, scripts, tools}
+│       ├── features/
+│       │   └── 01-feature.md
+│       ├── research/
+│       │   └── 01-research.md
+│       ├── plans/
+│       │   ├── data-models/
+│       │   │   └── 01-feature.md  (only for features with models)
+│       │   ├── db/
+│       │   │   └── 01-feature.md  (only for features that use a database)
+│       │   └── technicals/
+│       │       └── 01-feature/
+│       │           ├── core.md
+│       │           ├── mobile.md  (only when mobile concerns apply)
+│       │           ├── desktop.md  (only when desktop concerns apply)
+│       │           └── web.md  (only when web concerns apply)
+│       ├── design/  (only when the owner requests design work; focused pointers to workbench design/)
+│       │   └── screens/
+│       │       └── evidence/  (only after verification)
+│       │           └── 01-pagename/
+│       │               ├── README.md
+│       │               ├── desktop/
+│       │               └── mobile/
+│       └── checks/
+│           └── <xx-check>/{check.md, scripts/, tools/}
 ├── tasks/
-│   └── <xx-task>/{task.md, scripts, tools}
+│   └── <xx-task>/{task.md, scripts/, tools/}
 ├── checks/
-│   └── <xx-check>/{check.md, scripts, tools}
+│   └── <xx-check>/{check.md, scripts/, tools/}
 └── tools/
     ├── checks/
     └── <shared scripts>
@@ -111,6 +158,10 @@ After either action, verify the remote records and [publish the pointer](../lets
 - `GOAL.md` and `RELEASE.md` hold the north star and the release order. The story skill writes them.
 - `progress.md` holds the active unit only. Clear it when the unit closes.
 - `learnings.md` holds the lifetime record. Its index is at the top.
+- Follow the [design guide](guides/story-design.md) and [Lets Design](../letsdesign/SKILL.md) only when the owner requests design work.
+- Do not create a workbench or story `design/` directory unless the owner explicitly requests design work.
+- Keep shared core files, visual references, and page designs in workbench `design/`. Keep focused pointers and verification evidence in story `design/`.
+- Embed visual assets with relative image links in design Markdown files and page documents.
 - A story check lives in the story's `checks/` directory.
 - A workbench check lives in the root `checks/` directory.
 - Shared scripts live in `tools/`.
@@ -126,8 +177,8 @@ Order rules:
 
 1. A blocking task runs before any story that depends on it.
 2. A story runs in the release order that `RELEASE.md` gives.
-3. Settle the story, feature, and scenario outcomes before the technical discussion.
-   Settle the required technical decisions before you write a plan. Get explicit plan approval before implementation.
+3. Obtain explicit owner confirmation of each documented feature before technical exploration for that feature.
+   Resolve technical decisions and obtain applicable model and database approvals before writing `plans/technicals/<xx-feature>/core.md`. Get explicit plan approval before implementation.
 4. A feature does not close until its checks pass.
 5. A story does not close until its checks pass.
 6. A new task can enter the order when the owner agrees. Record it in `WORKBENCH.md`.
@@ -186,26 +237,48 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 
 1. Agree the goal and write `GOAL.md`.
 2. Agree the release order and write `RELEASE.md`.
-3. Agree the story, examples, features, laws, and scenarios with the owner.
+3. Explore the domain with the owner. Agree on the story, examples, features, laws and scenarios.
+   - Use the focus story from section 2 to prime all later questions.
    - Ask one open question at a time. Use the answers to define observable outcomes.
-   - Give an evidence worker the relevant questions and skills. The worker returns facts to clarify the outcomes with the owner.
+   - During story ideation, ask explicitly whether the story has a design need.
+   - Create no `design/` directory or files unless the owner says yes.
+   - Limit evidence gathering to domain questions. Defer technical exploration until the owner confirms the written feature.
    - Give a writer the agreed material. Record the story and feature outcomes.
-4. Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) with the owner.
-   - Start with the agreed outcomes. Discuss one technical decision per exchange.
+   - Write each new feature in `features/<xx-feature>.md`. Keep domain model details with the scenarios and laws.
+   - Review the complete document with the owner. Resolve gaps and corrections against concrete examples. Present the revised document again.
+   - Stop until the owner explicitly confirms that the written feature captures the intended behaviour.
+   - Record the confirmation evidence and exact feature revision in the story’s approved research. Link the evidence from `progress.md`.
+4. Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design) for the confirmed feature.
+   - Identify the technical questions that follow from the confirmed scenarios and laws.
+   - Explore the design direction, governing rules, system boundaries and data models with the owner.
+   - For requested design work, read [Lets Design](../letsdesign/SKILL.md). Establish workbench `design/core/` first, even during a story.
+   - Explore direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+   - Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+   - Embed them with relative image links inside `design/core/` Markdown files and page documents.
+   - Update core themes, `design.json`, `design.md`, and related files as stories evolve.
+   - When the owner requests design work, turn agreed design rules, guidelines, and visual standards into checks under `checks/<xx-check>/`.
+   - Use the [Lets Design check contract](../letsdesign/checks/README.md) and [check index](../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
+   - Discuss one decision at a time. Confirm the decision and reason before moving to the next question.
    - For Rust, follow [Choose the asynchronous runtime](#choose-the-asynchronous-runtime).
+   - If an outcome changes, pause technical exploration. Reopen domain review and obtain explicit confirmation of the revised feature before continuing.
    - Resolve the decisions the plan needs. Record confirmed decisions and their reasons in the story’s research.
+   - Follow [Model approval](#model-approval) for each feature.
    - Close this step before you write or revise the implementation plan.
-5. Write or update the feature plans in the story's `plans/` directory. See [Place and link feature plans](#place-and-link-feature-plans).
-   - Include the design assets and screenshots that the plan requires.
-   - Link the agreed outcomes and approved research. Keep the plan consistent with both.
+5. Write or update each `plans/technicals/<xx-feature>/core.md`. See [Place and link feature plans](#place-and-link-feature-plans).
+   - For stories with design work, link workbench core files and page designs from each technical plan.
+   - Identify each page by its directory name. Map that key to the scenario, check, and story evidence path.
+   - Record future evidence paths as text. Create no `design/` directory until requested, and no evidence directory before verification.
+   - Use the [feature plan template](templates/feature-plan.md). Link the agreed outcomes, approved research and applicable model and database plans.
+   - Check each planned change against these records. Follow [Technical details in the main plan](#technical-details-in-the-main-plan).
    - Record the interface test commitments, budgets, hosts, and evidence in the [acceptance plan](guides/interface-acceptance-plan.md).
    - Get explicit owner approval of the plan before implementation.
    - The owner can explicitly approve implementation when they request the plan update.
 6. For each feature:
-   - Write its executable specification from the agreed feature outcomes.
+   - Write its executable specification from the agreed feature outcomes. Verify the test mappings in the main plan.
+   - Obtain renewed plan approval if the executable specification requires changes to the plan.
    - Give the worker the [protocol boundary contract](story/spec-by-example/SKILL.md#separate-action-observation-and-expectation).
    - Require the worker to [trace each reviewed scenario](story/spec-by-example/SKILL.md#trace-the-boundary-during-review) from the named step through the driver to the observation and assertion.
-   - Use a fresh review agent. Give it the agreed examples, laws, scenarios, research, executable specification, worker trace, and verification skills.
+   - Use a fresh review agent. Give it the agreed examples, laws, scenarios, applicable plans, research, executable specification, worker trace, and verification skills.
    - Require the reviewer to inspect the concrete driver and the helpers in the trace.
    - Reject host operations in steps and business assertions in drivers. Check that the expected values come from the agreed requirements.
    - Fix the reported mismatches.
@@ -215,14 +288,18 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Use the confirmed Rust runtime and its supported test attribute. Recommend Valtron. Use Tokio only after explicit owner selection.
    - Follow the [Rust examples](story/spec-by-example/examples/rust.md) for the scenario receiver, fixture lifecycle and local step definitions.
    - Require step definitions, protocol driver declarations, and observation assertions. Fix unresolved evidence before proceeding.
-   - Get the owner’s agreement on the feature document and executable specification.
+   - Compare the feature, each applicable plan and the executable specification. Resolve any differences with the owner.
+   - Get the owner’s agreement on the feature, all applicable plans and the executable specification.
    - Commit the agreed files.
-   - Record them in the spec lock:
+   - Lock the files together from the repository root. Omit inapplicable model, database and platform paths. Add each applicable platform file.
      ```bash
-     python3 checks/06-spec-lock/check.py lock <repo> .workbenches/<name>/spec-lock.json \
+     python3 .workbenches/<name>/checks/06-spec-lock/check.py lock <repo> .workbenches/<name>/spec-lock.json \
        --session-id <session-id> \
        --approval-quote "<the owner's words that approve the specification>" \
        .workbenches/<name>/stories/<xx-story>/features/<xx-feature>.md \
+       .workbenches/<name>/stories/<xx-story>/plans/data-models/<xx-feature>.md \
+       .workbenches/<name>/stories/<xx-story>/plans/db/<xx-feature>.md \
+       .workbenches/<name>/stories/<xx-story>/plans/technicals/<xx-feature>/core.md \
        <executable specification files>
      ```
    - Commit the lock file with the agreed feature.
@@ -234,6 +311,12 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Include the protocol boundary contract and require the action and observation trace for new or changed implementations.
    - Run the feature checks through a fresh agent. Run the spec-lock check too.
    - Use a fresh reviewer to check changed driver behavior against the protocol and the locked expectations.
+   - Only after page verification, store observed evidence in story `design/screens/evidence/01-pagename/`.
+   - Use the same page key as workbench `design/screens/pages/01-pagename/`. Separate captures into `desktop/` and `mobile/`.
+   - Write `evidence/01-pagename/README.md` with the checks performed. Compare workbench gold-standard references side by side with `desktop/` and `mobile/` captures.
+   - Include `design/references/` assets when used. State that workbench `design/` pages, directions, and core files are the gold standard.
+   - Identify the technical plan and check in the evidence.
+   - Keep the locked plan unchanged.
    - Fix every failure in the system. Never change a locked file to make the implementation pass.
    - If a locked specification cannot pass, stop. Report to the owner that changing the acceptance test would be the only way to make the implementation pass. The owner decides.
    - Rerun the check in a new fresh agent.
@@ -248,23 +331,53 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 
 The `## Checks` table in `STORY.md` lists the story checks. The coordinator also reads the story's `checks/` directory and the workbench `checks/` directory. It runs every check whose trigger applies. A check in a directory does not need a row in the table.
 
+### Model approval
+
+Keep the domain details in `features/<xx-feature>.md`. Exclude all technical details.
+
+1. Identify every model the feature owns or uses from its examples, actions, scope and laws.
+2. If the feature uses models, describe them all in `plans/data-models/<xx-feature>.md` with the [model template](templates/data_model.md).
+   Review fields, types, ownership, relationships, cardinality, lifecycle diagrams and serialization against the scenarios.
+3. If the feature uses a database, use the [database template](templates/db.md) for `plans/db/<xx-feature>.md`.
+   Confirm the storage choice, engine, version and query language with the owner before writing queries.
+   Explain physical connections to earlier features and known future features. Link their records and separate proposals from confirmed requirements.
+   Review concrete definitions, reads and writes. Use native operations when the engine has no statement language.
+   Describe schema evolution, compatibility, migration and recovery.
+4. Omit each inapplicable file and its link. Explain any decision to omit persistent storage in the approved research.
+5. Obtain explicit owner approval of each applicable model and database plan before writing or revising the main technical plan.
+6. Record each approval and the exact revision it covers in the story’s research. Follow [research approval](#10-research-approval).
+
+Only legacy features can retain executable metadata alongside domain content. Preserve their paths and locks on resume.
+Accept legacy mappings only when `plans/technicals/<xx-feature>/` and its `core.md` are absent.
+An older flat plan in `plans/` or `plans/technicals/<xx-feature>.md` does not affect this decision.
+If the feature directory or `core.md` exists, require the executable section in `core.md`. Never split executable evidence across both documents.
+Agree on any revision with the owner first. Follow the [revision rules](#the-specification-is-frozen) for locked records.
+
+### Technical details in the main plan
+
+Use `plans/technicals/<xx-feature>/core.md` after technical discussion and applicable model and database approvals.
+Link the applicable model and database plans.
+Keep core concerns, decisions, choices, goals, rules, tests and verification in `plans/technicals/<xx-feature>/core.md`.
+Add the exact heading `## Executable specification` there. Put acceptance metadata, code and scenario mappings in that section.
+End the section at the next second-level heading or the end of the file.
+Follow the [scenario parity format](templates/checks/scenario-parity/check.md). Keep the agreed Gherkin scenarios in `features/<xx-feature>.md`.
+
 ### Place and link feature plans
 
-Keep every feature technical plan in `stories/<xx-story>/plans/` under the workbench.
-Never put a plan directly in the story root.
-This includes supplementary test and platform plans.
-When practical, use the feature file's name for its main plan. Pair `features/<xx-feature>.md` with `plans/<xx-feature>.md`.
-Give supplementary plans distinct names. For example, use `plans/<xx-feature>-desktop.md`.
+Keep each feature's technical plans in `stories/<xx-story>/plans/technicals/<xx-feature>/`.
+Never put a plan directly in the story root or as a flat file under `plans/technicals/`.
+Use the same feature name for the feature file and its technical directory.
+Pair `features/<xx-feature>.md` with `plans/technicals/<xx-feature>/core.md`.
+Add `mobile.md`, `desktop.md` or `web.md` inside `plans/technicals/<xx-feature>/` only when that platform needs its own concerns and tests.
 
-Link each plan to its feature. Link to the plans from the feature while the feature can still change.
-If the feature is frozen, list the feature and its plans together in an unlocked index. Keep the locked file unchanged.
+Link each plan to its feature. Keep technical references out of `features/<xx-feature>.md`.
+For return links, list the feature and its plans together in an unlocked index.
 Use an existing story or workbench index, or create an index in `plans/` as needed.
 Use the same location rules when you revise plans. Obtain explicit owner approval before implementation.
 
 ### The specification is frozen
 
-An agreed story, example, scenario, feature document, and executable
-specification is the definition of done. The lock records the commit, the git
+The agreed domain records and executable specification define completion. Lock all applicable plans with them to protect the agreed design and test mappings. The lock records the commit, the git
 blob, and the SHA-256 of each file.
 
 - Implementation changes the system until the specification passes.
@@ -272,7 +385,8 @@ blob, and the SHA-256 of each file.
 - Only the owner can revise a story, an example, or a scenario.
 - If a technical choice changes an outcome, return to the story and feature discussion. Show the effect to the owner.
 - The owner must identify the new behaviour or correction and request the revision. Agree the affected examples and scenarios again.
-- Repeat the affected technical discussion and obtain approval of the revised plan. Relock and commit the approved specification.
+- Obtain explicit confirmation of the revised feature. Repeat the affected technical discussion. Obtain fresh approval of each affected model or database plan before revising the main plan.
+- Obtain approval of the revised plan. Commit the approved specification and update its lock.
 - Never relock a change that the owner did not request.
 - A specification that appears wrong goes back to the owner. Report that
   changing the acceptance test would be the only way to make the implementation
@@ -280,13 +394,16 @@ blob, and the SHA-256 of each file.
 - A surviving mutation means the specification does not prove an operation.
   Report it to the owner. Do not change the locked specification.
 
-Run `checks/06-spec-lock/check.py check <repo> .workbenches/<name>/spec-lock.json`
+Run `.workbenches/<name>/checks/06-spec-lock/check.py check <repo> .workbenches/<name>/spec-lock.json`
 at every gate and before every commit that changes the system.
 
 ### Resume a story
 
 Read the agreed story and features, the research notes, and the active step in `progress.md`.
-Check which technical decisions still need agreement and whether the current plan has explicit approval.
+Check the owner’s confirmation evidence against the current feature revision before resuming technical exploration.
+If evidence is missing or outdated, reopen domain review. Record fresh confirmation evidence before continuing.
+Read each applicable model and database plan. Check its approval evidence and consistency with the confirmed feature.
+Read the main plan for technical details and executable mappings. Verify separate approval of the current plan before implementation.
 Resume at the first incomplete step. Use the recorded approvals for completed steps that still apply.
 If new evidence affects a decision, return to that discussion. If it affects an outcome, return to the owner’s story and scenario discussion.
 
@@ -420,7 +537,8 @@ The hook reads the tool input from standard input. It blocks a write to a note u
 - the active unit
 - what is done
 - the current story step and the next action
-- the link to approved research or the approved plan, when available
+- the feature revision and a link to its explicit owner confirmation
+- links to applicable model and database approvals, approved research and approved plans
 - the blockers
 - the last check report
 

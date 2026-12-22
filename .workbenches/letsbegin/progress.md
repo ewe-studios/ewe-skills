@@ -76,3 +76,86 @@ The installer updates the earlier generated workflow and preserves custom workfl
 Independent review finds two cases that compare a value to itself inside parentheses or a block.
 Both cases now fail on the correct line. All three executable Rust features pass.
 All 99 checker tests pass on macOS with Tree-sitter 0.27.0, the Rust grammar 0.24.2 and TypeScript 6.0.3.
+
+## Feature and plan records
+
+[Task 03](tasks/03-feature-models/task.md) completes the [approved feature model plan](plans/feature-models.md).
+The owner approves the plan and implementation.
+
+The owner explicitly confirms the domain description in `features/01-feature.md` before technical exploration.
+The owner approves each applicable model and database plan before the coordinator writes the technical plan.
+
+| Record | Story path | When to include it |
+| --- | --- | --- |
+| Data models | `plans/data-models/01-feature.md` | The feature uses data models. |
+| Database | `plans/db/01-feature.md` | The feature uses a database. |
+| Technical plan | `plans/technicals/01-feature/core.md` | Every new feature needs this plan. Add optional `mobile.md`, `desktop.md` and `web.md` files in the same directory when needed. |
+
+The technical plan contains the executable specification and test mappings.
+The owner approves the technical plan before implementation.
+
+### Independent verification
+
+- All 64 tests pass.
+- The documentation checks cover all 43 documents and 119 links. All pass.
+- All five SQLite blocks pass, including repeat cancellation and rollback.
+- `git diff --check` reports no whitespace errors.
+
+## Story design guidance
+
+[Task 04](tasks/04-story-design/task.md) completes the [story design guidance](../../ewe-skills/skills/letsbegin/guides/story-design.md).
+Stories with design work share core files and page designs.
+The technical plan maps each page key to its scenario and check.
+After verification, the check record links the evidence under the same page key. Locked plans stay unchanged.
+
+### Independent verification
+
+- The layout check confirms the five shared files and matching page keys.
+- All 44 skill documents pass link and code fence checks.
+- The whitespace check passes.
+
+## Lets Design exploration for story designs
+
+The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) now requires [Lets Design](../../ewe-skills/skills/letsdesign/SKILL.md) when design work is requested.
+The [coordinator guide](../../ewe-skills/skills/letsbegin/Coordinator.md), [story skill](../../ewe-skills/skills/letsbegin/story/SKILL.md), [entry skill](../../ewe-skills/skills/letsbegin/SKILL.md), and [README](../../ewe-skills/skills/letsbegin/README.md) link to this requirement.
+The owner explores ideas, directions, and options before approving workbench `design/core/` and `design/screens/pages/<page-key>/`.
+
+## Workbench-root design layout
+
+Shared `design/core/` and `design/screens/pages/01-pagename/` now live at `.workbenches/<workbench>/design/`.
+Design directories are opt-in. Create none in the workbench or story unless the owner explicitly requests design work.
+Workbench `design/core/` holds `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md`.
+The story design guide now uses workbench `design/core/design.json` and `design/core/design.md` as authoritative design records.
+Ideation validates direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+Story `design/` holds focused pointers, optional story-specific tokens, and post-verification `design/screens/evidence/01-pagename/`.
+Both `pages/` and `evidence/` separate captures into `desktop/` and `mobile/` subdirectories.
+The [feature plan template](../../ewe-skills/skills/letsbegin/templates/feature-plan.md) uses `../../../../../design/` for workbench artifacts and `../../../design/` for story evidence.
+
+## Workbench-first startup and design check
+
+The [entry skill](../../ewe-skills/skills/letsbegin/SKILL.md), [coordinator guide](../../ewe-skills/skills/letsbegin/Coordinator.md), [README](../../ewe-skills/skills/letsbegin/README.md), and [story skill](../../ewe-skills/skills/letsbegin/story/SKILL.md) record two owner rules.
+After the owner gives the goal, create `.workbenches/<name>/` and `.agentbench/<name>/` in the assigned worktree branch.
+Push the branch and open a pull request to merge those initial records into `master` first.
+Do not ask story questions before setup completes.
+Ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+Use the chosen story to prime all later questions.
+During story ideation, ask explicitly whether the story has a design need.
+Create no `design/` directory or files unless the owner says yes.
+
+## Embedded design visuals and side-by-side evidence README
+
+The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) and related guides add two owner rules.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links inside `design/core/{design.md, style.md, direction.md, principles.md}` and page documents under `01-pagename/`.
+Write `README.md` inside story `design/screens/evidence/01-pagename/` after verification.
+Record each check performed and compare workbench gold-standard references side by side with `desktop/` and `mobile/` captures.
+State clearly that workbench `design/` pages, directions, and core files are the gold standard.
+[Lets Design](../../ewe-skills/skills/letsdesign/SKILL.md) records the same storage rule.
+
+## Design rules as runnable checks
+
+The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) and related guides now require runnable checks for agreed design rules, guidelines, and visual standards.
+Shared checks live in workbench `checks/<xx-check>/`, and story-scoped checks live in story `checks/<xx-check>/`.
+Create design checks only when the owner explicitly requests design work.
+Each guide links to the [Lets Design check contract](../../ewe-skills/skills/letsdesign/checks/README.md) and [check index](../../ewe-skills/skills/letsdesign/checks/index.md).
+The guides also note that related `ewe_platform` projects build dedicated tooling for stronger control and inspection capabilities.

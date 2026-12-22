@@ -56,9 +56,13 @@ Then:
 1. Read [Coordinator.md](Coordinator.md). Follow it.
 2. Read [skills.md](skills.md). It lists every skill, its path, and when to use it.
 3. Find the workbench in `.workbenches/`.
-4. For new work only, create missing records from `templates/` with the steps in `Coordinator.md`.
-5. Read `WORKBENCH.md`, `progress.md`, and `learnings.md`.
-6. Tell the owner the next unit and the checks it needs. For an active story, follow the [resume steps](Coordinator.md#resume-a-story).
+4. For new work, create `.workbenches/<name>/` from `templates/` and `.agentbench/<name>/` in the assigned worktree branch.
+5. Push that branch. Create a pull request to merge those initial records into `master` first.
+6. Read `WORKBENCH.md`, `progress.md`, and `learnings.md`.
+7. Do not ask story questions before setup is complete.
+8. For new work, ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+9. Use the chosen story to prime all later questions.
+10. For an active workbench, tell the owner the next unit and its checks. Follow the [resume steps](Coordinator.md#resume-a-story).
 
 ## The three units
 
@@ -71,6 +75,69 @@ Then:
 The coordinator decides the order. It runs a task before the stories that depend on it.
 It runs a check after each feature and after each story. A fresh agent runs every check.
 
+## Layout
+
+Each workbench uses this layout. Create `design/` only when the owner requests design work.
+
+```text
+.workbenches/<workbench>/
+├── WORKBENCH.md
+├── GOAL.md
+├── RELEASE.md
+├── progress.md
+├── learnings.md
+├── spec-lock.json
+├── design/  (only when the owner requests design work)
+│   ├── core/
+│   │   ├── design.json
+│   │   ├── design.md
+│   │   ├── theme.json
+│   │   ├── tokens.json
+│   │   ├── style.md
+│   │   ├── direction.md
+│   │   └── principles.md
+│   ├── references/  (visual references and screenshots)
+│   └── screens/
+│       └── pages/
+│           └── 01-pagename/
+│               ├── desktop/
+│               └── mobile/
+├── stories/
+│   └── <xx-story>/
+│       ├── STORY.md
+│       ├── features/
+│       │   └── 01-feature.md
+│       ├── research/
+│       │   └── 01-research.md
+│       ├── plans/
+│       │   ├── data-models/
+│       │   │   └── 01-feature.md  (only for features with models)
+│       │   ├── db/
+│       │   │   └── 01-feature.md  (only for features that use a database)
+│       │   └── technicals/
+│       │       └── 01-feature/
+│       │           ├── core.md
+│       │           ├── mobile.md  (only when mobile concerns apply)
+│       │           ├── desktop.md  (only when desktop concerns apply)
+│       │           └── web.md  (only when web concerns apply)
+│       ├── design/  (only when the owner requests design work; focused pointers to workbench design/)
+│       │   └── screens/
+│       │       └── evidence/  (only after verification)
+│       │           └── 01-pagename/
+│       │               ├── README.md
+│       │               ├── desktop/
+│       │               └── mobile/
+│       └── checks/
+│           └── <xx-check>/{check.md, scripts/, tools/}
+├── tasks/
+│   └── <xx-task>/{task.md, scripts/, tools/}
+├── checks/
+│   └── <xx-check>/{check.md, scripts/, tools/}
+└── tools/
+    ├── checks/
+    └── <shared scripts>
+```
+
 ## Guides
 
 These guides go deeper on one topic. Read the guide when the unit touches that topic and you need help, or guidance to think properly, else do not read it, identify if its really useful for what you are about to do or your thinking.
@@ -78,18 +145,54 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 | Guide | Use when |
 | --- | --- |
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
+| [Story design](guides/story-design.md) | Organize workbench core and page designs, story pointers, and verification evidence when the owner requests design work. |
 | [Interface acceptance plan](guides/interface-acceptance-plan.md) | Agree the tests, performance budgets, and evidence for an interface feature. |
 | [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
 
 ## Story decisions and plan approval
 
-Agree the story, features, and scenarios with the owner.
-Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) after agreement on the outcomes.
-Discuss one design decision per exchange. Put confirmed choices and their reasons in the story’s approved research.
-After the required decisions are settled, write feature technical plans in the story’s `plans/` directory.
+Explore the domain with the owner. Agree on examples, laws and observable outcomes.
+Write each new feature in `features/<xx-feature>.md`. Keep its domain model details there.
+Exclude technical details from the feature. Use existing story directories without feature subdirectories.
+Review the written feature with the owner. Resolve gaps and present corrections.
+Wait for explicit owner confirmation of the documented feature before technical exploration.
+Record confirmation evidence for that revision. On [resume](Coordinator.md#resume-a-story), verify the evidence before continuing.
+Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design). Identify the technical questions that follow from the confirmed feature.
+Explore the design direction, governing rules, boundaries and data models one decision at a time.
+Record confirmed choices and reasons in approved research.
+If outcomes change, reopen domain review. Obtain explicit confirmation of the revised feature before continuing.
+When the feature uses models, describe them in `plans/data-models/<xx-feature>.md` with the [model template](templates/data_model.md).
+When it uses a database, use the [database template](templates/db.md) for `plans/db/<xx-feature>.md`.
+Record the engine, physical connections, storage definitions, queries and schema changes in that database plan.
+Omit each inapplicable file. Obtain explicit owner approval of each applicable plan before writing or revising the main technical plan.
+Resolve all required design decisions. Use the [feature plan template](templates/feature-plan.md) for `plans/technicals/<xx-feature>/core.md`.
+Add `mobile.md`, `desktop.md` or `web.md` inside `plans/technicals/<xx-feature>/` only for platform concerns and their tests.
 Use the [plan placement and link rules](Coordinator.md#place-and-link-feature-plans).
+Keep verification details in that plan. Use `## Executable specification` for acceptance metadata, code and test mappings.
+The section ends at the next second-level heading or the end of the file.
 Record acceptance and performance test commitments with the [interface acceptance plan](guides/interface-acceptance-plan.md).
 Get explicit owner approval before implementation.
+
+## Story design
+
+When you ideate a story, ask the owner explicitly whether the story has a design need.
+Create no `design/` directory or files in the workbench or story unless the owner says yes.
+Follow the [workbench layout](Coordinator.md#3-workbench-layout) and the [story design guide](guides/story-design.md).
+Read and follow [Lets Design](../letsdesign/SKILL.md) to establish workbench `design/core/` first when the owner is ready.
+Explore direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+Wait for owner approval before finalizing workbench `design/core/` and `design/screens/pages/01-pagename/`.
+Keep `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in workbench `design/core/`.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links inside `design.md`, `style.md`, `direction.md`, `principles.md`, and page documents under `01-pagename/`.
+Update those core files as stories evolve.
+Store intended page designs under workbench `design/screens/pages/01-pagename/` with `desktop/` and `mobile/` subdirectories.
+Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
+Link applicable workbench designs from each technical plan. Map the page key to its check and story evidence path.
+Only after verification, create story `design/screens/evidence/01-pagename/` with `README.md`, `desktop/`, and `mobile/`.
+In `README.md`, record the checks and compare workbench gold-standard references side by side with the captured screenshots.
+State that workbench `design/` pages, directions, and core files are the gold standard.
+When requested, turn agreed design rules, guidelines, and visual standards into runnable checks under workbench or story `checks/<xx-check>/`.
+Use the [Lets Design check contract](../letsdesign/checks/README.md) and [check index](../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
 
 ## Story acceptance boundaries
 

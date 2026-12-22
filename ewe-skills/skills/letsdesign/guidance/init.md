@@ -234,11 +234,13 @@ Summarize captured and deliberately undecided facts. Do not offer `DESIGN.md`
 merely because it is missing.
 
 Tell the user once which files to commit: `PRODUCT.md`, `DESIGN.md`,
-`.impeccable/config.json`, `.impeccable/surfaces/`, `.impeccable/design.json`,
+`.impeccable/config.json`, `.impeccable/surfaces/`,
+`.workbenches/<workbench>/design/core/design.json`,
 `.impeccable/live/config.json`, and `.impeccable/critique/ignore.md`. A blanket
 `.impeccable/` ignore hides them from teammates and other worktrees. The
 runtime directories ignore themselves, and `.impeccable/config.local.json`
-stays on the developer's machine.
+stays on the developer's machine. Do not create any `design/` files unless the
+user asks for a design.
 
 Recommend the next action from the actual project state:
 

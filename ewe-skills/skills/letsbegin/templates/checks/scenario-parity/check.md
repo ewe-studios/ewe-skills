@@ -41,14 +41,19 @@ See the [Rust examples](../../../story/spec-by-example/examples/rust.md) for lif
 - The Given step establishes or verifies context. The When step performs an action through the protocol driver.
 - The Then step asserts the observable result. Include driver declarations, concrete driver implementations, and the code that obtains the result.
 
-Put inline Rust, Python or TypeScript executable specifications in matching fenced code blocks.
-For a separate source file, declare its repository-relative path in the feature:
+Keep only domain content in `features/<xx-feature>.md`.
+Add the exact heading `## Executable specification` in the same story’s `plans/technicals/<xx-feature>/core.md`.
+Keep platform-specific technical concerns and tests in sibling `mobile.md`, `desktop.md`, and `web.md` files only when needed.
+Put all acceptance metadata, executable code and test mappings under this heading.
+The section ends at the next second-level heading or the end of the file.
+Put inline Rust, Python or TypeScript executable specifications in matching fenced code blocks in that plan.
+For a separate source file, declare its repository-relative path in the plan.
 
 ```yaml
 acceptance-source: tests/ownership_spec.rs
 ```
 
-Map each scenario to its executable test in the feature.
+Map each scenario to its executable test in the main plan.
 
 | Scenario | Test |
 | --- | --- |
@@ -97,6 +102,13 @@ Run from the repository root. Check a feature before locking its specification.
 python3 -B .workbenches/<name>/checks/03-scenario-parity/check.py \
   .workbenches/<name>/stories/<xx-story>/features/<xx-feature>.md
 ```
+
+The checker supports combined scenarios and executable mappings only for legacy features.
+Accept legacy mappings only when `plans/technicals/<xx-feature>/` and its `core.md` are absent.
+An older flat plan in `plans/` or `plans/technicals/<xx-feature>.md` does not affect this decision.
+If the feature directory or `core.md` exists, require the `## Executable specification` section in `core.md`.
+The check rejects executable evidence in both the feature and `core.md`. Keep all new executable evidence in `core.md`.
+Story and workbench checks count each feature once. They skip model, database and platform plan files.
 
 Check all features in a story.
 

@@ -75,7 +75,7 @@ test("Establish owner rejects second owner", async () => {
 });
 ```
 
-If the feature links an external file, map the scenario to `establish_owner_rejects_second_owner`.
+If the plan links an external file, map the scenario to `establish_owner_rejects_second_owner`.
 Supply the application driver's implementation and the step definitions through relative source imports.
 Run the actual tests separately from the source check.
 

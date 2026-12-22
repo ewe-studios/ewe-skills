@@ -1,6 +1,6 @@
 # Code layout
 
-Use this table in each feature. State the file for each item.
+Use this table in `plans/technicals/<xx-feature>/core.md`. Keep all code and test details out of `features/<xx-feature>.md`. State the file for each item.
 
 | Item | Where | Why |
 | --- | --- | --- |
@@ -11,12 +11,12 @@ Use this table in each feature. State the file for each item.
 | Protocol trait | `tests/protocol_drivers/` | The test seam. It defines the state the specification observes. |
 | Protocol driver | `tests/protocol_drivers/` | The test adapter. It drives the system under test. |
 | Spec struct and `#[scenario]` methods | `tests/` | The executable specification. |
-| DSL structs | `tests/` | The test's business language. |
+| Domain-specific language (DSL) structs | `tests/` | The test's business language. |
 | Test actor names (for example `Actor::Lee`) | `tests/` | Test data. The test maps each name to a production identifier. |
 | Test values (secrets, addresses, ids) | `tests/` | Test data. |
 | [Alias capability](../story/spec-by-example/capabilities/alias.md) | `ewe_specs` (Rust), test support module (Python) | Standard test data unique in the run. Do not copy it. |
 | Service-only tests | `tests/` | Unit or integration tests. |
-| External-system port trait | `src/` | The production boundary for a system outside the SUT. |
+| External-system port trait | `src/` | The production boundary for a system outside the system under test. |
 | External-system stub | `tests/stubs/` | The test adapter. It records requests and returns a programmed response. |
 
 `src/` holds production code only. It has no `#[scenario]`, no `#[specification]`,
@@ -26,7 +26,7 @@ no protocol trait, no protocol driver, no DSL, and no test values.
 Put the protocol trait and each protocol driver in `tests/protocol_drivers/`, one file per protocol.
 The spec and its DSL stay in `tests/`.
 
-Show the code in four blocks. Label each block with its path.
+Under `## Executable specification` in `plans/technicals/<xx-feature>/core.md`, show the code in four blocks. Label each block with its path.
 
 ### `src/`
 
@@ -61,7 +61,7 @@ implements the protocol trait. The protocol trait may extend the service trait.
 Each test creates its own data. It does not share writable data with another test.
 The DSL aliases each value, so the same test passes twice against the same system.
 Tests must pass in parallel. Do not clean up after a test; use a fresh alias in the next run.
-State the isolation entity in the feature `## Scope` section: a new tenant, a new account, a new platform.
+Identify the isolation entity in the verification section of `plans/technicals/<xx-feature>/core.md`. Examples include a new tenant, account or platform.
 
 ## Protocol driver contract
 

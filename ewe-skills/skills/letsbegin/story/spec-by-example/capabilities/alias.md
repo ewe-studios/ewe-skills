@@ -246,5 +246,5 @@ secret = alias.secret()
 1. Choose the Rust alias type from the table above. Define it once in Python. Do not copy it into each feature.
 2. Create the alias in the DSL. Do not let the scenario choose the concrete value.
 3. Keep shared data isolated even when a repeated seed produces the same identity.
-4. State the isolation entity in the feature `## Scope` section: a new tenant, a new account, or a new platform.
+4. Name the isolation entity in the feature plan. Examples include a new tenant, account or platform.
 5. Use `ctx.alias` for a stable value and `ctx.unique` for a fresh value when the test owns a `Ctx`.

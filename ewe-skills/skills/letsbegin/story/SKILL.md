@@ -9,6 +9,7 @@ metadata:
 
 The coordinator loads this skill for a story. The workbench is `.workbenches/<name>/`.
 All paths in this file are relative to the workbench root. Do not create the workbench here.
+Confirm that workbench setup and the initial pull request to `master` are complete before story questions.
 The coordinator owns the order and the checks. This skill owns the story discussion and the records.
 
 Help the owner explain what they want to make possible. Start with their words and their experience.
@@ -23,15 +24,18 @@ The story moves from the vague to the concrete in this order:
 4. Activities: the groups of narratives that serve one purpose.
 5. Behaviours: what the system does to make the outcome possible.
 6. Features: the state, the laws, and the scenarios for a group of behaviours.
-7. Technical discussion: the owner and coordinator agree on the design choices that support the outcomes.
-8. Feature plans: the owner approves the plans and their design assets. Keep the plans in the story’s `plans/` directory.
-9. Executable specification: the scenarios, run as tests.
-10. Protocol driver: the adapter that connects the executable specification to the system.
+7. Feature review: the owner reads and explicitly confirms the complete feature document.
+8. Technical discussion: the owner and coordinator agree on the design choices that support the outcomes.
+9. Data models: the owner approves the complete technical model file when the feature uses models.
+10. Database plans: the owner approves the database plan when the feature uses a database.
+11. Feature plans: the owner approves the plans and their design assets. Keep the plans in the story’s `plans/` directory.
+12. Executable specification: the scenarios, run as tests.
+13. Protocol driver: the adapter that connects the executable specification to the system.
 
 The executable specification has one Cargo target and one host module for each required host.
 Use the Hello acceptance suite as the pattern.
 Read [spec-by-example](spec-by-example/SKILL.md), section "One target and one host module for each host".
-Register the target in the feature metadata and map each scenario to each host test.
+Register the target in the feature plan and map each scenario to each host test.
 Run scenario parity and record the evidence for each host.
 Every required host runs on the machine that owns it: this Mac for macOS, iOS and Android; Dark Tower for Linux and Windows.
 A subset run on one machine is not evidence for another host.
@@ -80,7 +84,7 @@ The owner can agree with or correct each suggested answer.
 Treat every suggested or default answer as provisional until the owner confirms it.
 When the owner's intent is unknown, ask one open question and wait.
 Let the owner describe the outcome in their own words before you offer choices or defaults.
-After the outcome is clear, use evidence to explain technical choices in the technical discussion.
+Wait for explicit owner confirmation of the written feature before you explore technical choices.
 Record the agreed item and finish the current scope before you start the next scope.
 If new facts change a decision, discuss the change with the owner. Revise affected records when you agree again.
 
@@ -120,10 +124,15 @@ We want to borrow tools from each other so we can do occasional jobs without eac
 
 Review the proposed wording with the owner in conversation. Ask whether it captures what they want.
 Write `GOAL.md` after you agree on the goal. Then start the first story discussion.
+If the owner has not yet chosen a focus story, ask: **"Whats the first story, to focus on based on the goal here, tell me so we can start?"**
+Wait for the owner to name the focus story before asking story questions.
 
 ## Give each want an example
 
 A story is a vague goal or wish. It needs an example to make it concrete.
+Start with the focus story that the owner named. Use it to prime each question.
+During story ideation, ask explicitly: **Does this story need a design?**
+Create no `design/` directory or files unless the owner says yes.
 Discuss one want with the owner. Ask for a concrete example: who wanted what, what happened, and in what order.
 Write the example story in the owner's words first. Do not split it into parts yet.
 
@@ -205,7 +214,7 @@ Return to the original story and check its starting conditions with the owner.
 ## Follow the story and feature process
 
 Load [spec-by-example/SKILL.md](spec-by-example/SKILL.md) when you write the story and its features.
-It writes `STORY.md` and each feature document in the story's `features/` directory.
+Keep `STORY.md` at the story root. Keep each feature document directly under `features/`.
 
 ## Write the story before its features
 
@@ -221,8 +230,12 @@ Ask what changes for that person and what must stay true. Use their answers to d
 For example, “As a tool owner, I want to know who has my drill until I get it back.”
 The borrower changes when the owner lends the drill. The drill still belongs to the same owner.
 
-Keep each feature document in `stories/<number>-<scope>/features/`. Name each one `<number>-<feature>.md`.
-Keep all feature technical plans, including test and platform plans, in that story's `plans/` directory.
+Write each new feature in `stories/<number>-<scope>/features/<number>-<feature>.md`.
+Describe all model details there in domain terms. Group plans by purpose under the story’s `plans/` directory.
+Use the same name for the feature file and its technical directory. For example, pair `features/01-feature.md` with `plans/technicals/01-feature/core.md`.
+Use `plans/data-models/01-feature.md` only when models apply. Use `plans/db/01-feature.md` only when a database applies.
+Use `mobile.md`, `desktop.md` and `web.md` inside `plans/technicals/01-feature/` for platform concerns and their tests when needed.
+Keep existing locks in place unless the owner requests a revision.
 Follow the [plan placement and link rules](../Coordinator.md#place-and-link-feature-plans).
 Keep their supporting evidence in `research/`.
 Keep the story's checks in `stories/<number>-<scope>/checks/`.
@@ -243,7 +256,7 @@ If the story says “platform owner,” first ask, “What is a platform in this
 Discuss the term before you continue with any scenario that depends on it.
 Include the shared definition when you record the story.
 
-Start each feature description with `Context:` directly below the feature title.
+Start each feature description with `## Context` directly below the feature title.
 Use plain sentences before any background, rule, or scenario. Include the agreed meanings the reader needs for that feature.
 When you agree that a definition changes, update the story and every feature that uses it.
 
@@ -292,12 +305,34 @@ Feature: Lend a tool
       And Lee still owns it
 ```
 
+## Confirm the written feature
+
+1. Finish exploring the feature with the owner. Resolve open questions about the outcome, limits and failure cases.
+2. Write the complete feature document in domain terms. Include the agreed actions, models, rules and scenarios.
+3. Give the owner the file to read. Ask **Does this document describe the complete feature as you intend it?**
+4. Wait for explicit confirmation of that revision. Earlier agreement on examples alone does not confirm the document.
+5. Address owner corrections and present the revised feature again. Stop here until the owner confirms it.
+
+Before confirmation, use examples and observable evidence to clarify the outcome.
+Defer code inspection, technical research, design proposals and technical questions until confirmation.
+
 ## Discuss the technical design
+
+Start only after the owner reads and explicitly confirms the documented feature.
+Explore one technical question at a time. Compare possible directions and their trade-offs.
+For requested design work, read and follow [Lets Design](../../letsdesign/SKILL.md) to explore ideas and options.
+Establish workbench `design/core/` first, even when ideation starts during a story.
+Use reference images or simple HyperText Markup Language (HTML) demo pages and prototypes to validate direction.
+Store screenshots and visual assets beside the design Markdown file or in workbench `design/references/`.
+Embed them with relative image links in `design/core/` Markdown files and page documents.
+Update core themes, `design.json`, `design.md`, and related files as stories evolve.
+Define each boundary and who can change each fact.
+For each boundary, agree on what must happen, what must never happen and why.
+Apply these rules to technical models, storage and failure handling.
+Keep confirmed decisions and reasons in approved research. Apply them in the existing plan files.
 
 For Rust, follow the [runtime selection rules](../Coordinator.md#choose-the-asynchronous-runtime) during this discussion.
 Recommend Valtron. Ask only when the choice is open, the records conflict, or the owner requests a change.
-
-Hold this discussion with the owner after you agree the story, features, and scenarios.
 Complete the discussion before you write or revise an implementation plan.
 The coordinator presents the evidence and guides the discussion. The owner makes the decision.
 This step connects each design choice to an agreed outcome. It gives the owner time to understand its effects before they approve a plan.
@@ -315,7 +350,13 @@ For each decision:
 6. Confirm the decision and its reason with the owner. Pause on unresolved decisions that the plan requires.
 7. Summarize the agreed decision in the story's research. Follow the [research approval rule](../Coordinator.md#10-research-approval).
 
-For example, the agreed outcome says, “When I select a thumbnail, the gallery shows that image.”
+For example, the owner reads and confirms the lending feature above.
+Only then ask **Which part of the system can change possession when Jo borrows the drill?**
+A loan must change possession and must never transfer ownership. Lee still owns the drill.
+Compare one writer with separate updates to the loan and tool records. Explain how a partial failure affects each option.
+Resolve this boundary before choosing the storage design.
+
+In another example, the agreed outcome says, “When I select a thumbnail, the gallery shows that image.”
 The code review finds that both panels can use the same image identifier.
 A shared selection gives both panels one value. Separate selections need extra updates to keep the panels in agreement.
 Recommend shared selection because one update can reach both panels.
@@ -323,15 +364,71 @@ Ask **Where should the gallery keep the current selection so both panels stay in
 If the owner confirms that a shared view service owns selection, record that choice and its reason in the research note.
 Keep the story and scenario in the language of the person's experience.
 
-On resume, read the agreed outcomes and approved research. Continue with the first unresolved decision that affects the plan.
+On resume, verify explicit confirmation of the current feature first. If evidence is missing, repeat feature review.
+Read the agreed outcomes and approved research. Continue with the first unresolved decision that affects the plan.
 If evidence changes a design choice, return to this discussion. Update its research after the owner confirms the change.
-If the choice changes an outcome, return to the story and scenario discussion first. Follow the owner-only revision and lock rules.
-Use the agreed choices to write the feature plans in the story's `plans/` directory.
-Get explicit owner approval before implementation.
+If the choice changes an outcome, return to the story and scenario discussion first. Follow the owner-only revision and lock rules. Obtain fresh confirmation of the revised feature before resuming technical work.
+
+## Review data models before planning
+
+1. Identify every model the feature owns or uses from its scope, actions, laws and scenarios.
+2. Keep the agreed model details in the feature document. If no model applies, omit the model file and its link.
+3. Otherwise, use the [data model template](../templates/data_model.md) for `plans/data-models/<number>-<feature>.md`.
+4. Expand every model in that file. Link to its feature. Describe serialization, compatibility and model evolution.
+5. Compare fields, relationships and transitions with the agreed success and failure cases.
+6. Resolve differences with the owner. Obtain explicit owner approval of the complete model file before writing or revising the plan.
+
+For example, a loan connects one borrower to one tool. A tool has at most one active loan.
+A second loan request fails while Jo holds the drill. The original loan and the tool owner stay the same.
+Check that both documents preserve these rules.
+
+## Agree on storage
+
+Discuss storage with the owner during technical design, one decision at a time.
+When a database applies, use the [database template](../templates/db.md) for `plans/db/<number>-<feature>.md`.
+Otherwise, explain the storage decision in approved research. Omit the database plan and its link.
+
+1. Identify which existing features supply, read or change each model. Check their code, schemas and agreed rules.
+2. Identify future features that depend on the same data. Link their agreed outcomes and access needs.
+3. Separate confirmed dependencies from proposals. Never treat a possible future use as a requirement.
+4. Agree on what must survive a restart. For temporary models, explain why persistence is unnecessary and when data expires.
+5. For each database, compare storage families. Confirm the family, engine, version and applicable query dialect before writing queries.
+6. Record the choice and its reason in approved research. Resolve conflicts with existing features before plan approval.
+7. In the database plan, show the schema and read and write queries for the agreed engine and version.
+8. For stores without a query language, show the native data layout and equivalent operations.
+9. Link each operation to a scenario. Show inputs, expected results and the effect of failure.
+
+For example, a loan request reads the active loan for a drill. Two neighbours can request the same drill together.
+Show how the write permits only one active loan. Check that the next read returns the successful borrower.
+Describe database migration and rollback in the database plan. Keep only the observable result in the feature document.
+Obtain explicit owner approval of the database plan before writing or revising the main plan.
+
+## Write the feature plan
+
+Use the [feature plan template](../templates/feature-plan.md) for `plans/technicals/<number>-<feature>/core.md` under the story.
+Add `mobile.md`, `desktop.md` or `web.md` in the same directory only when that platform needs its own concerns and tests.
+Start only after the owner explicitly approves each applicable model and database plan. Use the approved research.
+Describe the code layout in the plan. Put acceptance metadata and test mappings under `## Executable specification` in the main plan.
+Link to the feature and each applicable model and database plan. Keep technical references out of the feature document.
+For requested interface changes, follow the [story design guide](../guides/story-design.md).
+Use [Lets Design](../../letsdesign/SKILL.md) to explore design ideas and options before owner approval.
+Create no `design/` directory unless the owner explicitly requests design work.
+Keep shared files in workbench `design/core/`. Map scenarios to workbench `design/screens/pages/01-pagename/` with `desktop/` and `mobile/` folders.
+Embed visual assets stored beside design Markdown or in workbench `design/references/` inside `design/core/` and page documents.
+Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
+When requested, turn agreed design rules, guidelines, and visual standards into runnable checks under workbench or story `checks/<xx-check>/`.
+Use the [Lets Design check contract](../../letsdesign/checks/README.md) and [check index](../../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
+Reserve story `design/screens/evidence/01-pagename/` with `README.md`, `desktop/`, and `mobile/` for actual verification results.
+In `README.md`, document checks and compare workbench gold-standard references side by side with captured screenshots.
+State that workbench `design/` pages, directions, and core files are the gold standard.
+Get explicit owner approval of the plan and design assets before implementation.
+After scenario parity passes, lock the feature, main plan, applicable model and database plans and executable specification together.
+For an owner request that changes a model or database decision, apply the revision rules.
+Repeat each affected approval before revising the main plan. Obtain approval of the revised plan before implementation.
 
 ## Place research with the story
 
-Agree on the goal and focus of the story before you inspect code. Use research as evidence for the current question.
+Start code inspection and technical research only after [feature confirmation](#confirm-the-written-feature). Use evidence for the current question.
 Share the findings in conversation. Use a concrete example from the story to explain what the evidence shows and why it matters.
 Discuss each doubt or correction with the owner. Wait for confirmation of the understanding and the decision.
 Get approval for the research note under the [quote and hash check](../Coordinator.md#10-research-approval).

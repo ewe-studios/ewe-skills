@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_scenario_parity import GHERKIN, PYTHON, RUST
+from test_scenario_parity import CHECK, GHERKIN, PYTHON, RUST
 
 
 INSTALL = Path(__file__).resolve().parents[1] / "templates/install_scenario_parity.py"
@@ -29,6 +29,7 @@ class InstallScenarioParityTests(unittest.TestCase):
         (self.workbench / "WORKBENCH.md").write_text("# Example\n")
         self.feature = self.workbench / "stories/01-owner/features/01-owner.md"
         self.feature.parent.mkdir(parents=True)
+        self.plans = self.workbench / "stories/01-owner/plans"
         self.gate = self.root / ".workbenches/scenario_gate.py"
         self.hook = self.root / ".git/hooks/pre-commit"
 
@@ -116,28 +117,146 @@ class InstallScenarioParityTests(unittest.TestCase):
         unrelated.write_text("working")
         self.git("commit", "-m", "Accept staged feature")
 
+    def planned_feature(self, name):
+        feature = self.feature.parent / f"{name}.md"
+        feature.write_text(GHERKIN)
+        plan = self.plans / "technicals" / name / "core.md"
+        plan.parent.mkdir(parents=True, exist_ok=True)
+        plan.write_text(f"## Executable specification\n```python\n{PYTHON}\n```\n")
+        return feature
+
+    def optional_plans(self, name):
+        model = self.plans / "data-models" / name
+        database = self.plans / "db" / name
+        model.parent.mkdir()
+        database.parent.mkdir()
+        model.write_text("# Models\n## Owner\n## Account\n")
+        database.write_text("# Storage")
+        return model, database
+
+    def test_plan_supplies_all_test_evidence(self):
+        self.install()
+        feature = self.planned_feature("01-owner")
+        plan = self.plans / "technicals/01-owner/core.md"
+        plan.unlink()
+        self.check(expected=1)
+        desktop = plan.with_name("desktop.md")
+        desktop.write_text(f"## Executable specification\n```python\n{PYTHON}\n```\n")
+        self.check(expected=1)
+        desktop.write_text("# Desktop notes\n")
+        plan.write_text(GHERKIN)
+        self.check(expected=1)
+        (self.root / "test_owner.py").write_text(PYTHON)
+        metadata = "## Executable specification\nacceptance-source: test_owner.py\n"
+        mapping = "| Establish owner rejects second owner | `test_establish_owner_rejects_second_owner` |\n"
+        plan.write_text("```rust\nexample\n```\n" + metadata + mapping + "## Risks\n| Name | `test` |\n")
+        self.check()
+        for platform in ("mobile.md", "web.md"):
+            plan.with_name(platform).write_text(f"# {platform}\nPlatform tests.\n")
+        self.check()
+        plan.write_text(metadata + mapping.replace("Establish owner", "Different outcome"))
+        self.check(expected=1)
+        plan.write_text(metadata + mapping)
+        feature.write_text(GHERKIN.replace("keeps the first owner", "allows another claim"))
+        self.check(expected=1)
+        for evidence in (metadata, "```sql\nSELECT 1;\n```\n", "```python\nprint(1)\n```\n"):
+            with self.subTest(evidence=evidence):
+                feature.write_text(GHERKIN + evidence)
+                self.check(expected=1)
+        feature.write_text(GHERKIN)
+        for heading in ("", "## Executable specification\n## Executable specification\n"):
+            with self.subTest(heading=heading):
+                plan.write_text(heading + "acceptance-source: test_owner.py\n" + mapping)
+                self.check(expected=1)
+
+    def test_mixed_layout_checks_only_features(self):
+        self.write_feature()
+        first = self.planned_feature("02-first")
+        second = self.planned_feature("03-second")
+        self.optional_plans(first.name)
+        (self.plans / "technicals/02-first/desktop.md").write_text("# Desktop plan")
+        (self.plans / "technicals/02-first/mobile.md").write_text("# Mobile plan")
+        (self.plans / "technicals/02-first/web.md").write_text("# Web plan")
+        legacy = self.plans / "01-owner.md"
+        legacy.write_text("# Legacy plan")
+        flat_technical = self.plans / "technicals/01-owner.md"
+        flat_technical.write_text("# Ignored flat plan")
+        for root, count in ((first, 1), (second, 1), (first.parent, 3),
+                            (first.parents[1], 3), (self.workbench, 3)):
+            with self.subTest(root=root):
+                result = self.command(sys.executable, "-B", CHECK, root)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(f"checked {count} feature files", result.stdout)
+        for path in (first, self.feature):
+            with self.subTest(invalid=path):
+                original = path.read_text()
+                path.write_text("# Missing scenarios")
+                result = self.command(sys.executable, "-B", CHECK, self.workbench)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(str(path), result.stdout)
+                path.write_text(original)
+        technical = self.plans / "technicals" / legacy.stem / "core.md"
+        technical.parent.mkdir(parents=True)
+        technical.write_text("# Missing section")
+        result = self.command(sys.executable, "-B", CHECK, self.workbench)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Executable specification", result.stdout)
+        technical.write_text(f"## Executable specification\n```python\n{PYTHON}\n```\n")
+        result = self.command(sys.executable, "-B", CHECK, self.workbench)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(str(self.feature), result.stdout)
+
+    def test_staged_plan_uses_exact_name(self):
+        self.install()
+        self.planned_feature("01-owner")
+        plan = self.plans / "technicals/01-owner/core.md"
+        model, database = self.optional_plans("01-owner.md")
+        wrong_dir = self.plans / "technicals/02-other/core.md"
+        wrong_dir.parent.mkdir(parents=True)
+        flat = self.plans / "technicals/01-owner.md"
+        sibling = plan.with_name("desktop.md")
+        for other in (model, database, self.plans / "01-owner.md", flat, sibling, wrong_dir):
+            other.write_text(plan.read_text())
+        plan.unlink()
+        self.stage()
+        plan.write_text(model.read_text())
+        self.check()
+        self.check("--index", expected=1)
+
     def test_lock_still_checks_staged_snapshot(self):
         self.install()
         self.write_feature()
+        planned = self.planned_feature("02-owner")
+        plan = self.plans / "technicals/02-owner/core.md"
+        desktop = plan.with_name("desktop.md")
+        desktop.write_text("# Desktop concerns\n")
+        model, database = self.optional_plans("02-owner.md")
+        test = self.root / "test_owner.py"
+        test.write_text(PYTHON)
         self.stage()
-        self.git("commit", "-m", "Freeze valid feature")
-        relative = self.feature.relative_to(self.root).as_posix()
-        record = {
-            "version": 1,
-            "specifications": [{
+        self.git("commit", "-m", "Freeze valid features")
+        paths = (self.feature, planned, model, database, plan, desktop, test)
+        entries = []
+        for path in paths:
+            relative = path.relative_to(self.root).as_posix()
+            entries.append({
                 "path": relative,
                 "commit": self.git("rev-parse", "HEAD"),
                 "blob": self.git("rev-parse", f"HEAD:{relative}"),
-                "sha256": hashlib.sha256(self.feature.read_bytes()).hexdigest(),
-            }],
-        }
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            })
+        record = {"version": 1, "specifications": entries}
         (self.workbench / "spec-lock.json").write_text(json.dumps(record))
         self.stage()
         self.check("--index")
         self.git("commit", "-m", "Store lock")
-        self.feature.write_text(self.feature.read_text() + "\nAdditional text.\n")
-        self.stage()
-        self.check("--index", expected=1)
+        for path in paths:
+            with self.subTest(locked=path):
+                original = path.read_text()
+                path.write_text(original + "\n")
+                self.stage()
+                path.write_text(original)
+                self.check("--index", expected=1)
 
     def test_existing_custom_check_is_preserved(self):
         self.install()
@@ -208,7 +327,7 @@ class InstallScenarioParityTests(unittest.TestCase):
         self.stage()
         self.check("--index", expected=1)
 
-    def test_nested_symlink_destinations_are_refused_before_writes(self):
+    def test_planned_symlink_destinations_are_refused_before_writes(self):
         temporary = tempfile.TemporaryDirectory(dir=Path(__file__).parent)
         self.addCleanup(temporary.cleanup)
         external = Path(temporary.name)

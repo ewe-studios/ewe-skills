@@ -15,7 +15,7 @@ Source: `skill/reference/document.md`, `skill/reference/init.md`,
 |---|---|---|---|
 | `PRODUCT.md` | Product interview | Upstream truth | The product changes |
 | `DESIGN.md` | Establish procedure | Normative system | The visual system changes |
-| `.impeccable/design.json` | Establish procedure | Normative extensions | `DESIGN.md` changes |
+| `.workbenches/<workbench>/design/core/design.json` | Establish procedure | Normative extensions | `DESIGN.md` changes |
 | `tokens.css` | Token export | Derived code tokens | `DESIGN.md` changes |
 | `tokens.json` | Token export | Derived W3C tokens | `DESIGN.md` changes |
 | Tailwind theme | Token export | Derived framework theme | `DESIGN.md` changes |
@@ -30,6 +30,13 @@ Source: `skill/reference/document.md`, `skill/reference/init.md`,
 
 Only the first three are design authority. Everything after them is derived,
 a consumer, a setting, a brief, or evidence.
+
+In a workbench, `design.md` and `design.json` live in
+`.workbenches/<workbench>/design/core/`. Shared pages live in
+`.workbenches/<workbench>/design/screens/pages/<page-key>/`. Story
+verification evidence lives in
+`stories/<xx-story>/design/screens/evidence/<page-key>/`. Create these files
+only when the user indicates a design is needed.
 
 ## The generation order
 

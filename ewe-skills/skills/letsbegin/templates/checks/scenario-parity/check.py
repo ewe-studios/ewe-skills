@@ -22,6 +22,7 @@ FENCE = re.compile(r"^\s*```(\w*)[^\n]*\n(.*?)^\s*```[ \t]*$", re.MULTILINE | re
 PHASES = {"Given": 0, "When": 1, "Then": 2}
 LANGUAGES = {"rust": "rust", "rs": "rust", "python": "python", "py": "python",
              "typescript": "typescript", "ts": "typescript"}
+IMPLEMENTATION_FENCES = set(LANGUAGES) | {"sql"}
 CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 STOP = {
     "a", "an", "the", "of", "to", "for", "from", "and", "is", "as", "by",
@@ -244,11 +245,39 @@ def check_host_mapping(text: str, scenarios, program):
             raise EvidenceError(f"{title}: incomplete mapped host set")
 
 
+def plan_evidence(plan: Path) -> str:
+    text = plan.read_text(encoding="utf-8")
+    # Ignore Markdown headings inside code. Preserve offsets for source diagnostics.
+    headings = FENCE.sub(lambda block: " " * len(block[0]), text)
+    sections = list(re.finditer(r"^## Executable specification[ \t]*$", headings, re.MULTILINE))
+    if len(sections) != 1:
+        raise EvidenceError(f"{plan}: require one '## Executable specification' section")
+    start = sections[0].end()
+    end = re.compile(r"^#{1,2}[ \t]", re.MULTILINE).search(headings, start)
+    prefix = "\n" * text.count("\n", 0, start)
+    return prefix + text[start:end.start() if end else None]
+
+
 def check_file(path: Path) -> list[str]:
     try:
         text = path.read_text(encoding="utf-8")
         scenarios = scenarios_in(text)
-        parser, program, source, sources = source_program(path, text)
+        evidence = path
+        if path.parent.name == "features":
+            plan_dir = path.parent.parent / "plans" / "technicals" / path.stem
+            plan = plan_dir / "core.md"
+            if plan.is_file():
+                section = plan_evidence(plan)
+                if (re.search(r"^[ \t]*acceptance-[\w-]+:", text, re.MULTILINE)
+                        or any(block[1].lower() in IMPLEMENTATION_FENCES for block in FENCE.finditer(text))):
+                    raise EvidenceError(f"move executable evidence to {plan}")
+                evidence, text = plan, section
+            elif plan_dir.is_dir():
+                raise EvidenceError(f"{plan}: require one '## Executable specification' section")
+            elif not (re.search(r"^acceptance-source:", text, re.MULTILINE)
+                      or any(block[1].lower() in LANGUAGES for block in FENCE.finditer(text))):
+                raise EvidenceError(f"{plan}: require one '## Executable specification' section")
+        parser, program, source, sources = source_program(evidence, text)
     except (EvidenceError, OSError, SyntaxError, ImportError, IndexError) as error:
         location = getattr(error, "source", None) or path
         line = getattr(error, "line", None) or getattr(error, "lineno", None) or 1
