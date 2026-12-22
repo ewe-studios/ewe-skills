@@ -98,7 +98,8 @@ When the feature uses models, describe them in `plans/data-models/<xx-feature>.m
 When it uses a database, use the [database template](templates/db.md) for `plans/db/<xx-feature>.md`.
 Record the engine, physical connections, storage definitions, queries and schema changes in that database plan.
 Omit each inapplicable file. Obtain explicit owner approval of each applicable plan before writing or revising the main technical plan.
-Resolve all required design decisions. Use the [feature plan template](templates/feature-plan.md) for `plans/technicals/<xx-feature>.md`.
+Resolve all required design decisions. Use the [feature plan template](templates/feature-plan.md) for `plans/technicals/<xx-feature>/core.md`.
+Add `mobile.md`, `desktop.md` or `web.md` inside `plans/technicals/<xx-feature>/` only for platform concerns and their tests.
 Use the [plan placement and link rules](Coordinator.md#place-and-link-feature-plans).
 Keep verification details in that plan. Use `## Executable specification` for acceptance metadata, code and test mappings.
 The section ends at the next second-level heading or the end of the file.

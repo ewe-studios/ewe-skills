@@ -4,12 +4,13 @@ Finish feature exploration and document the complete feature. Obtain explicit ow
 Wait for this confirmation before inspecting code, researching technology, designing models or choosing an implementation.
 Resolve each open technical question with the owner before writing this plan.
 Obtain explicit owner approval of each applicable model and database plan first.
-After the owner confirms the design, copy this template to `plans/technicals/01-feature.md`.
-Replace `01-feature` with the numbered feature name throughout. Link the feature at `../../features/01-feature.md`.
+After the owner confirms the design, copy this template to `plans/technicals/01-feature/core.md`.
+Replace `01-feature` with the numbered feature name throughout. Link the feature at `../../../features/01-feature.md`.
 Use an unlocked index for return links. Keep technical references out of `features/01-feature.md`.
 
 Keep feature files directly under `features/`. Create no feature subdirectories.
-Use `plans/technicals/01-feature-desktop.md` and `plans/technicals/01-feature-tests.md` for supplementary plans when necessary.
+Keep core concerns, decisions, choices, goals, rules, tests and verification in `plans/technicals/01-feature/core.md`.
+Add `mobile.md`, `desktop.md` or `web.md` inside `plans/technicals/01-feature/` only for platform concerns and their tests.
 Only legacy features keep combined executable evidence.
 
 ## Scope
@@ -26,8 +27,8 @@ For example, a member cancels twice. The reservation stays cancelled and the sys
 
 Link each applicable file and its approval evidence. Omit links for files that do not apply.
 
-- For models, link `../data-models/01-feature.md`. Identify the model rules the design must preserve.
-- For databases, link `../db/01-feature.md`. Reference its storage decisions, migrations, serialization rules and executable queries.
+- For models, link `../../data-models/01-feature.md`. Identify the model rules the design must preserve.
+- For databases, link `../../db/01-feature.md`. Reference its storage decisions, migrations, serialization rules and executable queries.
 
 Explain why the feature needs no database when applicable. Describe the lifetime, cleanup and recovery of temporary data.
 If the feature uses no models, say so.
@@ -91,7 +92,7 @@ Keep production code in `src/`. Keep test data, named steps and protocol drivers
 List steps in dependency order. Name the file, action and observable result for each step.
 
 1. Write the acceptance test for each agreed scenario. Confirm the expected failure.
-2. Check scenario parity. Lock `features/01-feature.md`, `plans/technicals/01-feature.md`, applicable model and database plans and acceptance tests together.
+2. Check scenario parity. Lock `features/01-feature.md`, `plans/technicals/01-feature/core.md`, applicable model, database and platform plans, and acceptance tests together.
 3. Describe the code changes that make each acceptance test pass.
 4. Add unit tests and integration tests for affected boundaries.
 

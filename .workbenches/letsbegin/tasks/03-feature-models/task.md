@@ -30,8 +30,8 @@ No other task blocks this work. This task blocks no existing story.
 4. Update discovery to count each feature once. Exclude model and database files from scenario discovery.
 5. Check that the specification lock protects the feature, technical plan, applicable model and database plans and acceptance tests.
 6. Require complete feature exploration, documentation in `features/01-feature.md` and explicit owner confirmation before technical exploration.
-7. Put metadata, executable examples and host mappings under `## Executable specification` in `plans/technicals/01-feature.md`.
-   Keep verification and code layout in the plan. Use `plans/technicals/01-feature-desktop.md` and `plans/technicals/01-feature-tests.md` for supplementary plans.
+7. Put metadata, executable examples and host mappings under `## Executable specification` in `plans/technicals/01-feature/core.md`.
+   Keep core concerns, verification and code layout in `core.md`. Use `mobile.md`, `desktop.md` and `web.md` in `plans/technicals/01-feature/` for platform concerns and their tests.
 8. Require owner confirmation of each storage model, engine, version and dialect before writing queries.
 9. Put model definitions and diagrams in `plans/data-models/01-feature.md`.
    Include serialization, schema, migrations, reads and writes in `plans/db/01-feature.md`. Map storage dependencies and isolate future proposals.
@@ -58,5 +58,5 @@ The coordinator updates `progress.md` and `learnings.md` and commits the verifie
 
 ## Risks and rollback
 
-A broad file search can select a supplementary plan. Test exact filename matching with model, database, desktop and test files present.
+A broad file search can select a platform plan. Test exact directory and filename matching with model, database, flat and platform files present.
 If discovery misses features, stop rollout and revert the task commit. Preserve owner records and locks.

@@ -38,8 +38,8 @@ change to the specification.
 ## Commands
 
 Lock the agreed files together after owner approval.
-Omit inapplicable model and database paths. Add all applicable supplementary plans.
-Include the entire main plan to protect its `## Executable specification` section and test mappings.
+Omit inapplicable model, database and platform paths. Add each applicable platform file inside `plans/technicals/<xx-feature>/`.
+Include `core.md` to protect its `## Executable specification` section and test mappings.
 For a legacy feature with inline mappings, preserve its original paths and lock.
 
 ```bash
@@ -50,7 +50,7 @@ python3 .workbenches/<name>/checks/06-spec-lock/check.py lock <repo> \
   .workbenches/<name>/stories/<xx-story>/features/<xx-feature>.md \
   .workbenches/<name>/stories/<xx-story>/plans/data-models/<xx-feature>.md \
   .workbenches/<name>/stories/<xx-story>/plans/db/<xx-feature>.md \
-  .workbenches/<name>/stories/<xx-story>/plans/technicals/<xx-feature>.md \
+  .workbenches/<name>/stories/<xx-story>/plans/technicals/<xx-feature>/core.md \
   tests/<feature>_spec.rs \
   tests/protocol_drivers/<feature>.rs
 ```

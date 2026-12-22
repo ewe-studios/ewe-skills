@@ -89,7 +89,7 @@ The owner approves each applicable model and database plan before the coordinato
 | --- | --- | --- |
 | Data models | `plans/data-models/01-feature.md` | The feature uses data models. |
 | Database | `plans/db/01-feature.md` | The feature uses a database. |
-| Technical plan | `plans/technicals/01-feature.md` | Every new feature needs this plan. |
+| Technical plan | `plans/technicals/01-feature/core.md` | Every new feature needs this plan. Add optional `mobile.md`, `desktop.md` and `web.md` files in the same directory when needed. |
 
 The technical plan contains the executable specification and test mappings.
 The owner approves the technical plan before implementation.

@@ -95,7 +95,11 @@ After either action, verify the remote records and [publish the pointer](../lets
 │   └── <xx-story>/
 │       ├── STORY.md
 │       ├── features/<xx-feature>.md
-│       ├── plans/technicals/<xx-feature>.md
+│       ├── plans/technicals/<xx-feature>/
+│       │   ├── core.md
+│       │   ├── mobile.md  (only when mobile concerns apply)
+│       │   ├── desktop.md  (only when desktop concerns apply)
+│       │   └── web.md  (only when web concerns apply)
 │       ├── plans/data-models/<xx-feature>.md  (only for features with models)
 │       ├── plans/db/<xx-feature>.md  (only for features that use a database)
 │       ├── design/  (only for stories with design work)
@@ -142,7 +146,7 @@ Order rules:
 1. A blocking task runs before any story that depends on it.
 2. A story runs in the release order that `RELEASE.md` gives.
 3. Obtain explicit owner confirmation of each documented feature before technical exploration for that feature.
-   Resolve technical decisions and obtain applicable model and database approvals before writing `plans/technicals/<xx-feature>.md`. Get explicit plan approval before implementation.
+   Resolve technical decisions and obtain applicable model and database approvals before writing `plans/technicals/<xx-feature>/core.md`. Get explicit plan approval before implementation.
 4. A feature does not close until its checks pass.
 5. A story does not close until its checks pass.
 6. A new task can enter the order when the owner agrees. Record it in `WORKBENCH.md`.
@@ -218,7 +222,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Resolve the decisions the plan needs. Record confirmed decisions and their reasons in the story’s research.
    - Follow [Model approval](#model-approval) for each feature.
    - Close this step before you write or revise the implementation plan.
-5. Write or update each `plans/technicals/<xx-feature>.md`. See [Place and link feature plans](#place-and-link-feature-plans).
+5. Write or update each `plans/technicals/<xx-feature>/core.md`. See [Place and link feature plans](#place-and-link-feature-plans).
    - For stories with design work, link the applicable core files, page designs and screenshots from each technical plan.
    - Identify each page by its directory name. Map that key to the scenario, verification check and expected evidence path.
    - Record future evidence paths as text. Create no evidence directories or files before verification.
@@ -245,7 +249,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Compare the feature, each applicable plan and the executable specification. Resolve any differences with the owner.
    - Get the owner’s agreement on the feature, all applicable plans and the executable specification.
    - Commit the agreed files.
-   - Lock the files together from the repository root. Omit inapplicable model and database paths. Add any supplementary plans.
+   - Lock the files together from the repository root. Omit inapplicable model, database and platform paths. Add each applicable platform file.
      ```bash
      python3 .workbenches/<name>/checks/06-spec-lock/check.py lock <repo> .workbenches/<name>/spec-lock.json \
        --session-id <session-id> \
@@ -253,7 +257,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
        .workbenches/<name>/stories/<xx-story>/features/<xx-feature>.md \
        .workbenches/<name>/stories/<xx-story>/plans/data-models/<xx-feature>.md \
        .workbenches/<name>/stories/<xx-story>/plans/db/<xx-feature>.md \
-       .workbenches/<name>/stories/<xx-story>/plans/technicals/<xx-feature>.md \
+       .workbenches/<name>/stories/<xx-story>/plans/technicals/<xx-feature>/core.md \
        <executable specification files>
      ```
    - Commit the lock file with the agreed feature.
@@ -299,26 +303,27 @@ Keep the domain details in `features/<xx-feature>.md`. Exclude all technical det
 6. Record each approval and the exact revision it covers in the story’s research. Follow [research approval](#10-research-approval).
 
 Only legacy features can retain executable metadata alongside domain content. Preserve their paths and locks on resume.
-Accept legacy mappings only when the matching `plans/technicals/<xx-feature>.md` is absent.
-An older flat plan in `plans/` does not affect this decision.
-If the technical plan exists, require its executable section. Never split executable evidence across both documents.
+Accept legacy mappings only when `plans/technicals/<xx-feature>/` and its `core.md` are absent.
+An older flat plan in `plans/` or `plans/technicals/<xx-feature>.md` does not affect this decision.
+If the feature directory or `core.md` exists, require the executable section in `core.md`. Never split executable evidence across both documents.
 Agree on any revision with the owner first. Follow the [revision rules](#the-specification-is-frozen) for locked records.
 
 ### Technical details in the main plan
 
-Use `plans/technicals/<xx-feature>.md` after technical discussion and applicable model and database approvals.
+Use `plans/technicals/<xx-feature>/core.md` after technical discussion and applicable model and database approvals.
 Link the applicable model and database plans.
-Record verification details and code layout in `plans/technicals/<xx-feature>.md`.
+Keep core concerns, decisions, choices, goals, rules, tests and verification in `plans/technicals/<xx-feature>/core.md`.
 Add the exact heading `## Executable specification` there. Put acceptance metadata, code and scenario mappings in that section.
 End the section at the next second-level heading or the end of the file.
 Follow the [scenario parity format](templates/checks/scenario-parity/check.md). Keep the agreed Gherkin scenarios in `features/<xx-feature>.md`.
 
 ### Place and link feature plans
 
-Keep main and supplementary technical plans in `stories/<xx-story>/plans/technicals/`.
-Never put a plan directly in the story root.
-Use the same file name in both directories. Pair `features/<xx-feature>.md` with `plans/technicals/<xx-feature>.md`.
-Use `plans/technicals/<xx-feature>-desktop.md` for a desktop plan and `plans/technicals/<xx-feature>-tests.md` for a test plan.
+Keep each feature's technical plans in `stories/<xx-story>/plans/technicals/<xx-feature>/`.
+Never put a plan directly in the story root or as a flat file under `plans/technicals/`.
+Use the same feature name for the feature file and its technical directory.
+Pair `features/<xx-feature>.md` with `plans/technicals/<xx-feature>/core.md`.
+Add `mobile.md`, `desktop.md` or `web.md` inside `plans/technicals/<xx-feature>/` only when that platform needs its own concerns and tests.
 
 Link each plan to its feature. Keep technical references out of `features/<xx-feature>.md`.
 For return links, list the feature and its plans together in an unlocked index.

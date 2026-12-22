@@ -2,7 +2,7 @@
 
 Obtain explicit owner confirmation of the documented feature before technical exploration.
 Copy this template to `plans/data-models/01-feature.md` only when the feature uses models.
-Replace `01-feature` with the numbered feature name. Link to `../../features/01-feature.md`. After approval, link this file from `plans/technicals/01-feature.md`.
+Replace `01-feature` with the numbered feature name. Link to `../../features/01-feature.md`. After approval, link this file from `plans/technicals/01-feature/core.md`.
 Replace the examples with agreed facts. Explain any section that does not apply.
 
 ## Model inventory

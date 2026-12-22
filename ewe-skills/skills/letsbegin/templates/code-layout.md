@@ -1,6 +1,6 @@
 # Code layout
 
-Use this table in `plans/technicals/<xx-feature>.md`. Keep all code and test details out of `features/<xx-feature>.md`. State the file for each item.
+Use this table in `plans/technicals/<xx-feature>/core.md`. Keep all code and test details out of `features/<xx-feature>.md`. State the file for each item.
 
 | Item | Where | Why |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ no protocol trait, no protocol driver, no DSL, and no test values.
 Put the protocol trait and each protocol driver in `tests/protocol_drivers/`, one file per protocol.
 The spec and its DSL stay in `tests/`.
 
-Under `## Executable specification` in `plans/technicals/<xx-feature>.md`, show the code in four blocks. Label each block with its path.
+Under `## Executable specification` in `plans/technicals/<xx-feature>/core.md`, show the code in four blocks. Label each block with its path.
 
 ### `src/`
 
@@ -61,7 +61,7 @@ implements the protocol trait. The protocol trait may extend the service trait.
 Each test creates its own data. It does not share writable data with another test.
 The DSL aliases each value, so the same test passes twice against the same system.
 Tests must pass in parallel. Do not clean up after a test; use a fresh alias in the next run.
-Identify the isolation entity in the verification section of `plans/technicals/<xx-feature>.md`. Examples include a new tenant, account or platform.
+Identify the isolation entity in the verification section of `plans/technicals/<xx-feature>/core.md`. Examples include a new tenant, account or platform.
 
 ## Protocol driver contract
 

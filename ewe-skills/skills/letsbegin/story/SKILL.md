@@ -226,9 +226,9 @@ The borrower changes when the owner lends the drill. The drill still belongs to 
 
 Write each new feature in `stories/<number>-<scope>/features/<number>-<feature>.md`.
 Describe all model details there in domain terms. Group plans by purpose under the story’s `plans/` directory.
-Use the same name for the feature and its main plan. For example, pair `features/01-feature.md` with `plans/technicals/01-feature.md`.
+Use the same name for the feature file and its technical directory. For example, pair `features/01-feature.md` with `plans/technicals/01-feature/core.md`.
 Use `plans/data-models/01-feature.md` only when models apply. Use `plans/db/01-feature.md` only when a database applies.
-Use `plans/technicals/01-feature-desktop.md` and `plans/technicals/01-feature-tests.md` for supplementary desktop and test plans when necessary.
+Use `mobile.md`, `desktop.md` and `web.md` inside `plans/technicals/01-feature/` for platform concerns and their tests when needed.
 Keep existing locks in place unless the owner requests a revision.
 Follow the [plan placement and link rules](../Coordinator.md#place-and-link-feature-plans).
 Keep their supporting evidence in `research/`.
@@ -393,7 +393,8 @@ Obtain explicit owner approval of the database plan before writing or revising t
 
 ## Write the feature plan
 
-Use the [feature plan template](../templates/feature-plan.md) for `plans/technicals/<number>-<feature>.md` under the story.
+Use the [feature plan template](../templates/feature-plan.md) for `plans/technicals/<number>-<feature>/core.md` under the story.
+Add `mobile.md`, `desktop.md` or `web.md` in the same directory only when that platform needs its own concerns and tests.
 Start only after the owner explicitly approves each applicable model and database plan. Use the approved research.
 Describe the code layout in the plan. Put acceptance metadata and test mappings under `## Executable specification` in the main plan.
 Link to the feature and each applicable model and database plan. Keep technical references out of the feature document.

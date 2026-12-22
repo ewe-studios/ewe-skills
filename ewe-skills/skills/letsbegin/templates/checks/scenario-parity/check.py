@@ -264,13 +264,16 @@ def check_file(path: Path) -> list[str]:
         scenarios = scenarios_in(text)
         evidence = path
         if path.parent.name == "features":
-            plan = path.parent.parent / "plans" / "technicals" / path.name
+            plan_dir = path.parent.parent / "plans" / "technicals" / path.stem
+            plan = plan_dir / "core.md"
             if plan.is_file():
                 section = plan_evidence(plan)
                 if (re.search(r"^[ \t]*acceptance-[\w-]+:", text, re.MULTILINE)
                         or any(block[1].lower() in IMPLEMENTATION_FENCES for block in FENCE.finditer(text))):
                     raise EvidenceError(f"move executable evidence to {plan}")
                 evidence, text = plan, section
+            elif plan_dir.is_dir():
+                raise EvidenceError(f"{plan}: require one '## Executable specification' section")
             elif not (re.search(r"^acceptance-source:", text, re.MULTILINE)
                       or any(block[1].lower() in LANGUAGES for block in FENCE.finditer(text))):
                 raise EvidenceError(f"{plan}: require one '## Executable specification' section")

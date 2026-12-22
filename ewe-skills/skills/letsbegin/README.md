@@ -58,7 +58,8 @@ Open `stories/01-gallery/plans/` for the design.
 If the feature uses models, review the [data models](templates/data_model.md) in `data-models/01-select-image.md`.
 If it uses a database, review storage choices and queries in the [database plan](templates/db.md) at `db/01-select-image.md`.
 The coordinator omits each inapplicable file. Approve each applicable file before the coordinator writes the main technical plan.
-Read the [technical plan](templates/feature-plan.md) in `technicals/01-select-image.md` for code, test mappings and verification details.
+Read the [technical plan](templates/feature-plan.md) in `technicals/01-select-image/core.md` for core concerns, test mappings and verification details.
+Add `mobile.md`, `desktop.md` or `web.md` in `technicals/01-select-image/` only when that platform needs its own concerns and tests.
 
 ## Review a page design
 

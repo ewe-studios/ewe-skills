@@ -37,7 +37,7 @@ This skill turns that story into these records:
 - one `stories/<number>-<scope>/features/<number>-<feature>.md` for each new feature
 - one `plans/data-models/<number>-<feature>.md` under the story for all models the feature owns or uses, only when models apply
 - one `plans/db/<number>-<feature>.md` for database decisions and queries when applicable
-- one `plans/technicals/<number>-<feature>.md` for the main technical plan
+- one `plans/technicals/<number>-<feature>/core.md` for the core technical plan, plus optional `mobile.md`, `desktop.md` and `web.md` files for platform concerns and tests
 
 Agree the observable outcomes first. Record them as Gherkin scenarios, laws, and invariants.
 Add the executable specification and its verification evidence after the technical discussion and plan approval.
@@ -804,7 +804,7 @@ It has one target, four host modules, one protocol trait, and one local DSL per 
 The drivers keep launch commands, selectors, frames, input events, and observation adapters private.
 The DSL keeps expected text, colors, positions, and greetings.
 
-Register the acceptance metadata under `## Executable specification` in the story’s `plans/technicals/<number>-<feature>.md` file.
+Register the acceptance metadata under `## Executable specification` in the story’s `plans/technicals/<number>-<feature>/core.md` file.
 
 ```text
 acceptance-source: <repository-relative path to the spec entry point>

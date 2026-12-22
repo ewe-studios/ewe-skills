@@ -35,8 +35,9 @@ Preserve the original path and line when the check reads an external Rust module
 ## Feature and plan files
 
 New features keep domain scenarios in `features/01-feature.md`.
-The checker reads executable evidence from the `## Executable specification` section of `plans/technicals/01-feature.md`.
-The directory and filename distinguish the technical plan from `plans/technicals/01-feature-desktop.md` and `plans/technicals/01-feature-tests.md`.
+The checker reads executable evidence from the `## Executable specification` section of `plans/technicals/01-feature/core.md`.
+Each feature owns a directory under `plans/technicals/01-feature/` with `core.md` and optional `mobile.md`, `desktop.md` and `web.md` files.
+The checker ignores sibling platform files and flat `plans/technicals/01-feature.md` files when it locates `core.md`.
 The lock protects the feature, technical plan, applicable model and database plans and acceptance tests.
 The files `plans/data-models/01-feature.md` and `plans/db/01-feature.md` apply independently.
 Only legacy features keep combined evidence.

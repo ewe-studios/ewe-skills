@@ -42,7 +42,8 @@ See the [Rust examples](../../../story/spec-by-example/examples/rust.md) for lif
 - The Then step asserts the observable result. Include driver declarations, concrete driver implementations, and the code that obtains the result.
 
 Keep only domain content in `features/<xx-feature>.md`.
-Add the exact heading `## Executable specification` in the same story’s `plans/technicals/<xx-feature>.md`.
+Add the exact heading `## Executable specification` in the same story’s `plans/technicals/<xx-feature>/core.md`.
+Keep platform-specific technical concerns and tests in sibling `mobile.md`, `desktop.md`, and `web.md` files only when needed.
 Put all acceptance metadata, executable code and test mappings under this heading.
 The section ends at the next second-level heading or the end of the file.
 Put inline Rust, Python or TypeScript executable specifications in matching fenced code blocks in that plan.
@@ -103,11 +104,11 @@ python3 -B .workbenches/<name>/checks/03-scenario-parity/check.py \
 ```
 
 The checker supports combined scenarios and executable mappings only for legacy features.
-Accept legacy mappings only when the matching `plans/technicals/<xx-feature>.md` is absent.
-An older flat plan in `plans/` does not affect this decision.
-If the technical plan exists, require its `## Executable specification` section.
-The check rejects executable evidence in both files. Keep all new executable evidence in the plan.
-Story and workbench checks count each feature once. They skip model and database plans.
+Accept legacy mappings only when `plans/technicals/<xx-feature>/` and its `core.md` are absent.
+An older flat plan in `plans/` or `plans/technicals/<xx-feature>.md` does not affect this decision.
+If the feature directory or `core.md` exists, require the `## Executable specification` section in `core.md`.
+The check rejects executable evidence in both the feature and `core.md`. Keep all new executable evidence in `core.md`.
+Story and workbench checks count each feature once. They skip model, database and platform plan files.
 
 Check all features in a story.
 

@@ -37,7 +37,7 @@ Check the response and the resulting possession. Record only the outcome that th
 ## Verify the result
 
 Keep only domain details in the feature. Record database choices and queries in the database plan.
-Put acceptance metadata and test mappings under `## Executable specification` in `plans/technicals/<number>-<feature>.md`.
+Put acceptance metadata and test mappings under `## Executable specification` in `plans/technicals/<number>-<feature>/core.md`.
 After design discussion and explicit plan approval, write the executable specification.
 Give each scenario a test with the same name. Check every claim, including each failure.
 Keep product details in the [test infrastructure](../../guides/acceptance-test-infrastructure.md).

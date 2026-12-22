@@ -29,7 +29,7 @@ Never promote a page detail to a shared design rule without owner approval.
 1. Give each page a stable number and descriptive name, such as `01-reservations`. This is its page key.
 2. Keep proposed layouts, screenshots and design assets under `design/screens/pages/01-pagename/`. Substitute the actual page key.
 3. Use the same key across features that share a page. Keep different states of that page together.
-4. Map each affected page and state to its feature scenario in `plans/technicals/01-feature.md`.
+4. Map each affected page and state to its feature scenario in `plans/technicals/01-feature/core.md`.
 5. Link the exact design assets and core revision. Specify the host, expected result and [acceptance check](interface-acceptance-plan.md).
 6. Obtain explicit owner approval of the plan and its design assets before implementation.
 
@@ -48,6 +48,6 @@ Preserve failed results. Keep missing checks open. Never substitute an approved 
 ## Example
 
 The cancellation feature uses the reservations page. The page number and feature number can differ.
-The plan `plans/technicals/03-cancel.md` maps the repeat cancellation scenario to the cancelled state in `design/screens/pages/01-reservations/`.
+The plan `plans/technicals/03-cancel/core.md` maps the repeat cancellation scenario to the cancelled state in `design/screens/pages/01-reservations/`.
 The check must show a cancelled reservation and exactly one available place after two cancellation requests.
 Only after the check runs does its evidence belong in `design/screens/evidence/01-reservations/`.

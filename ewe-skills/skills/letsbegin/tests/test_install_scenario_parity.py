@@ -120,7 +120,7 @@ class InstallScenarioParityTests(unittest.TestCase):
     def planned_feature(self, name):
         feature = self.feature.parent / f"{name}.md"
         feature.write_text(GHERKIN)
-        plan = self.plans / "technicals" / feature.name
+        plan = self.plans / "technicals" / name / "core.md"
         plan.parent.mkdir(parents=True, exist_ok=True)
         plan.write_text(f"## Executable specification\n```python\n{PYTHON}\n```\n")
         return feature
@@ -137,15 +137,22 @@ class InstallScenarioParityTests(unittest.TestCase):
     def test_plan_supplies_all_test_evidence(self):
         self.install()
         feature = self.planned_feature("01-owner")
-        plan = self.plans / "technicals/01-owner.md"
+        plan = self.plans / "technicals/01-owner/core.md"
         plan.unlink()
         self.check(expected=1)
+        desktop = plan.with_name("desktop.md")
+        desktop.write_text(f"## Executable specification\n```python\n{PYTHON}\n```\n")
+        self.check(expected=1)
+        desktop.write_text("# Desktop notes\n")
         plan.write_text(GHERKIN)
         self.check(expected=1)
         (self.root / "test_owner.py").write_text(PYTHON)
         metadata = "## Executable specification\nacceptance-source: test_owner.py\n"
         mapping = "| Establish owner rejects second owner | `test_establish_owner_rejects_second_owner` |\n"
         plan.write_text("```rust\nexample\n```\n" + metadata + mapping + "## Risks\n| Name | `test` |\n")
+        self.check()
+        for platform in ("mobile.md", "web.md"):
+            plan.with_name(platform).write_text(f"# {platform}\nPlatform tests.\n")
         self.check()
         plan.write_text(metadata + mapping.replace("Establish owner", "Different outcome"))
         self.check(expected=1)
@@ -167,8 +174,13 @@ class InstallScenarioParityTests(unittest.TestCase):
         first = self.planned_feature("02-first")
         second = self.planned_feature("03-second")
         self.optional_plans(first.name)
+        (self.plans / "technicals/02-first/desktop.md").write_text("# Desktop plan")
+        (self.plans / "technicals/02-first/mobile.md").write_text("# Mobile plan")
+        (self.plans / "technicals/02-first/web.md").write_text("# Web plan")
         legacy = self.plans / "01-owner.md"
         legacy.write_text("# Legacy plan")
+        flat_technical = self.plans / "technicals/01-owner.md"
+        flat_technical.write_text("# Ignored flat plan")
         for root, count in ((first, 1), (second, 1), (first.parent, 3),
                             (first.parents[1], 3), (self.workbench, 3)):
             with self.subTest(root=root):
@@ -183,7 +195,8 @@ class InstallScenarioParityTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(str(path), result.stdout)
                 path.write_text(original)
-        technical = self.plans / "technicals" / legacy.name
+        technical = self.plans / "technicals" / legacy.stem / "core.md"
+        technical.parent.mkdir(parents=True)
         technical.write_text("# Missing section")
         result = self.command(sys.executable, "-B", CHECK, self.workbench)
         self.assertEqual(result.returncode, 1)
@@ -196,9 +209,13 @@ class InstallScenarioParityTests(unittest.TestCase):
     def test_staged_plan_uses_exact_name(self):
         self.install()
         self.planned_feature("01-owner")
-        plan = self.plans / "technicals/01-owner.md"
-        model, database = self.optional_plans(plan.name)
-        for other in (model, database, self.plans / plan.name, plan.with_name("02-other.md")):
+        plan = self.plans / "technicals/01-owner/core.md"
+        model, database = self.optional_plans("01-owner.md")
+        wrong_dir = self.plans / "technicals/02-other/core.md"
+        wrong_dir.parent.mkdir(parents=True)
+        flat = self.plans / "technicals/01-owner.md"
+        sibling = plan.with_name("desktop.md")
+        for other in (model, database, self.plans / "01-owner.md", flat, sibling, wrong_dir):
             other.write_text(plan.read_text())
         plan.unlink()
         self.stage()
@@ -210,13 +227,15 @@ class InstallScenarioParityTests(unittest.TestCase):
         self.install()
         self.write_feature()
         planned = self.planned_feature("02-owner")
-        plan = self.plans / "technicals/02-owner.md"
-        model, database = self.optional_plans(plan.name)
+        plan = self.plans / "technicals/02-owner/core.md"
+        desktop = plan.with_name("desktop.md")
+        desktop.write_text("# Desktop concerns\n")
+        model, database = self.optional_plans("02-owner.md")
         test = self.root / "test_owner.py"
         test.write_text(PYTHON)
         self.stage()
         self.git("commit", "-m", "Freeze valid features")
-        paths = (self.feature, planned, model, database, plan, test)
+        paths = (self.feature, planned, model, database, plan, desktop, test)
         entries = []
         for path in paths:
             relative = path.relative_to(self.root).as_posix()

@@ -33,7 +33,8 @@ For a story called `01-lend-a-tool`, open `stories/01-lend-a-tool/` inside the w
 - `plans/data-models/01-lend.md` expands both models. Omit this file for a feature without models.
 - `research/` holds evidence and decisions after the owner confirms them.
 - `plans/db/01-lend.md` describes the database and queries when applicable.
-- `plans/technicals/01-lend.md` links to the feature and each applicable plan. It maps each scenario to its tests.
+- `plans/technicals/01-lend/core.md` links to the feature and each applicable plan. It holds core decisions and maps each scenario to its tests.
+- `plans/technicals/01-lend/{mobile,desktop,web}.md` hold platform concerns and platform tests when needed.
 - `checks/` contains commands and the observations that show the story works.
 
 To resume, ask “Which decision still blocks the lending plan?”

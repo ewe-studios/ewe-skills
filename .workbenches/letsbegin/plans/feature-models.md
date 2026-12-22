@@ -18,7 +18,7 @@ This change affects instructions, templates and checks. It has no user interface
 4. Add `templates/db.md` for `plans/db/01-feature.md` only when the feature uses a database.
 5. Create a model file only when the feature uses models. Describe every model in that file. Include shared models that the feature uses.
 
-Add `templates/feature-plan.md` for the story’s `plans/technicals/01-feature.md`.
+Add `templates/feature-plan.md` for the story’s `plans/technicals/01-feature/core.md`.
 Cover scope, outcomes, models, approved research, design, steps, tests, risks, rollback and owner approval.
 Record the agreed technical direction and governing rules in the plan.
 Connect each decision to an outcome, rationale and evidence.
@@ -34,9 +34,9 @@ Explain which of these concerns do not apply.
 
 ## Technical details in the plan directory
 
-Put technical design, verification commands and code layout in `plans/technicals/01-feature.md`.
+Put core technical design, decisions, rules, verification commands and code layout in `plans/technicals/01-feature/core.md`.
 Keep acceptance metadata, executable examples and host mappings inside its `## Executable specification` section.
-Use `plans/technicals/01-feature-desktop.md` and `plans/technicals/01-feature-tests.md` for supplementary plans when necessary.
+Use `mobile.md`, `desktop.md` and `web.md` inside `plans/technicals/01-feature/` for platform concerns and their tests when needed.
 Preserve combined outcomes and executable evidence only in legacy features.
 Keep logical models and diagrams in `plans/data-models/01-feature.md`.
 Put physical storage decisions and queries in `plans/db/01-feature.md`.
@@ -60,7 +60,7 @@ Test the relational example against a local database.
 4. Link each approved file from the technical plan. Omit inapplicable files and links.
 5. Link the plan to its feature. Match the feature and main plan by filename.
 6. Obtain explicit owner approval of the plan before implementation.
-7. Check scenario parity. Lock `features/01-feature.md`, `plans/technicals/01-feature.md`, applicable model and database plans and associated acceptance tests together.
+7. Check scenario parity. Lock `features/01-feature.md`, `plans/technicals/01-feature/core.md`, applicable model, database and platform plans, and associated acceptance tests together.
 8. Repeat the affected approvals after an owner request changes the model or plan. Preserve existing locks until approved changes require replacement.
 
 ## Verification
@@ -68,6 +68,6 @@ Test the relational example against a local database.
 1. Check for incomplete work and outdated examples first.
 2. Test features with multiple models, with and without databases. Include a feature without models.
 3. Check feature, story and workbench discovery with separate plans and legacy combined evidence together.
-4. Confirm that checks count each feature once and ignore model, database and supplementary files during scenario discovery.
+4. Confirm that checks count each feature once and ignore model, database and platform plan files during scenario discovery.
 5. Confirm that missing scenarios fail in both layouts.
 6. Verify that the lock detects changes to each protected file. Keep existing flat files and locks intact.

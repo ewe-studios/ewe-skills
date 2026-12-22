@@ -27,14 +27,15 @@ Create no feature subdirectories. Obtain explicit owner confirmation of the docu
 | [Feature document](../story/spec-by-example/SKILL.md#the-feature-document) | `features/01-feature.md` | Every new feature, including features without models. |
 | [Data models](data_model.md) | `plans/data-models/01-feature.md` | Only when the feature uses models. Describe them all in one file. |
 | [Database plan](db.md) | `plans/db/01-feature.md` | Only when the feature uses a database. |
-| [Feature plan](feature-plan.md) | `plans/technicals/01-feature.md` | After the owner confirms the design and explicitly approves applicable model and database plans. |
+| [Feature plan](feature-plan.md) | `plans/technicals/01-feature/core.md` | After the owner confirms the design and explicitly approves applicable model and database plans. |
 
 Keep only domain details and scenarios in `features/01-feature.md`. Put storage decisions and queries in `plans/db/01-feature.md`.
-Link approved model and database plans from `plans/technicals/01-feature.md` only when applicable.
-Keep executable evidence under `## Executable specification` in the main plan.
-Use `plans/technicals/01-feature-desktop.md` and `plans/technicals/01-feature-tests.md` for supplementary plans when necessary.
+Link approved model and database plans from `plans/technicals/01-feature/core.md` only when applicable.
+Keep executable evidence under `## Executable specification` in `plans/technicals/01-feature/core.md`.
+Keep core concerns, decisions, rules, verification and tests in `core.md`.
+Use `mobile.md`, `desktop.md` and `web.md` inside `plans/technicals/01-feature/` for platform concerns and tests when needed.
 Link each plan to the feature. Use an unlocked index for return links. Keep technical references out of `features/01-feature.md`.
-Lock `features/01-feature.md`, `plans/technicals/01-feature.md`, applicable model and database plans and acceptance tests together.
+Lock `features/01-feature.md`, `plans/technicals/01-feature/core.md`, applicable model, database and platform plans, and acceptance tests together.
 Preserve combined evidence only in legacy features. Keep existing locks intact.
 Follow the [coordinator's plan rules](../Coordinator.md#place-and-link-feature-plans).
 Obtain explicit owner approval of the plan before implementation.
