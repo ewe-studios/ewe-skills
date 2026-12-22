@@ -25,13 +25,14 @@ Wait for the owner to read and explicitly confirm the feature before exploring d
 │           └── 01-pagename/
 │               ├── desktop/
 │               └── mobile/
-└── stories/<xx-story>/
-    └── design/  (only when the owner requests design work)
-        └── screens/
-            └── evidence/  (only after verification)
-                └── 01-pagename/
-                    ├── desktop/
-                    └── mobile/
+└── stories/
+    └── <xx-story>/
+        └── design/  (only when the owner requests design work; focused pointers to workbench design/)
+            └── screens/
+                └── evidence/  (only after verification)
+                    └── 01-pagename/
+                        ├── desktop/
+                        └── mobile/
 ```
 
 The story `design/` directory holds focused pointers to workbench `design/` artifacts.

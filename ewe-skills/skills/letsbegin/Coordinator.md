@@ -96,7 +96,7 @@ For a new workbench, complete these startup steps before you ask story questions
 ## 3. Workbench layout
 
 ```text
-.workbenches/<name>/
+.workbenches/<workbench>/
 ├── WORKBENCH.md
 ├── GOAL.md
 ├── RELEASE.md
@@ -120,26 +120,33 @@ For a new workbench, complete these startup steps before you ask story questions
 ├── stories/
 │   └── <xx-story>/
 │       ├── STORY.md
-│       ├── features/<xx-feature>.md
-│       ├── plans/technicals/<xx-feature>/
-│       │   ├── core.md
-│       │   ├── mobile.md  (only when mobile concerns apply)
-│       │   ├── desktop.md  (only when desktop concerns apply)
-│       │   └── web.md  (only when web concerns apply)
-│       ├── plans/data-models/<xx-feature>.md  (only for features with models)
-│       ├── plans/db/<xx-feature>.md  (only for features that use a database)
-│       ├── design/  (only when the owner requests design work)
+│       ├── features/
+│       │   └── 01-feature.md
+│       ├── research/
+│       │   └── 01-research.md
+│       ├── plans/
+│       │   ├── data-models/
+│       │   │   └── 01-feature.md  (only for features with models)
+│       │   ├── db/
+│       │   │   └── 01-feature.md  (only for features that use a database)
+│       │   └── technicals/
+│       │       └── 01-feature/
+│       │           ├── core.md
+│       │           ├── mobile.md  (only when mobile concerns apply)
+│       │           ├── desktop.md  (only when desktop concerns apply)
+│       │           └── web.md  (only when web concerns apply)
+│       ├── design/  (only when the owner requests design work; focused pointers to workbench design/)
 │       │   └── screens/
 │       │       └── evidence/  (only after verification)
 │       │           └── 01-pagename/
 │       │               ├── desktop/
 │       │               └── mobile/
-│       ├── research/<xx-research>.md
-│       └── checks/<xx-check>/{check.md, scripts, tools}
+│       └── checks/
+│           └── <xx-check>/{check.md, scripts/, tools/}
 ├── tasks/
-│   └── <xx-task>/{task.md, scripts, tools}
+│   └── <xx-task>/{task.md, scripts/, tools/}
 ├── checks/
-│   └── <xx-check>/{check.md, scripts, tools}
+│   └── <xx-check>/{check.md, scripts/, tools/}
 └── tools/
     ├── checks/
     └── <shared scripts>

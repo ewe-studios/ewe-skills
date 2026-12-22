@@ -26,6 +26,38 @@ This distinction gives the feature two observable results to check.
 ## Find the records
 
 The coordinator links the [goal](../templates/GOAL.md) to the story and orders stories in the [release record](../templates/RELEASE.md).
+
+```text
+.workbenches/<workbench>/stories/<xx-story>/
+├── STORY.md
+├── features/
+│   └── 01-feature.md
+├── research/
+│   └── 01-research.md
+├── plans/
+│   ├── data-models/
+│   │   └── 01-feature.md  (only for features with models)
+│   ├── db/
+│   │   └── 01-feature.md  (only for features that use a database)
+│   └── technicals/
+│       └── 01-feature/
+│           ├── core.md
+│           ├── mobile.md  (only when mobile concerns apply)
+│           ├── desktop.md  (only when desktop concerns apply)
+│           └── web.md  (only when web concerns apply)
+├── design/  (only when the owner requests design work; focused pointers to workbench design/)
+│   └── screens/
+│       └── evidence/  (only after verification)
+│           └── 01-pagename/
+│               ├── desktop/
+│               └── mobile/
+└── checks/
+    └── <xx-check>/{check.md, scripts/, tools/}
+```
+
+The story `design/` directory is optional. Create it only when the owner requests design work.
+Keep shared core files and page designs in workbench `design/`. Keep focused pointers and post-verification evidence in story `design/`.
+
 For a story called `01-lend-a-tool`, open `stories/01-lend-a-tool/` inside the workbench.
 
 - `STORY.md` defines the terms, people, examples, activities and checks.
@@ -35,6 +67,7 @@ For a story called `01-lend-a-tool`, open `stories/01-lend-a-tool/` inside the w
 - `plans/db/01-lend.md` describes the database and queries when applicable.
 - `plans/technicals/01-lend/core.md` links to the feature and each applicable plan. It holds core decisions and maps each scenario to its tests.
 - `plans/technicals/01-lend/{mobile,desktop,web}.md` hold platform concerns and platform tests when needed.
+- `design/` is optional. It holds focused pointers to workbench `design/` and post-verification captures in `screens/evidence/`.
 - `checks/` contains commands and the observations that show the story works.
 
 To resume, ask “Which decision still blocks the lending plan?”

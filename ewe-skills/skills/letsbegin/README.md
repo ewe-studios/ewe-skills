@@ -47,6 +47,69 @@ Look under `.workbenches/gallery/` for these records.
 | What does a person experience? | Each [story](story/README.md) links to its features, plans and checks. |
 | What supports that outcome? | [Tasks](tasks/README.md) cover tools, migrations and other prerequisites. |
 
+## Directory layout
+
+Each workbench uses this layout.
+
+```text
+.workbenches/<workbench>/
+├── WORKBENCH.md
+├── GOAL.md
+├── RELEASE.md
+├── progress.md
+├── learnings.md
+├── spec-lock.json
+├── design/  (only when the owner requests design work)
+│   ├── core/
+│   │   ├── design.json
+│   │   ├── design.md
+│   │   ├── theme.json
+│   │   ├── tokens.json
+│   │   ├── style.md
+│   │   ├── direction.md
+│   │   └── principles.md
+│   └── screens/
+│       └── pages/
+│           └── 01-pagename/
+│               ├── desktop/
+│               └── mobile/
+├── stories/
+│   └── <xx-story>/
+│       ├── STORY.md
+│       ├── features/
+│       │   └── 01-feature.md
+│       ├── research/
+│       │   └── 01-research.md
+│       ├── plans/
+│       │   ├── data-models/
+│       │   │   └── 01-feature.md  (only for features with models)
+│       │   ├── db/
+│       │   │   └── 01-feature.md  (only for features that use a database)
+│       │   └── technicals/
+│       │       └── 01-feature/
+│       │           ├── core.md
+│       │           ├── mobile.md  (only when mobile concerns apply)
+│       │           ├── desktop.md  (only when desktop concerns apply)
+│       │           └── web.md  (only when web concerns apply)
+│       ├── design/  (only when the owner requests design work; focused pointers to workbench design/)
+│       │   └── screens/
+│       │       └── evidence/  (only after verification)
+│       │           └── 01-pagename/
+│       │               ├── desktop/
+│       │               └── mobile/
+│       └── checks/
+│           └── <xx-check>/{check.md, scripts/, tools/}
+├── tasks/
+│   └── <xx-task>/{task.md, scripts/, tools/}
+├── checks/
+│   └── <xx-check>/{check.md, scripts/, tools/}
+└── tools/
+    ├── checks/
+    └── <shared scripts>
+```
+
+The `design/` directories are opt-in. Create them only when the owner requests design work.
+
 ## Review a feature
 
 Explore the domain with the coordinator. Describe what happens in both successful and failed examples.
