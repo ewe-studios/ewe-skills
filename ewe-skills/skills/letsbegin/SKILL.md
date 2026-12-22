@@ -83,11 +83,24 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 
 ## Story decisions and plan approval
 
-Agree the story, features, and scenarios with the owner.
-Hold the [technical discussion](story/SKILL.md#discuss-the-technical-design) after agreement on the outcomes.
-Discuss one design decision per exchange. Put confirmed choices and their reasons in the story’s approved research.
-After the required decisions are settled, write feature technical plans in the story’s `plans/` directory.
+Explore the domain with the owner. Agree on examples, laws and observable outcomes.
+Write each new feature in `features/<xx-feature>.md`. Keep its domain model details there.
+Exclude technical details from the feature. Use existing story directories without feature subdirectories.
+Review the written feature with the owner. Resolve gaps and present corrections.
+Wait for explicit owner confirmation of the documented feature before technical exploration.
+Record confirmation evidence for that revision. On [resume](Coordinator.md#resume-a-story), verify the evidence before continuing.
+Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design). Identify the technical questions that follow from the confirmed feature.
+Explore the design direction, governing rules, boundaries and data models one decision at a time.
+Record confirmed choices and reasons in approved research.
+If outcomes change, reopen domain review. Obtain explicit confirmation of the revised feature before continuing.
+When the feature uses models, describe them in `plans/data-models/<xx-feature>.md` with the [model template](templates/data_model.md).
+When it uses a database, use the [database template](templates/db.md) for `plans/db/<xx-feature>.md`.
+Record the engine, physical connections, storage definitions, queries and schema changes in that database plan.
+Omit each inapplicable file. Obtain explicit owner approval of each applicable plan before writing or revising the main technical plan.
+Resolve all required design decisions. Use the [feature plan template](templates/feature-plan.md) for `plans/technicals/<xx-feature>.md`.
 Use the [plan placement and link rules](Coordinator.md#place-and-link-feature-plans).
+Keep verification details in that plan. Use `## Executable specification` for acceptance metadata, code and test mappings.
+The section ends at the next second-level heading or the end of the file.
 Record acceptance and performance test commitments with the [interface acceptance plan](guides/interface-acceptance-plan.md).
 Get explicit owner approval before implementation.
 

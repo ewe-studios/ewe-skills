@@ -76,3 +76,27 @@ The installer updates the earlier generated workflow and preserves custom workfl
 Independent review finds two cases that compare a value to itself inside parentheses or a block.
 Both cases now fail on the correct line. All three executable Rust features pass.
 All 99 checker tests pass on macOS with Tree-sitter 0.27.0, the Rust grammar 0.24.2 and TypeScript 6.0.3.
+
+## Feature and plan records
+
+[Task 03](tasks/03-feature-models/task.md) completes the [approved feature model plan](plans/feature-models.md).
+The owner approves the plan and implementation.
+
+The owner explicitly confirms the domain description in `features/01-feature.md` before technical exploration.
+The owner approves each applicable model and database plan before the coordinator writes the technical plan.
+
+| Record | Story path | When to include it |
+| --- | --- | --- |
+| Data models | `plans/data-models/01-feature.md` | The feature uses data models. |
+| Database | `plans/db/01-feature.md` | The feature uses a database. |
+| Technical plan | `plans/technicals/01-feature.md` | Every new feature needs this plan. |
+
+The technical plan contains the executable specification and test mappings.
+The owner approves the technical plan before implementation.
+
+### Independent verification
+
+- All 64 tests pass.
+- The documentation checks cover all 43 documents and 119 links. All pass.
+- All five SQLite blocks pass, including repeat cancellation and rollback.
+- `git diff --check` reports no whitespace errors.

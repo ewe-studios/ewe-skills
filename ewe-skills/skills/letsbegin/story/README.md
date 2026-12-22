@@ -14,8 +14,11 @@ Include a case where the action fails. For example, another neighbour asks for t
 3. Group events with a common purpose into an activity, such as handing over the drill.
 4. Identify the outcome of each action and what must stay true.
 5. Agree on examples of success and failure. Review the [feature scenarios](spec-by-example/README.md).
-6. Discuss technical choices one at a time. Ask how each choice affects the agreed example.
-7. Review the plan, its evidence and any design assets. Approve the plan before implementation.
+6. Read the complete feature document. Confirm it explicitly or request corrections before any technical exploration.
+7. Discuss technical choices one at a time. Ask how each choice affects the agreed example.
+8. If models apply, approve the complete [technical model file](../templates/data_model.md) before writing the plan.
+9. Approve the [database plan](../templates/db.md) when the feature uses a database.
+10. Review the [plan](../templates/feature-plan.md), its evidence and any design assets. Approve the plan before implementation.
 
 For this example, Jo holds the drill and the lender still owns it.
 This distinction gives the feature two observable results to check.
@@ -26,9 +29,11 @@ The coordinator links the [goal](../templates/GOAL.md) to the story and orders s
 For a story called `01-lend-a-tool`, open `stories/01-lend-a-tool/` inside the workbench.
 
 - `STORY.md` defines the terms, people, examples, activities and checks.
-- `features/` contains the rules and scenarios for each feature.
+- `features/01-lend.md` describes the tool, loan, rules and scenarios.
+- `plans/data-models/01-lend.md` expands both models. Omit this file for a feature without models.
 - `research/` holds evidence and decisions after the owner confirms them.
-- `plans/` holds the technical plans. Each plan links back to its feature.
+- `plans/db/01-lend.md` describes the database and queries when applicable.
+- `plans/technicals/01-lend.md` links to the feature and each applicable plan. It maps each scenario to its tests.
 - `checks/` contains commands and the observations that show the story works.
 
 To resume, ask “Which decision still blocks the lending plan?”

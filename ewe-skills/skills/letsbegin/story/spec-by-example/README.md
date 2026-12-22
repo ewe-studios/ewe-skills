@@ -25,13 +25,19 @@ Feature: Lend a tool
 3. Define what the feature owns and who can change each fact.
 4. Check what changes, what stays true, and what happens if someone repeats or reorders the actions.
 5. List the rules, required actions and forbidden results.
-6. Write one feature document under `features/` for each related group of scenarios.
+6. Write each new feature in `features/<number>-<feature>.md`. Keep the model details there.
+7. Have the owner read and explicitly confirm the complete feature before technical research or discussion.
+8. After technical discussion, use the [model template](../../templates/data_model.md) for all applicable models in `plans/data-models/<number>-<feature>.md`.
+9. When a database applies, use the [database template](../../templates/db.md) for `plans/db/<number>-<feature>.md`.
+10. Obtain explicit owner approval of each applicable file before writing the [feature plan](../../templates/feature-plan.md).
 
 For a failure case, ask what happens when someone requests a drill that another borrower holds.
 Check the response and the resulting possession. Record only the outcome that the owner confirms.
 
 ## Verify the result
 
+Keep only domain details in the feature. Record database choices and queries in the database plan.
+Put acceptance metadata and test mappings under `## Executable specification` in `plans/technicals/<number>-<feature>.md`.
 After design discussion and explicit plan approval, write the executable specification.
 Give each scenario a test with the same name. Check every claim, including each failure.
 Keep product details in the [test infrastructure](../../guides/acceptance-test-infrastructure.md).

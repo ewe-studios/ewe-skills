@@ -42,8 +42,26 @@ Look under `.workbenches/gallery/` for these records.
 | What does a person experience? | Each [story](story/README.md) links to its features, plans and checks. |
 | What supports that outcome? | [Tasks](tasks/README.md) cover tools, migrations and other prerequisites. |
 
+## Review a feature
+
+Explore the domain with the coordinator. Describe what happens in both successful and failed examples.
+The coordinator documents each feature in your terms.
+Open `stories/01-gallery/features/01-select-image.md` to read the behaviour, model details, rules and scenarios.
+The feature describes the domain without technical details.
+Review the document together. Resolve gaps and check the revised examples.
+The coordinator waits for your explicit confirmation of the written feature before exploring technical questions.
+The coordinator then announces technical exploration and identifies the questions that follow from the feature.
+Review the design direction, governing rules, boundaries and data models one decision at a time.
+If an outcome changes, review and confirm the revised feature before technical work continues.
+
+Open `stories/01-gallery/plans/` for the design.
+If the feature uses models, review the [data models](templates/data_model.md) in `data-models/01-select-image.md`.
+If it uses a database, review storage choices and queries in the [database plan](templates/db.md) at `db/01-select-image.md`.
+The coordinator omits each inapplicable file. Approve each applicable file before the coordinator writes the main technical plan.
+Read the [technical plan](templates/feature-plan.md) in `technicals/01-select-image.md` for code, test mappings and verification details.
+
 To continue, ask “Resume gallery and show me the next check.”
-The coordinator reads the records and identifies the first item with all prerequisites complete.
+The coordinator checks your confirmation against the current feature revision. Missing or outdated evidence requires another review.
 A fresh agent verifies each check. Review and approve each feature plan before implementation.
 
 The [skill instructions](SKILL.md) guide the coordinator. They do not start a background service.

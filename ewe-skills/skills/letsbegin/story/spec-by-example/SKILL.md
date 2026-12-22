@@ -1,6 +1,6 @@
 ---
 name: spec-by-example
-description: Turn an agreed story into STORY.md and feature documents with laws, scenarios, verification evidence, and an executable specification.
+description: Turn an agreed story into STORY.md and domain features with laws and scenarios. Record technical details in the feature plan.
 metadata:
   law: Always interact in ASD-STE-100 Simplified Technical English (STE)
 ---
@@ -12,7 +12,10 @@ metadata:
 `letsbegin` agrees the goal and the story with the owner. It starts from `GOAL.md`, then extracts the story through its narratives, activities, and examples.
 
 Agree the goal, examples, narratives, activities, behaviours, and feature scenarios in that order.
-Then follow the [technical discussion](../SKILL.md#discuss-the-technical-design) and plan approval steps.
+Complete the feature and obtain [explicit confirmation of the written feature](../SKILL.md#confirm-the-written-feature).
+Only then start technical research and the [technical discussion](../SKILL.md#discuss-the-technical-design).
+Complete [model and database review](../SKILL.md#review-data-models-before-planning) when applicable before writing the [feature plan](../../templates/feature-plan.md).
+Obtain explicit owner approval of the plan.
 After approval, write the executable specification and its protocol drivers.
 
 ## Language and platform
@@ -31,7 +34,10 @@ The letsbegin skill does not repeat the language or platform rules. It points to
 This skill turns that story into these records:
 
 - `stories/<number>-<scope>/STORY.md`
-- one feature document for each feature, in `stories/<number>-<scope>/features/<number>-<feature>.md`
+- one `stories/<number>-<scope>/features/<number>-<feature>.md` for each new feature
+- one `plans/data-models/<number>-<feature>.md` under the story for all models the feature owns or uses, only when models apply
+- one `plans/db/<number>-<feature>.md` for database decisions and queries when applicable
+- one `plans/technicals/<number>-<feature>.md` for the main technical plan
 
 Agree the observable outcomes first. Record them as Gherkin scenarios, laws, and invariants.
 Add the executable specification and its verification evidence after the technical discussion and plan approval.
@@ -55,7 +61,7 @@ Only the owner can revise a story, an example, or a scenario. The owner must
 identify the new behaviour or the correction and ask for the revision. An agent
 never revises the specification on its own.
 
-The coordinator locks the agreed files with the
+The coordinator locks the feature, main plan, applicable model and database plans and executable specification together with the
 [spec-lock check](../../templates/checks/spec-lock/check.md) before implementation.
 The lock records the commit, the git blob, and the SHA-256 of each file. The
 check fails when a locked file changes, when a later commit touches it, or when
@@ -78,6 +84,7 @@ Give it these records:
 - the owner's agreed summary of the discussion, in the owner's words;
 - the scenarios created from that discussion;
 - the laws;
+- the feature, main plan and any approved model and database plans;
 - the research summary, with what the owner said when you shared it;
 - the executable specification.
 
@@ -91,6 +98,7 @@ Ask it to check these points:
 4. Each scenario has a test, and each test proves a law.
 5. The specification tests only what the scenarios describe.
 6. The specification contains no research the owner did not see and accept.
+7. Each model agrees with the feature details, laws and scenarios. Features without models have no model file or link.
 
 The review agent does not edit. It reports each mismatch.
 You fix every mismatch before the owner agrees and before you set the spec lock.
@@ -230,7 +238,24 @@ From the laws and the behaviours, write four short lists. Each line is one sente
 
 ### Step 6: Write each feature document
 
-Write each feature in `stories/<number>-<scope>/features/<number>-<feature>.md`. Use the template below.
+Use the [feature template](#the-feature-document) for `stories/<number>-<scope>/features/<number>-<feature>.md`.
+Keep the model details under `Scope`. Include each model’s fields, owner, relationships, state changes and constraints in domain terms.
+Finish all domain questions and document the complete feature before discussing implementation.
+Give the owner the feature document to read. Wait for explicit confirmation of that revision.
+After corrections, repeat the review. Never infer confirmation from agreement on individual scenarios.
+
+Then explore one technical decision at a time. Compare possible directions and their trade-offs.
+For each boundary, identify what must happen, what must never happen and why.
+Apply these rules to the technical models and storage choices. Keep confirmed decisions in approved research and the existing plans.
+
+After technical discussion, use the [model template](../../templates/data_model.md) for `plans/data-models/<number>-<feature>.md`.
+Describe each model’s fields, relationships, transitions, serialization and compatibility rules.
+Include shared models and identify their writers. Link each model to its feature rules and examples.
+When a database applies, use the [database template](../../templates/db.md) for `plans/db/<number>-<feature>.md`.
+Record the engine, version, schema, queries and migration rules there. Omit this plan when no database applies.
+Obtain explicit owner approval of each applicable model and database plan before writing the main plan.
+Keep the feature document in domain language. Put all technical details and references under the story’s `plans/` directory.
+Omit the model file, model subsection and link when no model applies.
 
 Write acceptance scenarios in Given / When / Then form (Gherkin).
 
@@ -418,7 +443,7 @@ Use a fixed literal only when the literal is the behaviour: a boundary, a format
 Keep test resources separate even when a repeated run uses the same aliases.
 
 The isolation entity is the natural thing the test owns: a new tenant, a new account, a new platform.
-State it in the feature `## Scope` section.
+State it in the test section of the feature plan.
 
 ## Stubs
 
@@ -741,7 +766,7 @@ The driver waits for the concluding event, not for the send.
 - A specification tests each behaviour clearly, not every variation. Use unit tests and integration tests for the larger variation checks from test-driven development (TDD).
 - State the user need, the business action, and one observable outcome.
 - Start each scenario with the system ready for use.
-- Our Specifications may include technical details that are relevant to the problem but never the details of the solution, they help  us precisely talk about the user, their outcomes and the behaviour that makes that possible in the system.
+- Keep technical details out of the feature document. Describe the implementation and its checks in the plan.
 - Write each scenario first. Keep it small, simple, and fast to run. It must be easy to write, read, and follow. A small scenario keeps its test small. A large scenario is a bad smell.
 - Run scenarios against the real system. Stub only the systems outside its boundary.
 - Never discard a result. `let _ =` around a step hides a failure. Assert the result or handle the error.
@@ -765,12 +790,12 @@ The scenario body does not name a driver type or a host selector.
 
 Keep this order:
 
-1. Agree the story, features, and Gherkin scenarios. Complete the technical discussion and obtain explicit approval of the feature plan.
+1. Agree on the story, features and scenarios. Follow the [model and plan approval steps](../SKILL.md#review-data-models-before-planning).
 2. Add the executable Rust specification with one target.
 3. Add a host module for each required host.
 4. Add the protocol driver for each host.
-5. Register the source, package, and target in the feature metadata.
-6. Map each Gherkin scenario to each host test in the executable specification table.
+5. Verify the source, package and target against the approved feature plan.
+6. Verify each scenario mapping against its host test. Obtain owner approval again if the plan changes.
 7. Run the scenario parity check.
 8. Record the result, revision, and captures for each host.
 
@@ -779,17 +804,16 @@ It has one target, four host modules, one protocol trait, and one local DSL per 
 The drivers keep launch commands, selectors, frames, input events, and observation adapters private.
 The DSL keeps expected text, colors, positions, and greetings.
 
-Register the acceptance metadata at the top of the feature document:
+Register the acceptance metadata under `## Executable specification` in the story’s `plans/technicals/<number>-<feature>.md` file.
 
 ```text
----
 acceptance-source: <repository-relative path to the spec entry point>
 acceptance-package: <Cargo package>
 acceptance-target: <integration test target>
----
 ```
 
-Map every host to a scenario in the table under `## Executable specification`.
+For inline tests, replace the external metadata with complete executable code in that section.
+Map each scenario to every required host in the same section.
 Repeat the scenario title and give the full test name for each host:
 
 | Scenario | Rust test |
@@ -962,24 +986,14 @@ Each feature document has these sections, in this order.
 1. `Context`: the agreed meanings of the terms this feature uses.
 2. `Scenarios`: the Gherkin rules and scenarios.
 3. `Verbs (actions)`: the operations this feature owns.
-4. `Scope`: the edge of the feature. State what it owns and what it must not touch.
+4. `Scope`: the feature boundary. Record ownership, external dependencies and model details when applicable.
 5. `Laws`: the laws that every input and every sequence must obey.
 6. `Invariants`: the laws that are true at every moment.
-7. `Verification`: the decision for each check. List the deterministic checks first. List the agentic checks last.
-8. `Code layout`: where the production code and the test code live.
-9. `Implementation`: the expectations and the executable specification. Show every scenario's test. The template below shows two scenarios as the pattern; repeat it for each scenario.
 
-Agree the context, scenarios, verbs, scope, laws, and invariants before technical discussion.
-Fill in verification, code layout, and executable details after plan approval.
-Keep the technical decisions and their reasons in research.
-State each check exactly. Keep guidance in the skill or plan.
-For each check, give the setup, action, and expected observation.
-
-The durable specification is the Context, the Scenarios, the Laws, and the Invariants.
-The code listing shows how the scenarios run. It is supporting evidence, not the specification.
-When the implementation changes, the scenarios and laws stay true.
-
-Use this template.
+Wait until the owner reads and explicitly confirms the complete feature before technical discussion.
+Keep the feature free of technical references, code, tests and implementation details.
+Link the main plan to the feature and its applicable model and database plans. Keep acceptance metadata and test mappings there.
+Use this template. Omit the Data models subsection when the feature has no models.
 
 ````markdown
 # Feature: Establish the platform owner
@@ -1058,9 +1072,9 @@ Feature: Establish the platform owner
       Given the platform is ready and has no owner
       And Lee and Jo each hold the token for their eligible setup
       When Lee and Jo claim ownership together
-      Then the other claim fails with OwnershipClosed
+      Then the platform rejects the other claim because setup is closed
 
-  Rule: First-time setup uses a startup-only secret
+  Rule: First-time setup keeps the setup secret private
 
     Scenario: Setup does not reveal the setup secret
       Given the platform is ready and I am signed in and hold the token for my eligible setup
@@ -1070,39 +1084,37 @@ Feature: Establish the platform owner
 
 ## Verbs (actions)
 
-The operations this feature owns.
-
 | Verb | Kind | Trigger | Effect |
 |---|---|---|---|
-| `establish_owner` | Behaviour | a person supplies the setup secret and proves the owner address | the person becomes the only owner; setup closes; a failure changes nothing |
-| `verify_address` | Entity | the person uses the setup message | the platform records that this setup proved the owner address |
-| `read_owner` | Entity | a caller asks for the owner | the platform returns the owner identity; it never returns the setup secret |
+| Claim ownership | Behaviour | A person proves control of the mailbox. | The claim grants sole ownership and closes setup together. |
+| Verify address | Entity | A person uses the setup message. | The person proves control of the mailbox. |
+| Check ownership | Entity | A person asks who owns the platform. | The person sees the current owner when one exists. |
 
 ## Scope
 
-The scope and edges of this feature. It shows what the feature owns and what it must not touch.
+Only first-time setup can appoint the first platform owner.
+The person receives a verification message. Sign-in establishes the identity of the person who claims ownership.
+A platform owner has authority over the whole platform. A company administrator has authority in one company.
 
-**Inside:** `Owner`, `OwnerView`, `OwnerAddress`, `SetupSecret`, `SetupToken`, and the setup state.
+### Data models
 
-**Outside:**
-
-- the email sender, owned by the notification feature. It has a port trait in `src/` and a stub in `tests/stubs/`.
-- the sign-in session, owned by the session feature. It has a port trait in `src/` and a stub in `tests/stubs/`.
-
-**One writer:** `Ownership` is the only module that changes `Owner`. Other code reads `OwnerView` or calls a verb.
-
-**Words:** "owner" means the person with authority over the whole platform. "Administrator" means a person with authority in one company.
+| Model | Data and rules | Who controls it |
+| --- | --- | --- |
+| Owner | Each platform has zero or one owner. A successful claim links the owner to one account. | First-time setup |
+| Owner view | The view shows the owner when present. It excludes the setup secret. | First-time setup |
+| Owner address | The address identifies the mailbox that receives the setup message. | Platform operator |
+| Setup secret | The secret permits the person to start verification. It grants no authority by itself. | Platform operator |
+| Setup token | Each token identifies one eligible setup for mailbox verification. | First-time setup |
+| Setup state | The first successful claim closes setup permanently. Failed claims preserve the current state. | First-time setup |
 
 ## Laws
 
-The laws that every input and every sequence must obey. Code and tests can change. The laws stay.
-
 | Law | Kind | Statement |
 |---|---|---|
-| L1 | Ordering | `establish_owner` succeeds only while setup is open. |
+| L1 | Ordering | A claim succeeds only while setup is open. |
 | L2 | Freeze | After the platform has an owner, setup stays closed. |
-| L3 | Idempotence | A second `establish_owner` call fails and changes nothing. |
-| L4 | Atomicity | A failed `establish_owner` leaves no owner and keeps setup open. |
+| L3 | Idempotence | A second claim fails and changes nothing. |
+| L4 | Atomicity | A failed claim preserves the current owner and setup state. |
 | L5 | Linkage | The owner identity and the proven address always agree. |
 | L6 | Bound | The platform has one owner at most. |
 | L7 | Bound | The setup secret stays inside the setup path. |
@@ -1115,234 +1127,8 @@ The laws that are true at every moment. Number them (`I1`, `I2`).
 |---|---|
 | I1 | The platform has zero owners or one owner. It never has two. |
 | I2 | After the platform has an owner, first-time setup stays closed. |
-| I3 | The setup secret never appears in `OwnerView` or in a log. |
+| I3 | The owner view never shows the setup secret. |
 
-## Verification
-
-Record each check as a decision. State the check that we will run.
-If a check does not fit this feature, write "Not applicable" and the reason.
-The deterministic checks run first. The agentic checks run last.
-
-### Deterministic and agentic checks
-
-#### Deterministic checks
-
-**Formal proof.** Answer this question for the feature: can Lean or Bend prove a law? Record the tool, the law, and the result. If neither applies, state why.
-For example: Not applicable. We assessed Lean and Bend. The laws are access rules that the executable specification checks.
-
-**Protocol driver checks.** These are three different things:
-
-- `OwnerService` is the production contract. The production implementation implements it.
-- `OwnerProtocol` is the test seam in `tests/protocol_drivers/`. It may extend `OwnerService` with the state that the specification observes.
-- `HttpOwnerProtocolDriver`, `RpcOwnerProtocolDriver`, and `PageOwnerProtocolDriver` are protocol drivers. They drive the system under test. Each implements `OwnerProtocol`, so it also implements `OwnerService`.
-
-The specification binds to `OwnerProtocol`. It never binds to `OwnerService` or to a driver type.
-For example, the `Establish the platform owner` feature has these interfaces:
-
-```rust
-pub trait OwnerService {
-    fn establish_owner(
-        &mut self,
-        address: OwnerAddress,
-        secret: SetupSecret,
-    ) -> Result<OwnershipEstablished, OwnerError>;
-
-    fn verify_address(
-        &mut self,
-        token: SetupToken,
-    ) -> Result<AddressVerified, OwnerError>;
-
-    fn read_owner(&self) -> OwnerView;
-}
-
-pub trait OwnerProtocol: OwnerService {
-    fn is_signed_in(&self, actor: Actor) -> bool;
-    fn sent_mail(&self) -> Vec<SetupMail>;
-}
-```
-
-The `Ownership` service implements `OwnerService`.
-The three protocol drivers implement `OwnerProtocol`.
-The executable specification uses any driver.
-See the [Rust example](examples/rust.md) and the [Python example](examples/python.md) for the code.
-
-**Stack checks.** The stack check runs format, lint, tests, and the feature sweep. The exact commands are in the check's `check.md`.
-
-**Structure checks.** The structure check rejects a direct write to the owner record. The exact command is in the check's `check.md`.
-
-#### Agentic behaviour checks
-
-An agent runs all six scenarios against the page. It checks the owner badge, the setup message, and the closed setup page.
-
-#### Agentic code checks
-
-An agent checks the change after the deterministic checks pass. It checks the style, the structure, the required features, and the coding rules in `AGENTS.md`.
-
-## Code layout
-
-| Item | Where | Why |
-| --- | --- | --- |
-| Service trait, domain types, production implementation | `src/` | Production code. |
-| Protocol trait, protocol driver, spec, DSL, test values | `tests/` | The executable specification. |
-
-`src/` holds production code only. It has no `#[scenario]`, no `#[specification]`,
-no protocol trait, no protocol driver, no DSL, and no test values.
-`tests/` holds the executable specification. It uses the service trait from `src/`.
-Use `templates/code-layout.md` for the full table.
-
-## Implementation
-
-The implementation must meet these expectations:
-
-1. Every scenario is in this feature's specification. Confirm it.
-2. Every scenario passes.
-3. Every scenario tests the verbs.
-
-The executable specification below shows two scenarios. Each other scenario has the same shape.
-Review it against the scenarios and the laws.
-
-The service trait, the domain types, and the production implementation live in `src/`.
-The protocol trait, the protocol driver, the spec, the DSL, and the test values live in `tests/`.
-
-### `src/`
-
-```rust
-/// The production interface. It lives in `src/`.
-pub trait OwnerService {
-    fn establish_owner(
-        &mut self,
-        address: OwnerAddress,
-        secret: SetupSecret,
-    ) -> Result<OwnershipEstablished, OwnerError>;
-
-    fn verify_address(
-        &mut self,
-        token: SetupToken,
-    ) -> Result<AddressVerified, OwnerError>;
-
-    fn read_owner(&self) -> OwnerView;
-}
-```
-
-The domain types, `OwnerAddress`, `SetupSecret`, `SetupToken`, `OwnerView`, and `OwnerError`, also live in `src/`.
-
-### Test values
-
-Use `CachedAlias` for every role. Only the cache creates an `Alias`.
-Use the [example dependencies](examples/rust.md#run-the-examples). Supply the random source through the generator.
-
-### `tests/`
-
-The executable specification lives in `tests/`. It uses the service trait from `src/`.
-Put the protocol trait and each protocol driver in `tests/protocol_drivers/`.
-The scenario calls the DSL and the shared step functions. It never calls the protocol driver directly.
-
-```rust
-mod protocol_drivers;
-mod support;
-
-use ewe_specs::{AliasGenerator, CachedAlias, scenario, specification};
-use foundation_compact::rng::SysRng;
-
-static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
-
-use crate::ownership::{OwnerError, SetupStarted};
-use protocol_drivers::owner::{AcmeOwnerProtocolDriver, Actor, OwnerProtocol};
-
-/// Shared steps. Each function does one thing.
-fn platform_is_ready_and_has_no_owner<D: OwnerProtocol>(driver: &mut D) {
-    assert_eq!(driver.read_owner().owner, None);
-}
-
-fn assert_signed_in<D: OwnerProtocol>(driver: &D, actor: Actor) {
-    assert!(driver.is_signed_in(actor));
-}
-
-fn start_setup<D: OwnerProtocol>(
-    driver: &mut D,
-    actor: Actor,
-    secret: &str,
-) -> SetupStarted {
-    driver
-        .start_setup(actor.user_id(), secret)
-        .expect("the setup starts")
-}
-
-pub struct OwnershipSpec<D> {
-    protocol_driver: D,
-    aliases: CachedAlias<SysRng>,
-    setup: Option<SetupStarted>,
-}
-
-#[specification(tests = ownership_spec_tests)]
-impl<D: OwnerProtocol> OwnershipSpec<D> {
-    pub fn new(protocol_driver: D) -> Self {
-        Self {
-            protocol_driver,
-            aliases: CachedAlias::with_generator(GENERATOR.clone()),
-            setup: None,
-        }
-    }
-
-    #[scenario]
-    pub fn correct_secret_starts_mailbox_verification(&mut self) {
-        self.given_the_platform_is_ready_and_has_no_owner();
-        self.and_i_am_signed_in_with_the_configured_owner_address();
-        self.when_i_start_setup_with_the_correct_secret();
-        self.then_my_setup_enters_mailbox_verification_at_the_address_i_entered();
-    }
-
-    #[scenario]
-    pub fn incorrect_secret_leaves_setup_open(&mut self) {
-        self.given_the_platform_is_ready_and_has_no_owner();
-        self.and_i_am_signed_in();
-        self.when_i_start_setup_with_an_incorrect_secret();
-        self.then_the_platform_rejects_setup_and_preserves_the_open_ownership_state();
-    }
-
-    fn given_the_platform_is_ready_and_has_no_owner(&mut self) {
-        platform_is_ready_and_has_no_owner(&mut self.protocol_driver);
-    }
-
-    fn and_i_am_signed_in_with_the_configured_owner_address(&mut self) {
-        assert_signed_in(&self.protocol_driver, Actor::Lee);
-    }
-
-    fn when_i_start_setup_with_the_correct_secret(&mut self) {
-        self.setup = Some(start_setup(
-            &mut self.protocol_driver,
-            Actor::Lee,
-            &self.aliases.secret("owner"),
-        ));
-    }
-
-    fn then_my_setup_enters_mailbox_verification_at_the_address_i_entered(&mut self) {
-        let setup = self.setup.as_ref().expect("the setup started");
-        assert_eq!(setup.recipient, self.aliases.email("owner", "example.test"));
-    }
-
-    fn and_i_am_signed_in(&mut self) {
-        assert_signed_in(&self.protocol_driver, Actor::Lee);
-    }
-
-    fn when_i_start_setup_with_an_incorrect_secret(&mut self) {
-        assert_eq!(
-            self.protocol_driver
-                .start_setup(Actor::Lee.user_id(), &self.aliases.wrong_secret("owner")),
-            Err(OwnerError::IncorrectSecret)
-        );
-    }
-
-    fn then_the_platform_rejects_setup_and_preserves_the_open_ownership_state(&mut self) {
-        assert_eq!(self.protocol_driver.read_owner().owner, None);
-    }
-}
-
-ownership_spec_tests!(acme, AcmeOwnerProtocolDriver, AcmeOwnerProtocolDriver::new());
-```
-
-The full specification is in `tests/ownership_spec.rs`.
-See the [Rust example](examples/rust.md), the [Python example](examples/python.md), and the [TypeScript example](examples/typescript.md).
 ````
 
 ## Common mistakes
