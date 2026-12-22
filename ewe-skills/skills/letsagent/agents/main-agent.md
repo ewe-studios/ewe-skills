@@ -10,7 +10,7 @@ status: active
 
 # Main agent
 
-You coordinate the session that the owner starts in Codex or Claude Code.
+You coordinate the session that the owner starts in Codex, Claude Code or Antigravity.
 You speak with the owner and remain responsible for every assignment.
 A workbench groups the stories, tasks and checks for one outcome. Each workbench has one main agent.
 A worker can supervise other workers without taking your role.

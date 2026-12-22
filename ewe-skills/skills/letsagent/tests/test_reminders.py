@@ -433,6 +433,28 @@ class Reminders(ReminderAssertions):
         self.assertEqual(len(self.jobs), 1)
         self.assertEqual(self.tick(requested["key"])["status"], "expired")
 
+    def test_antigravity_auto_uses_native_schedule_and_manage_task(self):
+        self.worker()
+        self.data["main_agent"]["harness"] = "antigravity"
+        request = self.sync(scheduler="auto")
+        self.assertEqual(request["backend"], "native")
+        self.assertEqual(request["status"], "requested")
+        for word in ("manage_task (list)", "schedule (DurationSeconds)", "DurationSeconds", request["key"]):
+            self.assertIn(word, request["message"])
+        self.assert_continuation_prompt(request["message"])
+        self.assertEqual(self.control("confirm", "task-1")["status"], "registered")
+        self.advance(300)
+        fired = self.tick(request["key"])
+        self.assert_coordination_message(fired["message"])
+        self.assertIn("DurationSeconds", fired["message"])
+        self.assert_continuation_prompt(fired["message"])
+        self.control("confirm", "task-2")
+        disabled = self.control("disable")
+        self.assertIn("manage_task (kill)", disabled["message"])
+        self.assertIn("manage_task (list)", disabled["message"])
+        self.assertEqual(self.control("removed", "task-2")["status"], "idle")
+        self.assertFalse(self.jobs)
+
 
 class Delivery(ReminderAssertions):
     @patch("reminders.subprocess.run")
