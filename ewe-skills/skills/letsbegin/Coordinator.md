@@ -91,6 +91,20 @@ After either action, verify the remote records and [publish the pointer](../lets
 ├── progress.md
 ├── learnings.md
 ├── spec-lock.json
+├── design/  (only when the owner requests design work)
+│   ├── core/
+│   │   ├── design.json
+│   │   ├── design.md
+│   │   ├── theme.json
+│   │   ├── tokens.json
+│   │   ├── style.md
+│   │   ├── direction.md
+│   │   └── principles.md
+│   └── screens/
+│       └── pages/
+│           └── 01-pagename/
+│               ├── desktop/
+│               └── mobile/
 ├── stories/
 │   └── <xx-story>/
 │       ├── STORY.md
@@ -102,18 +116,12 @@ After either action, verify the remote records and [publish the pointer](../lets
 │       │   └── web.md  (only when web concerns apply)
 │       ├── plans/data-models/<xx-feature>.md  (only for features with models)
 │       ├── plans/db/<xx-feature>.md  (only for features that use a database)
-│       ├── design/  (only for stories with design work)
-│       │   ├── core/
-│       │   │   ├── theme.json
-│       │   │   ├── tokens.json
-│       │   │   ├── style.md
-│       │   │   ├── direction.md
-│       │   │   └── principles.md
+│       ├── design/  (only when the owner requests design work)
 │       │   └── screens/
-│       │       ├── pages/
-│       │       │   └── 01-pagename/
 │       │       └── evidence/  (only after verification)
 │       │           └── 01-pagename/
+│       │               ├── desktop/
+│       │               └── mobile/
 │       ├── research/<xx-research>.md
 │       └── checks/<xx-check>/{check.md, scripts, tools}
 ├── tasks/
@@ -129,7 +137,9 @@ After either action, verify the remote records and [publish the pointer](../lets
 - `GOAL.md` and `RELEASE.md` hold the north star and the release order. The story skill writes them.
 - `progress.md` holds the active unit only. Clear it when the unit closes.
 - `learnings.md` holds the lifetime record. Its index is at the top.
-- Follow the [story design guide](guides/story-design.md) and [Lets Design](../letsdesign/SKILL.md) only for stories with design work.
+- Follow the [design guide](guides/story-design.md) and [Lets Design](../letsdesign/SKILL.md) only when the owner requests design work.
+- Do not create a workbench or story `design/` directory unless the owner explicitly requests design work.
+- Keep shared core files and page designs in workbench `design/`. Keep focused pointers and verification evidence in story `design/`.
 - A story check lives in the story's `checks/` directory.
 - A workbench check lives in the root `checks/` directory.
 - Shared scripts live in `tools/`.
@@ -216,7 +226,9 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
 4. Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design) for the confirmed feature.
    - Identify the technical questions that follow from the confirmed scenarios and laws.
    - Explore the design direction, governing rules, system boundaries and data models with the owner.
-   - For design work, read and follow [Lets Design](../letsdesign/SKILL.md) to explore ideas and options with the owner.
+   - For requested design work, read [Lets Design](../letsdesign/SKILL.md). Establish workbench `design/core/` first, even during a story.
+   - Explore direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+   - Update core themes, `design.json`, `design.md`, and related files as stories evolve.
    - Discuss one decision at a time. Confirm the decision and reason before moving to the next question.
    - For Rust, follow [Choose the asynchronous runtime](#choose-the-asynchronous-runtime).
    - If an outcome changes, pause technical exploration. Reopen domain review and obtain explicit confirmation of the revised feature before continuing.
@@ -224,9 +236,9 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Follow [Model approval](#model-approval) for each feature.
    - Close this step before you write or revise the implementation plan.
 5. Write or update each `plans/technicals/<xx-feature>/core.md`. See [Place and link feature plans](#place-and-link-feature-plans).
-   - For stories with design work, link the applicable core files, page designs and screenshots from each technical plan.
-   - Identify each page by its directory name. Map that key to the scenario, verification check and expected evidence path.
-   - Record future evidence paths as text. Create no evidence directories or files before verification.
+   - For stories with design work, link workbench core files and page designs from each technical plan.
+   - Identify each page by its directory name. Map that key to the scenario, check, and story evidence path.
+   - Record future evidence paths as text. Create no `design/` directory until requested, and no evidence directory before verification.
    - Use the [feature plan template](templates/feature-plan.md). Link the agreed outcomes, approved research and applicable model and database plans.
    - Check each planned change against these records. Follow [Technical details in the main plan](#technical-details-in-the-main-plan).
    - Record the interface test commitments, budgets, hosts, and evidence in the [acceptance plan](guides/interface-acceptance-plan.md).
@@ -270,8 +282,9 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Include the protocol boundary contract and require the action and observation trace for new or changed implementations.
    - Run the feature checks through a fresh agent. Run the spec-lock check too.
    - Use a fresh reviewer to check changed driver behavior against the protocol and the locked expectations.
-   - Only after page verification, store the observed evidence in `design/screens/evidence/01-pagename/`.
-   - Use the same page key as `design/screens/pages/01-pagename/`. Identify the technical plan and check in the evidence.
+   - Only after page verification, store observed evidence in story `design/screens/evidence/01-pagename/`.
+   - Use the same page key as workbench `design/screens/pages/01-pagename/`. Separate captures into `desktop/` and `mobile/`.
+   - Identify the technical plan and check in the evidence.
    - Keep the locked plan unchanged.
    - Fix every failure in the system. Never change a locked file to make the implementation pass.
    - If a locked specification cannot pass, stop. Report to the owner that changing the acceptance test would be the only way to make the implementation pass. The owner decides.

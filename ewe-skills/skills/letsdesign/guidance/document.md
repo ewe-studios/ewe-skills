@@ -108,11 +108,11 @@ not belong here.
 Write the file with the staged frontmatter and the eight canonical sections in
 order. Use the template and section content in `../tokens/design-md.md`.
 
-Write the sidecar at `.impeccable/design.json` for the values the frontmatter
-cannot hold: tonal ramps, shadows, motion, breakpoints, full component
-HyperText Markup Language (HTML) and CSS snippets, and the narrative. It
-extends the frontmatter. It does not duplicate it. Regenerate it whenever you
-regenerate `DESIGN.md`.
+Write the sidecar at `.workbenches/<workbench>/design/core/design.json` for
+the values the frontmatter cannot hold: tonal ramps, shadows, motion,
+breakpoints, full component HyperText Markup Language (HTML) and CSS snippets,
+and the narrative. It extends the frontmatter. It does not duplicate it.
+Regenerate it whenever you regenerate `DESIGN.md`.
 
 ### Step 5: Confirm and refine
 
@@ -196,8 +196,8 @@ done.
 
 Return:
 
-1. The paths written: `DESIGN.md` and `.impeccable/design.json`, or the seed
-   alone.
+1. The paths written: `DESIGN.md` and
+   `.workbenches/<workbench>/design/core/design.json`, or the seed alone.
 2. The mode used and why.
 3. The creative choices highlighted.
 4. The validation result for each of the four checks.

@@ -49,6 +49,12 @@ This skill gives you the same process as Impeccable:
 6. Edit the source.
 7. Re-run the checks and verify.
 
+## Storage rule
+
+- Never store a `design.json` sidecar under `.impeccable/`.
+- Store core files in `.workbenches/<workbench>/design/core/` and shared pages in `.workbenches/<workbench>/design/screens/pages/<page-key>/`.
+- Store story verification evidence in `stories/<xx-story>/design/screens/evidence/<page-key>/`. Create no design files unless the user indicates a design is needed.
+
 ## 1. Context
 
 Run the checks runner's `context` verb once per session:

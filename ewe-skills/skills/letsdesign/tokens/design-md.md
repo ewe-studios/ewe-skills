@@ -324,13 +324,13 @@ section. Do not turn a surface-specific choice into a system-wide ban.
 ## 3. The sidecar
 
 The frontmatter cannot hold everything. The sidecar at
-`.impeccable/design.json` holds the rest. It extends the frontmatter. It does
-not duplicate it.
+`.workbenches/<workbench>/design/core/design.json` holds the rest. It extends
+the frontmatter. It does not duplicate it.
 
 `<design root>` is the directory that the discovery walk returns. The runner
 looks for the sidecar in this order, and stops at the first file that exists:
 
-1. `<design root>/.impeccable/design.json`
+1. `<design root>/.workbenches/<workbench>/design/core/design.json`
 2. `<design root>/DESIGN.json`
 3. `<DESIGN.md directory>/DESIGN.json`
 
@@ -338,7 +338,10 @@ The discovery walk and the sidecar order are stated once, with pseudo-code, in
 `validation.md`, under "Where the allowlists come from". That passage is the
 authoritative order. Verified against: `resolve_design_sidecar_path` at
 `crates/detect/src/design_system.rs:194-210`. No test names the sidecar order.
-It comes from that function.
+It comes from that function. The embedded upstream snippet below preserves the
+original Impeccable lookup path. This repository stores the sidecar in
+`.workbenches/<workbench>/design/core/design.json` only when the user
+indicates a design is needed.
 
 ### Schema version 2
 
@@ -914,7 +917,8 @@ the table above states.
    is a boundary. The walk does not cross it, except when a monorepo root owns
    the path below the boundary. The walk stops at the home directory and at the
    filesystem root.
-   The sidecar is the first existing of `<design root>/.impeccable/design.json`,
+   The sidecar is the first existing of
+   `<design root>/.workbenches/<workbench>/design/core/design.json`,
    `<design root>/DESIGN.json`, and `<DESIGN.md directory>/DESIGN.json`, in
    that order.
    Verified against: the tests in `crates/detect/src/design_system.rs` under

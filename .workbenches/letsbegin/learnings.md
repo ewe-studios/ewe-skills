@@ -44,8 +44,11 @@ Only legacy features keep combined evidence.
 
 ## Story design and verification
 
-A page can serve several features. Use one page key across their technical plans.
-Match the key in `design/screens/pages/` and `design/screens/evidence/`.
+A `design/` directory is opt-in. Create none unless the owner explicitly requests design work.
+Shared core files and page designs live at the workbench root `design/` directory, not inside each story.
+A page can serve several features and stories. Use one page key across their technical plans.
+Match the key in workbench `design/screens/pages/` and story `design/screens/evidence/`, with `desktop/` and `mobile/` subdirectories.
+Keep focused pointers and optional story-specific tokens in the story `design/` directory.
 The technical plan identifies the expected evidence path before approval.
 Only after verification does the check record link the actual results to the page and plan.
 This keeps locked plans unchanged and distinguishes planned designs from observed results.

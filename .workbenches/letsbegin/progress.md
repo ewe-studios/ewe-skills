@@ -116,6 +116,17 @@ After verification, the check record links the evidence under the same page key.
 
 ## Lets Design exploration for story designs
 
-The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) now requires [Lets Design](../../ewe-skills/skills/letsdesign/SKILL.md) when a story creates or updates a design.
+The [story design guide](../../ewe-skills/skills/letsbegin/guides/story-design.md) now requires [Lets Design](../../ewe-skills/skills/letsdesign/SKILL.md) when design work is requested.
 The [coordinator guide](../../ewe-skills/skills/letsbegin/Coordinator.md), [story skill](../../ewe-skills/skills/letsbegin/story/SKILL.md), [entry skill](../../ewe-skills/skills/letsbegin/SKILL.md), and [README](../../ewe-skills/skills/letsbegin/README.md) link to this requirement.
-The owner explores ideas, directions, and options before approving `design/core/` and `design/screens/pages/<page-key>/`.
+The owner explores ideas, directions, and options before approving workbench `design/core/` and `design/screens/pages/<page-key>/`.
+
+## Workbench-root design layout
+
+Shared `design/core/` and `design/screens/pages/01-pagename/` now live at `.workbenches/<workbench>/design/`.
+Design directories are opt-in. Create none in the workbench or story unless the owner explicitly requests design work.
+Workbench `design/core/` holds `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md`.
+The story design guide now uses workbench `design/core/design.json` and `design/core/design.md` as authoritative design records.
+Ideation validates direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+Story `design/` holds focused pointers, optional story-specific tokens, and post-verification `design/screens/evidence/01-pagename/`.
+Both `pages/` and `evidence/` separate captures into `desktop/` and `mobile/` subdirectories.
+The [feature plan template](../../ewe-skills/skills/letsbegin/templates/feature-plan.md) uses `../../../../../design/` for workbench artifacts and `../../../design/` for story evidence.

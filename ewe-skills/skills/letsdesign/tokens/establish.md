@@ -126,7 +126,16 @@ Do not restate a token value with a different value. The frontmatter wins.
 
 ## Step 7: Write the sidecar
 
-Write `.impeccable/design.json` for the values the frontmatter cannot hold:
+Create design files only when the user indicates a design is needed. Store core
+files in
+`.workbenches/<workbench>/design/core/{design.json,design.md,theme.json,tokens.json,style.md,direction.md,principles.md}`.
+Store shared pages in
+`.workbenches/<workbench>/design/screens/pages/<page-key>/`. Store story
+verification evidence in
+`stories/<xx-story>/design/screens/evidence/<page-key>/`.
+
+Write `.workbenches/<workbench>/design/core/design.json` for the values the
+frontmatter cannot hold:
 
 - color metadata and tonal ramps,
 - shadow tokens,
@@ -171,8 +180,8 @@ depth model.
 Then do this:
 
 1. Record the file set to commit: `PRODUCT.md`, `DESIGN.md`,
-   `.impeccable/design.json`, the generated token files, and the surface
-   briefs.
+   `.workbenches/<workbench>/design/core/design.json`, the generated token
+   files, and the surface briefs.
 2. Tell the user which files are derived and must not be hand-edited.
 3. State the next action: build a surface, refresh the system, or run a
    critique.

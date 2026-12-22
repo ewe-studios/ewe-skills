@@ -42,10 +42,12 @@ Obtain explicit owner approval of the plan before implementation.
 
 ## Story design
 
-Follow the [story design guide](../guides/story-design.md) for interface changes.
-Keep `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` under `design/core/`.
-Map `design/screens/pages/01-pagename/` to feature scenarios in the technical plan.
-Use `design/screens/evidence/01-pagename/` with the same page key only after verification produces evidence.
+Follow the [story design guide](../guides/story-design.md) only when the owner explicitly requests design work.
+Create no `design/` directory in the workbench or story otherwise.
+Keep `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in workbench `design/core/`.
+Map workbench `design/screens/pages/01-pagename/` (with `desktop/` and `mobile/`) to feature scenarios in the technical plan.
+Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
+Use story `design/screens/evidence/01-pagename/` (with `desktop/` and `mobile/`) only after verification produces evidence.
 
 ## Shared checks
 

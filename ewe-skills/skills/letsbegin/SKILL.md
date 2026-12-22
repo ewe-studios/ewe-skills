@@ -78,7 +78,7 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 | Guide | Use when |
 | --- | --- |
 | [acceptance-test-infrastructure.md](guides/acceptance-test-infrastructure.md) | Write acceptance tests, protocol drivers, or stubs. |
-| [Story design](guides/story-design.md) | Organize shared design files, page designs and verification evidence for stories with design work. |
+| [Story design](guides/story-design.md) | Organize workbench core and page designs, story pointers, and verification evidence when the owner requests design work. |
 | [Interface acceptance plan](guides/interface-acceptance-plan.md) | Agree the tests, performance budgets, and evidence for an interface feature. |
 | [oracles-and-generative-testing.md](guides/oracles-and-generative-testing.md) | Compare test styles, or add property, model, differential, or fuzz tests. |
 
@@ -108,13 +108,17 @@ Get explicit owner approval before implementation.
 
 ## Story design
 
-Use `design/` only for stories with design work. Follow the [workbench layout](Coordinator.md#3-workbench-layout).
-Read and follow [Lets Design](../letsdesign/SKILL.md) to help the owner explore design ideas, directions, and options.
-Wait for owner approval of the selected direction before you finalize `design/core/` and `design/screens/pages/01-pagename/`.
-Keep `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` together in `design/core/`.
-Store the intended design for each page under `design/screens/pages/01-pagename/`.
-Link the applicable designs from each technical plan. Map the page key to its check and expected evidence path.
-Only after verification, create `design/screens/evidence/01-pagename/` for the observed results. Reuse the exact page key.
+Create no `design/` directory in the workbench or story unless the owner explicitly requests design work.
+Follow the [workbench layout](Coordinator.md#3-workbench-layout) and the [story design guide](guides/story-design.md).
+Read and follow [Lets Design](../letsdesign/SKILL.md) to establish workbench `design/core/` first when the owner is ready.
+Explore direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+Wait for owner approval before finalizing workbench `design/core/` and `design/screens/pages/01-pagename/`.
+Keep `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in workbench `design/core/`.
+Update those core files as stories evolve.
+Store intended page designs under workbench `design/screens/pages/01-pagename/` with `desktop/` and `mobile/` subdirectories.
+Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
+Link applicable workbench designs from each technical plan. Map the page key to its check and story evidence path.
+Only after verification, create story `design/screens/evidence/01-pagename/` with `desktop/` and `mobile/` subdirectories.
 
 ## Story acceptance boundaries
 

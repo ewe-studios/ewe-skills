@@ -69,15 +69,17 @@ flowchart LR
 
 ### Interface pages
 
-For interface changes, link the applicable files in `../../design/core/` and identify the approved revision.
-Map each scenario to every affected page state. Use one page key across features that share a page.
+Create no `design/` directory unless the owner explicitly requests design work.
+For interface changes, link the applicable files in workbench `../../../../../design/core/` and identify the approved revision.
+Map each scenario to every affected page state under `desktop/` or `mobile/`. Use one page key across features that share a page.
 Replace the example with the agreed checks. Keep evidence destinations as text until verification produces actual results.
 
 | Scenario | Page key and state | Design assets | Host and expected result | Planned evidence location |
 | --- | --- | --- | --- | --- |
-| Repeat cancellation | `01-reservations`, cancelled | `../../design/screens/pages/01-reservations/` | Browser shows one released place after two requests | `../../design/screens/evidence/01-reservations/` |
+| Repeat cancellation | `01-reservations`, cancelled | `../../../../../design/screens/pages/01-reservations/desktop/` | Browser shows one released place after two requests | `../../../design/screens/evidence/01-reservations/desktop/` |
 
-Link each exact design asset for owner review before implementation.
+Link each exact workbench design asset for owner review before implementation.
+Keep focused pointers in story `../../../design/` only when requested.
 After verification, record the approved design revision, tested revision, host and actual result with the evidence.
 Link each result back to this plan and its check. Link evidence from the check record.
 Keep this plan unchanged after locking.

@@ -314,7 +314,10 @@ Defer code inspection, technical research, design proposals and technical questi
 
 Start only after the owner reads and explicitly confirms the documented feature.
 Explore one technical question at a time. Compare possible directions and their trade-offs.
-For design work, read and follow [Lets Design](../../letsdesign/SKILL.md) to explore design ideas and options with the owner.
+For requested design work, read and follow [Lets Design](../../letsdesign/SKILL.md) to explore ideas and options.
+Establish workbench `design/core/` first, even when ideation starts during a story.
+Use reference images or simple HyperText Markup Language (HTML) demo pages and prototypes to validate direction.
+Update core themes, `design.json`, `design.md`, and related files as stories evolve.
 Define each boundary and who can change each fact.
 For each boundary, agree on what must happen, what must never happen and why.
 Apply these rules to technical models, storage and failure handling.
@@ -399,10 +402,12 @@ Add `mobile.md`, `desktop.md` or `web.md` in the same directory only when that p
 Start only after the owner explicitly approves each applicable model and database plan. Use the approved research.
 Describe the code layout in the plan. Put acceptance metadata and test mappings under `## Executable specification` in the main plan.
 Link to the feature and each applicable model and database plan. Keep technical references out of the feature document.
-For interface changes, follow the [story design guide](../guides/story-design.md).
+For requested interface changes, follow the [story design guide](../guides/story-design.md).
 Use [Lets Design](../../letsdesign/SKILL.md) to explore design ideas and options before owner approval.
-Use `design/core/` for shared design decisions. Map scenarios to page states under `design/screens/pages/01-pagename/` in the technical plan.
-Reserve `design/screens/evidence/01-pagename/` for actual results after verification. Match the page key exactly.
+Create no `design/` directory unless the owner explicitly requests design work.
+Keep shared files in workbench `design/core/`. Map scenarios to workbench `design/screens/pages/01-pagename/` with `desktop/` and `mobile/` folders.
+Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
+Reserve story `design/screens/evidence/01-pagename/` with `desktop/` and `mobile/` folders for actual verification results.
 Get explicit owner approval of the plan and design assets before implementation.
 After scenario parity passes, lock the feature, main plan, applicable model and database plans and executable specification together.
 For an owner request that changes a model or database decision, apply the revision rules.

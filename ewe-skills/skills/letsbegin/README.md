@@ -63,13 +63,15 @@ Add `mobile.md`, `desktop.md` or `web.md` in `technicals/01-select-image/` only 
 
 ## Review a page design
 
-Only stories with design work need a [story design directory](guides/story-design.md).
-The [workbench tree](Coordinator.md#3-workbench-layout) shows where it fits.
-Use [Lets Design](../letsdesign/SKILL.md) to explore different design ideas, directions, and options before you approve the design.
-The story shares `theme.json`, `tokens.json`, `style.md`, `direction.md` and `principles.md` in `design/core/`.
-Follow the technical plan to the intended page design in `design/screens/pages/01-pagename/`.
-The plan identifies the check and the expected evidence path using the same page key.
-Only after verification, look in `design/screens/evidence/01-pagename/` for the observed results.
+Create a `design/` directory only when the owner explicitly requests design work.
+Read the [design guide](guides/story-design.md) and the [workbench layout](Coordinator.md#3-workbench-layout).
+Use [Lets Design](../letsdesign/SKILL.md) to explore directions with reference images or simple HyperText Markup Language (HTML) demo pages.
+The workbench root holds `design.json`, `design.md`, `theme.json`, `tokens.json`, `style.md`, `direction.md`, and `principles.md` in `design/core/`.
+Follow the technical plan to the page design in workbench `design/screens/pages/01-pagename/`.
+Page designs separate captures into `desktop/` and `mobile/` subdirectories.
+The story `design/` directory holds focused pointers to workbench files, plus story-specific tokens only when needed.
+The plan identifies the check and the expected story evidence path using the same page key.
+Only after verification, look in story `design/screens/evidence/01-pagename/` under `desktop/` or `mobile/` for observed results.
 
 ## Resume
 

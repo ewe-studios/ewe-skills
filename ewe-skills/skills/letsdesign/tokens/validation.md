@@ -254,12 +254,14 @@ CRLF and flow-list end rules. Those facts come from
 
 The sidecar is read from the first existing file of:
 
-1. `<design root>/.impeccable/design.json`
+1. `<design root>/.workbenches/<workbench>/design/core/design.json`
 2. `<design root>/DESIGN.json`
 3. `<DESIGN.md directory>/DESIGN.json`
 
 `<design root>` is the `dir` that the walk returns. It is not always the
-original target directory.
+original target directory. In this repository, do not store the sidecar under
+`.impeccable/`. Create `.workbenches/<workbench>/design/core/design.json` only
+when the user indicates a design is needed.
 
 Verified against: `resolve_design_sidecar_path` at
 `crates/detect/src/design_system.rs:194-210`. No test names the sidecar order.

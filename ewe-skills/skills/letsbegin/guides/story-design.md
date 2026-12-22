@@ -1,36 +1,75 @@
-# Keep interface design with the story
+# Organize workbench and story design
 
-Use this guide only for stories with design work. Omit the design directory for other stories.
-Use these paths relative to the story that contains `STORY.md`.
+Create a `design/` directory only when the owner explicitly requests design work.
+Omit `design/` from both the workbench and the story otherwise.
+Keep shared core files and page designs at the workbench root: `.workbenches/<workbench>/design/`.
+Keep focused story pointers and verification evidence inside the story: `.workbenches/<workbench>/stories/<xx-story>/design/`.
 First finish the feature discussion and document the complete outcome.
-Wait for the owner to read and explicitly confirm the feature before exploring design choices.
+Wait for the owner to read and explicitly confirm the feature before exploring design choices for it.
+
+## Directory layout
+
+```text
+.workbenches/<workbench>/
+├── design/  (only when the owner requests design work)
+│   ├── core/
+│   │   ├── design.json
+│   │   ├── design.md
+│   │   ├── theme.json
+│   │   ├── tokens.json
+│   │   ├── style.md
+│   │   ├── direction.md
+│   │   └── principles.md
+│   └── screens/
+│       └── pages/
+│           └── 01-pagename/
+│               ├── desktop/
+│               └── mobile/
+└── stories/<xx-story>/
+    └── design/  (only when the owner requests design work)
+        └── screens/
+            └── evidence/  (only after verification)
+                └── 01-pagename/
+                    ├── desktop/
+                    └── mobile/
+```
+
+The story `design/` directory holds focused pointers to workbench `design/` artifacts.
+Add story-specific tokens or files inside story `design/` only when needed.
+Place shared core and page artifacts at the workbench root, even when ideation starts during a story.
 
 ## Explore ideas with Lets Design
 
-When a story creates or updates a design, read and follow [Lets Design](../../letsdesign/SKILL.md) first.
-Use it to help the owner explore different design ideas, directions, and options before the owner approves the design.
+When the owner requests design work, read and follow [Lets Design](../../letsdesign/SKILL.md) first.
+Use it to explore ideas, directions, and options with the owner before approval.
 
-1. Read project context and the [design route](../../letsdesign/SKILL.md#2-route) to select the matching playbook.
-2. For a new visual world or surface, use [new visual work](../../letsdesign/guidance/new-work.md#3-choose-the-right-amount-of-invention) to explore options.
-3. If no design system exists, use [establish the system](../../letsdesign/tokens/establish.md) to scan existing code or seed a system.
-4. On a composition-led (comp-led) build, use [visual exploration](../../letsdesign/guidance/visualize.md#the-comp-round) to show three distinct comps for comparison.
-5. Wait for the owner to approve a direction before you finalize `design/core/` and `design/screens/pages/<page-key>/`.
+1. Establish the workbench core direction and design path first when the owner is ready.
+2. Read project context and the [design route](../../letsdesign/SKILL.md#2-route) to select the matching playbook.
+3. Use [new visual work](../../letsdesign/guidance/new-work.md#3-choose-the-right-amount-of-invention) to explore a new visual world or surface.
+4. Use [establish the system](../../letsdesign/tokens/establish.md) to scan code or seed a missing design system.
+5. Validate direction with reference images or simple HyperText Markup Language (HTML) demo pages and prototypes.
+6. On a composition-led (comp-led) build, use [visual exploration](../../letsdesign/guidance/visualize.md#the-comp-round) to show three distinct comps.
+7. Wait for owner approval before you finalize workbench `design/core/` and `design/screens/pages/<page-key>/`.
 
 ## Shared design
 
 Discuss one design choice at a time. Use a confirmed scenario to explain each choice.
-Keep the following files in `design/core/` for the story’s interface.
+Keep the following files in workbench `design/core/`.
+Update core themes, `design.json`, `design.md`, and related files as stories evolve.
 
 | File | Purpose |
 | --- | --- |
-| `direction.md` | Describe the audience, task, intended visual character and reasons for the choices. |
+| `design.json` | Store the structured design system definition and authoritative machine-readable values. |
+| `design.md` | Document the authoritative visual system, layout rules, and component guidance. |
+| `direction.md` | Describe the audience, task, intended visual character, and reasons for the choices. |
 | `principles.md` | State the rules that every page must follow. Explain how to check each rule. |
-| `style.md` | Show how pages use typography, spacing, colour and interaction states. Refer to token names. |
-| `tokens.json` | Export reusable values and references for primitives, semantic roles and component properties. |
+| `style.md` | Show how pages use typography, spacing, color, and interaction states. Refer to token names. |
+| `tokens.json` | Export reusable values and references for primitives, semantic roles, and component properties. |
 | `theme.json` | Map each theme and mode to token references. Keep raw values in the token definitions. |
 
 Follow the [design system authority and export rules](../../letsdesign/tokens/artifacts.md).
-Where the project uses that system, `PRODUCT.md`, `DESIGN.md` and `.impeccable/design.json` remain authoritative.
+Use workbench `design/core/design.json` and `design/core/design.md` as the authoritative design records.
+Where the project uses `PRODUCT.md`, keep it aligned with those workbench records.
 Identify the source in each derived file. Explain that regeneration replaces manual edits.
 Change approved values at the source and regenerate exports before reviewing affected pages.
 Never promote a page detail to a shared design rule without owner approval.
@@ -38,29 +77,36 @@ Never promote a page detail to a shared design rule without owner approval.
 ## Page designs before implementation
 
 Finish the [Lets Design exploration](#explore-ideas-with-lets-design) before you store approved page designs.
+Validate layouts with reference images or simple HTML demo pages and prototypes first.
 
 1. Give each page a stable number and descriptive name, such as `01-reservations`. This is its page key.
-2. Keep proposed layouts, screenshots and design assets under `design/screens/pages/01-pagename/`. Substitute the actual page key.
-3. Use the same key across features that share a page. Keep different states of that page together.
-4. Map each affected page and state to its feature scenario in `plans/technicals/01-feature/core.md`.
-5. Link the exact design assets and core revision. Specify the host, expected result and [acceptance check](interface-acceptance-plan.md).
-6. Obtain explicit owner approval of the plan and its design assets before implementation.
+2. Keep proposed layouts, screenshots, and assets under workbench `design/screens/pages/01-pagename/`.
+3. Separate platform captures into `desktop/` and `mobile/` subdirectories inside the page directory.
+4. Use the same page key across features and stories that share a page. Keep page states together.
+5. Keep focused pointers in story `design/` to the workbench files. Add story-specific tokens only when needed.
+6. Map each affected page and state to its scenario in `plans/technicals/01-feature/core.md`.
+7. Link exact workbench design assets and core revision. State host, expected result, and [acceptance check](interface-acceptance-plan.md).
+8. Obtain explicit owner approval of the plan and its design assets before implementation.
 
 Record the approved revision with the approval evidence. A proposal alone gives no approval.
 If a design changes, identify every affected plan and repeat the applicable review before implementation.
 
 ## Evidence after verification
 
-Plan the evidence location as text. Leave the evidence directory absent until a real check produces evidence.
-After verification, save actual captures and results under `design/screens/evidence/01-pagename/`.
-Match the page key in `pages/` exactly. Keep evidence from separate hosts and revisions distinguishable.
-Record the page state, scenario, check, approved design revision, tested build revision, host, observation and result with the evidence.
-Link each result back to its technical plan and check. Link the evidence from the existing check record. Leave locked plans and approved assets unchanged.
+Plan the evidence location as text. Leave the story evidence directory absent until a real check produces evidence.
+After verification, save actual captures and results under story `design/screens/evidence/01-pagename/`.
+Separate platform captures into `desktop/` and `mobile/` subdirectories inside the page evidence directory.
+Match the page key in workbench `design/screens/pages/` exactly. Keep separate hosts and revisions distinguishable.
+Record the page state, scenario, check, approved design revision, tested build revision, host, observation, and result.
+Link each result back to its technical plan and check. Link the evidence from the existing check record.
+Leave locked plans and approved workbench assets unchanged.
 Preserve failed results. Keep missing checks open. Never substitute an approved design for an observed result.
 
 ## Example
 
 The cancellation feature uses the reservations page. The page number and feature number can differ.
-The plan `plans/technicals/03-cancel/core.md` maps the repeat cancellation scenario to the cancelled state in `design/screens/pages/01-reservations/`.
+The workbench `design/core/` directory holds the seven shared core files for all stories.
+The plan `plans/technicals/03-cancel/core.md` maps repeat cancellation to workbench `design/screens/pages/01-reservations/`.
+It references `desktop/` and `mobile/` subdirectories for the target hosts.
 The check must show a cancelled reservation and exactly one available place after two cancellation requests.
-Only after the check runs does its evidence belong in `design/screens/evidence/01-reservations/`.
+After the check runs, save its evidence in story `design/screens/evidence/01-reservations/` under `desktop/` or `mobile/`.

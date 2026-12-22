@@ -19,7 +19,7 @@ Source: `skill/reference/document.md`, `skill/reference/extract.md`,
 flowchart TD
     P[PRODUCT.md: product truth] --> D[DESIGN.md: tokens and laws]
     D --> F[YAML frontmatter: normative tokens]
-    D --> S[.impeccable/design.json: sidecar extensions]
+    D --> S[".workbenches/<workbench>/design/core/design.json: sidecar extensions"]
     F --> G[Generated code tokens]
     S --> G
     G --> C[Components and screens]
@@ -47,7 +47,7 @@ decides which. It does not weaken the check to hide the gap.
 |---|---|
 | `DESIGN.md` frontmatter | Normative for token values. |
 | `DESIGN.md` prose | Normative for intent, named rules, and do and do not lists. |
-| `.impeccable/design.json` | Normative for extensions: tonal ramps, shadows, motion, breakpoints, component snippets, narrative. It extends the frontmatter. It does not repeat it. |
+| `.workbenches/<workbench>/design/core/design.json` | Normative for extensions: tonal ramps, shadows, motion, breakpoints, component snippets, narrative. It extends the frontmatter. It does not repeat it. |
 | Generated CSS, JSON, Tailwind, or theme files | Derived. Regenerate them from `DESIGN.md`. Do not hand-edit them. |
 | Component code | A consumer. It can drift. The checks find the drift. |
 | Screenshots and comps | Evidence. They show what the code made. They do not define the system. |
@@ -67,6 +67,12 @@ different hex for it in prose or in a generated file.
 
 Do not write `DESIGN.md` during product discovery. `PRODUCT.md` comes first.
 Product truth explains why the world fits. It does not supply visual tokens.
+
+Create design files only when the user indicates a design is needed. Store
+core files in `.workbenches/<workbench>/design/core/`. Store shared pages in
+`.workbenches/<workbench>/design/screens/pages/<page-key>/`. Store story
+verification evidence in
+`stories/<xx-story>/design/screens/evidence/<page-key>/`.
 
 ## How the checks use it
 

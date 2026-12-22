@@ -7,7 +7,9 @@ Use the [acceptance test infrastructure](acceptance-test-infrastructure.md) for 
 ## Page checks
 
 Follow the [story design guide](story-design.md). Match each scenario to the approved page state and design revision in the technical plan.
-Use the same page key under `design/screens/pages/` and `design/screens/evidence/`.
+Use the same page key under workbench `design/screens/pages/` and story `design/screens/evidence/`.
+Separate desktop and mobile captures into `desktop/` and `mobile/` subdirectories.
+Create no `design/` directory until the owner explicitly requests design work.
 Before verification, describe the intended evidence location only. Create no empty evidence directories or sample results.
 After verification, save actual evidence with the tested revision, host, observed result and comparison against the approved state.
 Keep failures visible. Link results from the check record without changing approved assets or locked plans.
