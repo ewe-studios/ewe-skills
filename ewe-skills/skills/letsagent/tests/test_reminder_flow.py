@@ -129,3 +129,23 @@ class ReminderFlow(unittest.TestCase):
         self.command("checkpoint", "--note", "Finish the final review.", "--review-through", "2",
                      "--remaining-work", "none")
         self.assertFalse(self.jobs)
+
+    def test_antigravity_auto_native_timer_flow(self):
+        self.product = "antigravity"
+        self.assertEqual(self.command("begin", "--scheduler", "auto")["reminder"]["status"], "idle")
+        request = self.command("register", "--name", "lead", "--agent-id", "lead-worker")["reminder"]
+        self.assertEqual(request["backend"], "native")
+        self.assertIn("schedule (DurationSeconds)", request["message"])
+        pre = self.command("hook", payload=dict(
+            hookEventName="PreInvocation", conversationId="owner",
+            lastUserInput="Check progress", invocationNum=0, cwd=str(self.root),
+        ))
+        self.assertIn("DurationSeconds", pre["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertEqual(self.command("reminder", "confirm", "--job-id", "task-01")["status"], "registered")
+        self.finish("lead")
+        self.assertIn("manage_task (kill)", self.command("reminder", "status")["message"])
+        self.command("checkpoint", "--review-through", "1", "--remaining-work", "none",
+                     "--note", "I verify the final evidence.")
+        self.assertEqual(self.command("reminder", "removed", "--job-id", "task-01")["status"], "idle")
+        self.assertEqual(self.command("reminder-tick", "--key", request["key"])["status"], "expired")
+        self.assertFalse(self.jobs)

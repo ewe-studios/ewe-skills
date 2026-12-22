@@ -32,14 +32,15 @@ def commands() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, help="Project checkout root")
     group = parser.add_subparsers(dest="command", required=True)
-    session = os.getenv("CODEX_THREAD_ID") or os.getenv("CLAUDE_CODE_SESSION_ID")
+    session = (os.getenv("CODEX_THREAD_ID") or os.getenv("CLAUDE_CODE_SESSION_ID")
+               or os.getenv("ANTIGRAVITY_CONVERSATION_ID"))
     for command in ("begin", "resume", "overtake", "status", "register", "checkpoint", "stop", "destroy"):
         sub = group.add_parser(command)
         sub.add_argument("--workbench", required=True)
         sub.add_argument("--session", default=None if command == "overtake" else session)
         sub.set_defaults(handler=registry.manage)
         if command in ("begin", "resume", "overtake"):
-            sub.add_argument("--harness", choices=("codex", "claude"), required=True)
+            sub.add_argument("--harness", choices=("codex", "claude", "antigravity"), required=True)
             sub.add_argument("--scheduler", choices=reminders.BACKENDS,
                              help="Select the main session reminder timer for outstanding work")
             sub.set_defaults(handler=start)

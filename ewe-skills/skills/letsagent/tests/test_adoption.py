@@ -29,7 +29,7 @@ class AdoptionTests(unittest.TestCase):
         self.env = dict(os.environ, GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_GLOBAL=os.devnull,
                         GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="Tests", GIT_COMMITTER_NAME="Tests",
                         GIT_AUTHOR_EMAIL="test@example.invalid", GIT_COMMITTER_EMAIL="test@example.invalid")
-        for key in ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID"):
+        for key in ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID"):
             self.env.pop(key, None)
         self.tool = SKILL / "scripts/letsagent.py"
         self.root = linked_checkout(self.root, "gallery")
@@ -43,7 +43,12 @@ class AdoptionTests(unittest.TestCase):
 
     def tool_call(self, *args: str, ok: bool = True, session: str = "current",
                   product: str = "codex") -> dict | str:
-        variable = "CODEX_THREAD_ID" if product == "codex" else "CLAUDE_CODE_SESSION_ID"
+        variables = {
+            "codex": "CODEX_THREAD_ID",
+            "claude": "CLAUDE_CODE_SESSION_ID",
+            "antigravity": "ANTIGRAVITY_CONVERSATION_ID",
+        }
+        variable = variables[product]
         result = subprocess.run([sys.executable, "-B", self.tool, *args], cwd=self.root,
                                 env={**self.env, variable: session}, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0 if ok else 1, result.stderr + result.stdout)
@@ -115,10 +120,22 @@ class AdoptionTests(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_unavailable_target_reports_exact_recovery_without_writes(self) -> None:
-        for product, prefix in (("codex", "codex resume"), ("claude", "claude --resume")):
+        cases = (
+            ("codex", "codex resume target"),
+            ("claude", "claude --resume target"),
+            ("antigravity", "Reopen conversation target in Antigravity"),
+        )
+        for product, expected in cases:
             error = self.adopt("--session", "target", product=product, ok=False)
-            self.assertIn(prefix + " target", error)
+            self.assertIn(expected, error)
         self.assertEqual(self.snapshot(), {})
+
+    def test_antigravity_adoption_and_default_session_env(self) -> None:
+        data = self.adopt("--note", self.note, product="antigravity")
+        self.assertEqual(data["main_agent"]["harness"], "antigravity")
+        self.assertEqual(data["main_agent"]["session_id"], self.source)
+        status = self.tool_call("status", "--workbench", "gallery", product="antigravity")
+        self.assertEqual(status["main_agent"]["harness"], "antigravity")
 
     def test_verified_target_only_receives_minimal_request(self) -> None:
         target = "9411dc80-0653-4817-8041-2a514ca9cee8"

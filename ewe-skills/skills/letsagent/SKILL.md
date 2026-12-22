@@ -1,6 +1,6 @@
 ---
 name: letsagent
-description: Adopt an existing conversation with overtake. Begin, resume, stop or destroy a workbench agent session in Codex or Claude Code. Restore worker assignments and Git records across products.
+description: Adopt an existing conversation with overtake. Begin, resume, stop or destroy a workbench agent session in Codex, Claude Code or Antigravity. Restore worker assignments and Git records across products.
 argument-hint: "begin|resume|overtake|stop|destroy <workbench> [session-id]"
 ---
 
@@ -39,7 +39,7 @@ On resume, verify the checkout and recheck each worker assignment. Leave earlier
 Handle `letsagent overtake <workbench> [session-id]` and the letsbegin alias before ordinary setup.
 Apply the writing rules immediately. Do not install anything before the identity check.
 Run from the target checkout. Set `SKILL` to the absolute letsagent directory. Choose the [timer](#manage-the-coordination-reminder).
-Set `bench` to the workbench and `product` to `codex` or `claude`.
+Set `bench` to the workbench and `product` to `codex`, `claude` or `antigravity`.
 
 For a selected conversation, pass the owner's identifier as `--session "$target"`.
 If the target differs, request the [handoff](README.md#overtake) without a note or worker details.
@@ -59,10 +59,10 @@ Save corrections with `checkpoint`. Publish both record directories with reviewe
 ## Install project hooks
 
 Apply the owner's Simplified Technical English rules immediately.
-Run `install` alone to set up both products without starting a session.
+Run `install` alone to set up all three products without starting a session.
 Initial adoption, `begin` and `resume` also install the hooks.
-Each product gets ten handlers for nine events.
-Review both `UserPromptSubmit` commands separately. One checks progress. The other supplies the [writing reminder](README.md#review-the-writing-reminder).
+Codex and Claude Code each get ten handlers for nine events. Antigravity gets `letsagent` and `letsagent-writing` entries in `.agent/hooks.json`.
+Review `UserPromptSubmit` in Codex and Claude Code, and `PreInvocation` in Antigravity, for the [writing reminder](README.md#review-the-writing-reminder).
 For the reminder alone, run `python3 -B "$SKILL/scripts/letsagent.py" --root "$PWD" install --writing-only` from the project directory.
 This option also works outside Git.
 
@@ -75,13 +75,13 @@ This option also works outside Git.
 5. Use Python 3 and Git in a local session. Run session commands from the assigned worktree root.
 
 Set SKILL to the absolute directory containing this file. Use the actual product, workbench and session in place of these examples.
-Use CODEX_THREAD_ID for Codex or CLAUDE_CODE_SESSION_ID for Claude Code when available.
-If neither exists, run `python3 -B "$SKILL/scripts/letsagent.py" install` before begin or resume.
+Use `CODEX_THREAD_ID` for Codex, `CLAUDE_CODE_SESSION_ID` for Claude Code or `ANTIGRAVITY_CONVERSATION_ID` for Antigravity when available.
+If none exists, run `python3 -B "$SKILL/scripts/letsagent.py" install` before begin or resume.
 Review hook trust, reload the product and submit the request again.
 The prompt hook reports the session identifier for an explicit letsagent request.
 Set session to that value when the environment variable is absent.
 Select the [coordination timer](#manage-the-coordination-reminder) for this session. The example uses a Codex terminal.
-Use `product=claude` and `session="$CLAUDE_CODE_SESSION_ID"` for Claude Code when available.
+Use `product=claude` with `session="$CLAUDE_CODE_SESSION_ID"` for Claude Code, or `product=antigravity` with `session="$ANTIGRAVITY_CONVERSATION_ID"` for Antigravity.
 
 ```sh
 bench=ewe_desktop_ui
@@ -92,9 +92,9 @@ tool=.agentbench/tools/letsagent.py
 python3 -B "$SKILL/scripts/letsagent.py" begin --workbench "$bench" --session "$session" --harness "$product" --scheduler "$timer"
 ```
 
-Begin creates the registry and installs scripts, role guides and project hooks for both products.
+Begin creates the registry and installs scripts, role guides and project hooks for all three products.
 Run begin only for a new session. Run install alone to refresh an existing project.
-Review new or changed hooks with /hooks in Codex. Reload Claude Code if hooks do not appear.
+Review new or changed hooks with `/hooks` in Codex. Reload Claude Code if hooks do not appear. Antigravity loads hooks from `.agent/hooks.json`.
 Preserve existing project hooks. Report disabled or untrusted hooks and use manual checkpoints until they run.
 After each successful `begin`, [publish the checkpoint and pointer](#publish-the-checkpoint-and-pointer).
 
@@ -135,7 +135,7 @@ Report conflicts and failed steps. Keep the checkpoint and recheck remote state 
 
 Always select a scheduler before `begin`, `resume` or `overtake`.
 Use `timer=native` for a cancellable single run at the requested deadline in this main session.
-Otherwise use `timer=auto` for the Codex terminal or `timer=system` when Claude Code lacks session timers.
+Otherwise use `timer=auto` for the Codex terminal, Claude Code or Antigravity, or `timer=system` when a product lacks session timers.
 Never open a second coordinator. Workers and temporary writers must never manage the timer.
 
 The first verified ordinary worker starts registration. A reservation alone starts no job. Check the `reminder` result and follow the [timer instructions](README.md#manage-the-coordination-reminder).
@@ -193,7 +193,7 @@ Include the project hook settings at installation. List other intended files exp
 Review sensitive settings before staging. Do not include nested checkouts, .worktrees/ or shared caches.
 
 ```sh
-python3 -B "$tool" commit --workbench "$bench" --session "$session" -m "Install agent management" .codex/hooks.json .claude/settings.json
+python3 -B "$tool" commit --workbench "$bench" --session "$session" -m "Install agent management" .codex/hooks.json .claude/settings.json .agent/hooks.json
 python3 -B "$tool" verify --workbench "$bench" --session "$session"
 ```
 

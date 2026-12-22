@@ -82,7 +82,7 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(self.command("git", "ls-files"), "")
             (self.root / "gallery").write_text("Saved work")
             self.agent("commit", "-m", "Save the gallery", "gallery",
-                       ".claude/settings.json", ".codex/hooks.json")
+                       ".claude/settings.json", ".codex/hooks.json", ".agent/hooks.json")
             self.agent("verify")
             self.command("git", "clone", "--no-local", remote, base / "replacement")
             self.root = linked_checkout(base / "replacement", "project", cloned=True)
@@ -126,5 +126,74 @@ class RecoveryTests(unittest.TestCase):
     def test_claude_to_codex(self):
         self.recover("claude", "codex")
 
+    def agy_event(self, event, session=None, **extra):
+        entry = json.loads((self.root / ".agent/hooks.json").read_text())["letsagent"][event]
+        if entry and "hooks" in entry[0]:
+            commands = [h["command"] for group in entry for h in group["hooks"]
+                        if h.get("command", "").endswith("hook --harness antigravity")]
+        else:
+            commands = [h["command"] for h in entry
+                        if h.get("command", "").endswith("hook --harness antigravity")]
+        self.assertEqual(len(commands), 1)
+        payload = dict(conversationId=session or self.session, hookEventName=event,
+                       cwd=str(self.root), **extra)
+        result = subprocess.run(commands[0], shell=True, cwd=self.root,
+                                input=json.dumps(payload), text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
     def test_codex_to_claude(self):
         self.recover("codex", "claude")
+
+    def test_takeover_between_codex_antigravity_and_claude(self):
+        with tempfile.TemporaryDirectory(dir=SKILL / "tests") as directory:
+            base = Path(directory)
+            self.root = base / "project"
+            self.root.mkdir()
+            remote = base / "remote"
+            self.root = linked_checkout(self.root, "project")
+            self.command("git", "config", "user.name", "Test")
+            self.command("git", "config", "user.email", "test@example.invalid")
+            self.command("git", "config", "commit.gpgsign", "false")
+            self.command("git", "init", "--bare", "-b", "project", remote)
+            self.command("git", "remote", "add", "origin", remote)
+            work = self.root / ".workbenches/demo"
+            work.mkdir(parents=True)
+            for name in ("GOAL", "WORKBENCH", "learnings", "progress"):
+                (work / f"{name}.md").write_text("Verify gallery.")
+            self.session = "codex-1"
+            self.script = SKILL / "scripts/letsagent.py"
+            self.agent("begin", "--harness", "codex")
+            self.script = self.root / ".agentbench/tools/letsagent.py"
+            self.agent("register", "--name", "lead", "--agent-id", "lead-1")
+            self.agent("checkpoint", "--note", "Keep the current gallery.")
+            self.agent("commit", "-m", "Save codex session",
+                       ".claude/settings.json", ".codex/hooks.json", ".agent/hooks.json")
+
+            self.command("git", "clone", "--no-local", remote, base / "agy-clone")
+            self.root = linked_checkout(base / "agy-clone", "project", cloned=True)
+            self.script = self.root / ".agentbench/tools/letsagent.py"
+            self.session = "agy-1"
+            resumed = self.agent("resume", "--harness", "antigravity", "--takeover")
+            self.assertEqual(resumed["resume"], ["lead"])
+            start = self.agy_event("SessionStart")
+            self.assertIn("main-agent.md", start["injectSteps"][0]["systemMessage"]["systemMessage"])
+            self.agy_event("PreInvocation", lastUserInput="Continue lead work", invocationNum=0)
+            self.assertEqual(self.agy_event("Stop", continuationActive=False)["decision"], "continue")
+            self.agent("checkpoint", "--note", "Antigravity took over.")
+            self.assertEqual(self.agy_event("Stop", continuationActive=False), {})
+            self.command("git", "config", "user.name", "Test")
+            self.command("git", "config", "user.email", "test@example.invalid")
+            self.command("git", "config", "commit.gpgsign", "false")
+            self.agent("commit", "-m", "Save antigravity session")
+
+            self.command("git", "clone", "--no-local", remote, base / "claude-clone")
+            self.root = linked_checkout(base / "claude-clone", "project", cloned=True)
+            self.script = self.root / ".agentbench/tools/letsagent.py"
+            self.session = "claude-1"
+            resumed = self.agent("resume", "--harness", "claude", "--takeover")
+            self.assertEqual(resumed["resume"], ["lead"])
+            state = json.loads((self.root / ".agentbench/demo/agents.json").read_text())
+            self.assertEqual(state["main_agent"]["harness"], "claude")
+            self.assertIn("Antigravity took over.",
+                          (self.root / ".agentbench/demo/main-agent.md").read_text())

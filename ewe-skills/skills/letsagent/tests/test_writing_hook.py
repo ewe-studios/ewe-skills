@@ -37,6 +37,7 @@ class WritingHook(unittest.TestCase):
         self.root = linked_checkout(self.root)
         self.claude = self.root / ".claude/settings.json"
         self.codex = self.root / ".codex/hooks.json"
+        self.antigravity = self.root / ".agent/hooks.json"
         self.paths = (self.claude, self.codex)
 
     def install(self, success=True, writing_only=False):
@@ -52,6 +53,7 @@ class WritingHook(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertFalse((self.fixture / ".codex").exists())
         self.assertFalse((self.fixture / ".claude").exists())
+        self.assertFalse((self.fixture / ".agent").exists())
         if success:
             return json.loads(result.stdout)
 
@@ -89,21 +91,29 @@ class WritingHook(unittest.TestCase):
                                  {"hooks": {EVENT: [{"hooks": [HANDLER]}]}})
                 self.assertFalse((target.parent / settings).exists())
                 self.assertFalse((self.root / settings).exists())
+            agy = json.loads((target / ".agent/hooks.json").read_bytes())
+            self.assertEqual(list(agy), ["letsagent-writing"])
+            self.assertFalse((target.parent / ".agent/hooks.json").exists())
+            self.assertFalse((self.root / ".agent/hooks.json").exists())
             self.assertFalse((target / ".agentbench").exists())
 
     def test_writing_only_registers_only_one_reminder_without_session_files(self):
         self.install(writing_only=True)
         for path in self.paths:
             self.assertEqual(json.loads(path.read_bytes()), {"hooks": {EVENT: [{"hooks": [HANDLER]}]}})
-        before = [path.read_bytes() for path in self.paths]
+        agy = json.loads(self.antigravity.read_bytes())
+        self.assertEqual(list(agy), ["letsagent-writing"])
+        before = [path.read_bytes() for path in (*self.paths, self.antigravity)]
         self.install(writing_only=True)
-        self.assertEqual([path.read_bytes() for path in self.paths], before)
+        self.assertEqual([path.read_bytes() for path in (*self.paths, self.antigravity)], before)
         self.assertFalse((self.root / ".agentbench").exists())
 
     def test_first_install_creates_both_files_and_shell_prints_exact_instructions(self):
         report = self.install()
-        self.assertCountEqual(report["installed"], [".claude/settings.json", ".codex/hooks.json"])
+        self.assertCountEqual(report["installed"],
+                              [".claude/settings.json", ".codex/hooks.json", ".agent/hooks.json"])
         self.assertIn("/hooks", report["notice"])
+        self.assertIn(".agent/hooks.json", report["notice"])
         for path in self.paths:
             with self.subTest(settings=path.name):
                 handlers = self.handlers(path)
@@ -116,6 +126,28 @@ class WritingHook(unittest.TestCase):
                 self.assertEqual(result.stderr, b"")
                 self.assertEqual(result.stdout, json.dumps(PAYLOAD, separators=(",", ":")).encode() + b"\n")
                 self.assertEqual(json.loads(result.stdout), PAYLOAD)
+        agy = json.loads(self.antigravity.read_bytes())
+        self.assertCountEqual(agy.keys(), ["letsagent", "letsagent-writing"])
+        writing_cmd = agy["letsagent-writing"]["PreInvocation"][0]["command"]
+        expected_agy = {"injectSteps": [{"systemMessage": {"systemMessage": REMINDER}}]}
+        for payload, expected in ((b'{"invocationNum":0}', expected_agy),
+                                  (b"{}", expected_agy),
+                                  (b'{"invocationNum":1}', {}),
+                                  (b'{"invocationNum":3}', {})):
+            result = subprocess.run(
+                ["/bin/sh", "-c", writing_cmd],
+                cwd=self.root, check=True, input=payload, capture_output=True,
+            )
+            self.assertEqual(result.stderr, b"")
+            self.assertEqual(json.loads(result.stdout), expected)
+        for flat in ("SessionStart", "PreInvocation", "Stop"):
+            self.assertEqual(len(agy["letsagent"][flat]), 1)
+            self.assertTrue(agy["letsagent"][flat][0]["command"].endswith("hook --harness antigravity"))
+        for grouped in ("PreToolUse", "PostToolUse"):
+            self.assertEqual(agy["letsagent"][grouped][0]["matcher"], "*")
+            self.assertTrue(
+                agy["letsagent"][grouped][0]["hooks"][0]["command"].endswith("hook --harness antigravity")
+            )
         self.assertEqual(list((self.root / ".agentbench").iterdir()), [self.root / ".agentbench/tools"])
 
     def test_removes_only_duplicate_commands_in_prompt_groups(self):
@@ -265,3 +297,23 @@ class WritingHook(unittest.TestCase):
 
     def test_full_then_writing_only_install(self):
         self.check_install_order(False)
+
+    def test_antigravity_preserves_unrelated_hooks_and_is_idempotent(self):
+        other = {"PreInvocation": [{"type": "command", "command": "echo keep"}]}
+        self.antigravity.parent.mkdir()
+        self.antigravity.write_text(json.dumps({"custom-hook": other}, indent=4), encoding="utf-8")
+        self.install(writing_only=True)
+        first = json.loads(self.antigravity.read_bytes())
+        self.assertEqual(first["custom-hook"], other)
+        self.assertIn("letsagent-writing", first)
+        self.assertNotIn("letsagent", first)
+        self.install()
+        full = self.antigravity.read_bytes()
+        data = json.loads(full)
+        self.assertEqual(data["custom-hook"], other)
+        self.assertIn("letsagent", data)
+        self.assertIn("letsagent-writing", data)
+        self.install()
+        self.assertEqual(self.antigravity.read_bytes(), full)
+        self.install(writing_only=True)
+        self.assertEqual(self.antigravity.read_bytes(), full)

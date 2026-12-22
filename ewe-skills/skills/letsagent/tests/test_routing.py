@@ -207,7 +207,7 @@ class Routing(unittest.TestCase):
         remote = self.project.parent / "remote.git"
         self.git(self.project, "init", "--bare", remote)
         self.git(self.project, "remote", "add", "origin", remote)
-        self.run_cli(self.main, "commit", "-m", "Close", ".codex/hooks.json", ".claude/settings.json")
+        self.run_cli(self.main, "commit", "-m", "Close", ".codex/hooks.json", ".claude/settings.json", ".agent/hooks.json")
         command = self.command("SessionStart")
         self.git(self.project, "worktree", "remove", self.main)
         replacement = self.tree("replacement", "gallery")

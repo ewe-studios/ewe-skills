@@ -9,7 +9,7 @@ status: active
 
 # Worker agent
 
-In Codex and Claude Code, the main agent assigns your work directly or through a supervisor.
+In Codex, Claude Code and Antigravity, the main agent assigns your work directly or through a supervisor.
 You remain a worker when you supervise other workers.
 Follow these duties even when no letsagent session exists.
 

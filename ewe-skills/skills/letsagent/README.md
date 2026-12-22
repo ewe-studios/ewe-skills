@@ -1,4 +1,4 @@
-# Continue agent work between Codex and Claude Code
+# Continue agent work across Codex, Claude Code and Antigravity
 
 Use `letsagent` when you need another session or computer to continue a project.
 [letsbegin](../letsbegin/README.md) keeps the goal, stories and checks. [letsagent](SKILL.md) keeps the assignments and handovers.
@@ -24,7 +24,7 @@ On `master`, [discover the worktree](#discover) first. For new work, use [letsbe
 | Update the pointer on `master` | [publish-pointer](#publish-pointer) | [commit](#commit), [verify](#verify) |
 | Prepare the project | [Choose the main worktree](#use-the-assigned-worktree), [install the plugin](#install-the-plugin) | [install](#install), [activate hooks](#activate-and-check-the-hooks) |
 | Start managing a workbench | [begin](#begin) | [Set the shell variables](#start-with-a-real-session-identifier), [status](#status) |
-| Continue in either product | [resume](#resume) | [Native or Git recovery](#publish-and-recover) |
+| Continue in any product | [resume](#resume) | [Native or Git recovery](#publish-and-recover) |
 | Assign work and save decisions | [Delegate and save progress](#delegate-and-save-progress) | [register](#register), [checkpoint](#checkpoint) |
 | Publish a verified unit | [Publish and recover](#publish-and-recover) | [commit](#commit), [verify](#verify) |
 | Close after verification | [stop](#stop) | [cleanup](#cleanup) |
@@ -174,9 +174,10 @@ Use `begin` when `gallery` has no agent registry. The current conversation becom
 | --- | --- |
 | Codex | `$ewe-skills:letsagent begin gallery` |
 | Claude Code | `/ewe-skills:letsagent begin gallery` |
+| Antigravity | `letsagent begin gallery` |
 
 1. Check the goal, active story, owner decisions and workbench checks.
-2. Review new project hooks in both products. [Activate them](#activate-and-check-the-hooks) before relying on automatic reminders.
+2. Review new project hooks in all three products. [Activate them](#activate-and-check-the-hooks) before relying on automatic reminders.
 3. Inspect the [status report](#status). Resolve missing records before assigning work.
 4. After `begin`, save a [checkpoint](#checkpoint) and [publish](#commit) the initial records and reviewed settings.
 5. [Verify](#verify) the remote checkpoint and [publish the pointer](#publish-pointer).
@@ -199,6 +200,7 @@ Use `resume` when a saved registry exists. You can change computers, products or
 | --- | --- |
 | Codex | `$ewe-skills:letsagent resume gallery` |
 | Claude Code | `/ewe-skills:letsagent resume gallery` |
+| Antigravity | `letsagent resume gallery` |
 
 1. Check the branch and unpublished files. Read the [recovery guidance](#publish-and-recover).
 2. Check whether the previous main agent and workers still run. Keep their files until you know.
@@ -235,6 +237,7 @@ Use `stop` to finish the work, verify the outcome and close the workbench sessio
 | --- | --- |
 | Codex | `$ewe-skills:letsagent stop gallery` |
 | Claude Code | `/ewe-skills:letsagent stop gallery` |
+| Antigravity | `letsagent stop gallery` |
 
 1. Ask supervisors for results from every descendant. Resolve outstanding reviews.
 2. Compare the results with the approved checks. Ask the owner for direction on unresolved work.
@@ -257,6 +260,7 @@ Use `destroy` only when the owner asks for an immediate handover. It preserves u
 | --- | --- |
 | Codex | `$ewe-skills:letsagent destroy gallery` |
 | Claude Code | `/ewe-skills:letsagent destroy gallery` |
+| Antigravity | `letsagent destroy gallery` |
 
 1. Use product controls to interrupt task work. Contact every worker, including workers under supervisors.
 2. Collect each unfinished assignment, changed files, checks, blockers and next action.
@@ -282,7 +286,7 @@ Use [resume](#resume) to transfer or reopen a managed workbench. Adoption never 
 | Current conversation | `letsagent overtake gallery` | `letsbegin overtake gallery` |
 | Selected conversation | `letsagent overtake gallery <session-id>` | `letsbegin overtake gallery <session-id>` |
 
-Select `$ewe-skills:letsagent` in Codex or `/ewe-skills:letsagent` in Claude Code.
+Select `$ewe-skills:letsagent` in Codex, `/ewe-skills:letsagent` in Claude Code or `letsagent` in Antigravity.
 The [letsbegin alias](../letsbegin/README.md#adopt-an-existing-conversation) uses the same [adoption checks](scripts/adoption.py).
 
 1. Open the intended checkout in the product. Use the current conversation or supply the target identifier.
@@ -296,7 +300,7 @@ The [letsbegin alias](../letsbegin/README.md#adopt-an-existing-conversation) use
 
 Use the packaged script before project installation. Set `SKILL` to the absolute letsagent skill directory.
 Use the [product and timer variables](#start-with-a-real-session-identifier). Skip the installation fallback if the product cannot verify identity.
-The tool uses `CODEX_THREAD_ID` or `CLAUDE_CODE_SESSION_ID` for the chosen product. It checks the current Git checkout.
+The tool uses `CODEX_THREAD_ID`, `CLAUDE_CODE_SESSION_ID` or `ANTIGRAVITY_CONVERSATION_ID` for the chosen product. It checks the current Git checkout.
 Supply the confirmed summary with `--note`. This example assumes the owner selected local storage.
 
 ```sh
@@ -327,7 +331,7 @@ python3 -B "$SKILL/scripts/letsagent.py" overtake --workbench gallery --harness 
 
 For a local Codex thread, the tool checks [thread metadata](https://learn.chatgpt.com/docs/app-server) against the checkout before requesting a handoff.
 It sends only the workbench request and target identifier. A `submitted` result confirms queue acceptance. Wait for the target's checkpoint.
-If delivery fails, open the intended checkout and use `codex resume <session-id>` or `claude --resume <session-id>`.
+If delivery fails, open the intended checkout. Run `codex resume <session-id>`, run `claude --resume <session-id>` or reopen the conversation in Antigravity.
 Repeat the request in that conversation with its own summary. If the session remains inaccessible, report the missing history.
 Resolve conflicting ownership or orphaned records before retrying. Never adopt the requesting conversation as a substitute.
 
@@ -371,15 +375,17 @@ It also copies `dispatcher.py` to `letsagent-hook.py` in the shared Git metadata
 This helper selects the verified main checkout for hook events. Without the helper, the command returns an empty response.
 Run the full installer in the assigned main worktree after cloning or upgrading. Review changed hooks again.
 The installer records file fingerprints in `.agentbench/tools/.letsagent.json` to detect local changes.
-Each product gets ten handlers for nine events. A handler runs one command.
+Codex and Claude Code each get ten handlers for nine events. A handler runs one command.
 Nine handlers call the Python script. A separate command supplies the writing reminder on `UserPromptSubmit`.
+Antigravity gets `letsagent` and `letsagent-writing` entries in `.agent/hooks.json`.
 
 | Product | Project file | Python handler argument |
 | --- | --- | --- |
 | Codex | `.codex/hooks.json` | `--harness codex` |
 | Claude Code | `.claude/settings.json` | `--harness claude` |
+| Antigravity | `.agent/hooks.json` | `--harness antigravity` |
 
-The installer reads both files before writing. It preserves unrelated settings and removes duplicate copies of its own handlers.
+The installer reads all three files before writing. It preserves unrelated settings and removes duplicate copies of its own handlers.
 Review the changes with `git status --short`. Inspect new files directly because a normal Git diff omits untracked files.
 Resolve invalid settings or local script edits before retrying. Installation alone creates no workbench session.
 
@@ -443,6 +449,15 @@ See [Codex hook review](https://learn.chatgpt.com/docs/hooks#review-and-trust-ho
 Claude Code provides a [read-only hook browser](https://code.claude.com/docs/en/hooks#the-hooks-menu).
 Project policy can restrict hooks. Keep manual checkpoints if a product cannot run them.
 
+### Antigravity
+
+1. Open the project in Antigravity.
+2. Inspect `.agent/hooks.json`. Check the `letsagent-writing` entry under `PreInvocation`.
+3. For a full installation, also check the `letsagent` entry for `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse` and `Stop`.
+4. Confirm each `letsagent` command passes `--harness antigravity`.
+
+Antigravity loads project hooks from `.agent/hooks.json`. This path avoids modifying a `.agents/` submodule.
+
 ## Start with a real session identifier
 
 The examples below use a shell. Set these variables once for the current project and product.
@@ -460,21 +475,21 @@ timer=auto
 ```
 
 Use `timer=native` if the current main session can create, list and cancel a single run at the requested deadline.
-Otherwise keep `timer=auto` for the Codex terminal. Use `timer=system` for Claude Code without session timers.
-For Claude Code, set `product=claude` and `session="$CLAUDE_CODE_SESSION_ID"` instead.
+Otherwise keep `timer=auto` for the Codex terminal, Claude Code or Antigravity. Use `timer=system` when a product lacks session timers.
+For Claude Code, set `product=claude` and `session="$CLAUDE_CODE_SESSION_ID"`. For Antigravity, set `product=antigravity` and `session="$ANTIGRAVITY_CONVERSATION_ID"`.
 
 **For overtake**, the selected product must supply its own environment variable.
 The tool treats `--session` only as the target. Neither a command argument nor a prompt hook proves identity.
 If the variable is missing, keep the project unchanged. Reopen the intended conversation from its checkout.
-Use `codex resume <session-id>` or `claude --resume <session-id>`. Retry only when the product supplies its own identifier.
+Run `codex resume <session-id>`, run `claude --resume <session-id>` or reopen the conversation in Antigravity. Retry only when the product supplies its own identifier.
 
 **For begin or resume**, install and activate the hooks first if the variable is empty.
 Submit the intended request, such as `letsagent resume gallery`, in the product. The prompt hook supplies the actual session identifier to the agent.
 Use that value for `session`. Never invent a value or use a worker identifier.
 
-Session commands other than `overtake` can read `CODEX_THREAD_ID` or `CLAUDE_CODE_SESSION_ID`. The first value takes precedence.
-Pass `--session` explicitly when both exist. Publication, verification, cleanup and reminder management require that flag.
-Choose `--harness codex` or `--harness claude` for `begin`, `resume` and `overtake`. See the [scheduler options](#reminder-enable).
+Session commands other than `overtake` can read `CODEX_THREAD_ID`, `CLAUDE_CODE_SESSION_ID` or `ANTIGRAVITY_CONVERSATION_ID`. The first value takes precedence.
+Pass `--session` explicitly when more than one exists. Publication, verification, cleanup and reminder management require that flag.
+Choose `--harness codex`, `--harness claude` or `--harness antigravity` for `begin`, `resume` and `overtake`. See the [scheduler options](#reminder-enable).
 
 ### status
 
@@ -625,7 +640,7 @@ The [delivery command](scripts/delivery.py) includes changes from both record di
 Use `-m` or `--message` for the commit message. List individual project files explicitly. For example, publish the initial hook settings after review.
 
 ```sh
-python3 -B "$tool" commit --workbench "$bench" --session "$session" -m "Install gallery agent hooks" .codex/hooks.json .claude/settings.json
+python3 -B "$tool" commit --workbench "$bench" --session "$session" -m "Install gallery agent hooks" .codex/hooks.json .claude/settings.json .agent/hooks.json
 ```
 
 The command pushes the current branch to `origin` and compares commit identifiers. It rejects nested checkouts and `.worktrees/` paths.
@@ -822,9 +837,9 @@ A native timer runs in the current main session. The product must let that sessi
 
 1. Select `--scheduler native` when the main session can schedule one run at the requested deadline.
 2. Check the returned `reminder` after registration. A `requested` status means the timer still needs setup.
-3. In Claude Code, use `CronList` to check for the exact key. Reuse a matching job.
-4. Otherwise use `CronCreate` with the returned prompt, local deadline and `recurring=false`.
-5. Verify the job in `CronList`. Set `job` to its actual identifier. Confirm it with this command.
+3. In Claude Code, use `CronList` to check for the exact key. In Antigravity, use `manage_task` with `list`. Reuse a matching job.
+4. Otherwise create a one-shot timer. In Claude Code, use `CronCreate` with the returned prompt, local deadline and `recurring=false`. In Antigravity, use `schedule` with `DurationSeconds` and the returned prompt.
+5. Verify the identifier in `CronList` or `manage_task` (`list`). Set `job` to its actual identifier. Confirm it with this command.
 
 ```sh
 python3 -B "$tool" reminder --workbench "$bench" --session "$session" confirm --job-id "$job"
@@ -841,7 +856,7 @@ Select a scheduler with `--scheduler`. A scheduler runs the reminder at the spec
 
 | Value | What it selects |
 | --- | --- |
-| `auto` | The default for `enable`. Claude Code requests a native job. Codex selects a local scheduler. |
+| `auto` | The default for `enable`. Claude Code and Antigravity request a native job. Codex selects a local scheduler. |
 | `native` | A cancellable job in the current session. Follow the [confirmation steps](#reminder-confirm). |
 | `system` | The local scheduler for the current operating system. |
 | `cron`, `launchd` or `windows` | A specific scheduler. Use a supported choice for this computer. |
@@ -880,8 +895,8 @@ Check the local scheduler after removal. Retry failed removals with [reminder st
 
 #### reminder removed
 
-For a native job, check the cancellation request. In Claude Code, use `CronDelete` only for that job.
-Verify its absence with `CronList`. Confirm removal with the original job identifier.
+For a native job, check the cancellation request. In Claude Code, use `CronDelete` only for that job. In Antigravity, use `manage_task` with `kill` only for that task.
+Verify its absence with `CronList` or `manage_task` (`list`). Confirm removal with the original job identifier.
 
 ```sh
 python3 -B "$tool" reminder --workbench "$bench" --session "$session" removed --job-id "$job"
@@ -926,7 +941,7 @@ Check [reminder status](#reminder-status) if the expected job no longer exists.
 
 ### hook
 
-This internal command processes one product event. The product supplies `--harness codex` or `--harness claude`.
+This internal command processes one product event. The product supplies `--harness codex`, `--harness claude` or `--harness antigravity`.
 The following example prints help without processing a live event.
 
 ```sh
@@ -935,10 +950,10 @@ python3 -B "$tool" hook --help
 
 The product passes a JSON event to the script on standard input.
 For example, the Codex handler runs `python3 -B "$tool" hook --harness codex` and reads the event from standard input.
-The event needs `hook_event_name` and a valid `session_id`. Check the product's event data if either field is missing.
+The event needs `hook_event_name` and `session_id` for Codex and Claude Code, or `hookEventName` and `conversationId` for Antigravity. Check the product's event data if either field is missing.
 Avoid replaying recorded events. They can change agent records and timers.
 The script matches the product and session to an open registry.
-When the event supports instructions, the script returns `hookSpecificOutput.additionalContext`.
+When the event supports instructions, the script returns `hookSpecificOutput.additionalContext` for Codex and Claude Code, or `injectSteps` for Antigravity.
 The product adds this text to the agent's context. The agent decides what belongs in the handover.
 
 | Event | What the installed script does |
@@ -953,7 +968,7 @@ The product adds this text to the agent's context. The agent decides what belong
 | `PostCompact` | Records that shortening ends. The product can provide startup context again on a later startup event. |
 | `SessionEnd` | Records the session end. Pauses the main agent when no worker has active or verifying status. |
 
-A stop hook can return `decision: block` with a reason. It skips another correction when `stop_hook_active` is true.
+A stop hook can return `decision: block` for Codex and Claude Code, or `decision: continue` for Antigravity, with a reason. It skips another correction when `stop_hook_active` or `continuationActive` is true.
 A crash can skip the final event. Save decisions while the work proceeds.
 The hooks never push changes. See the [Codex events](https://learn.chatgpt.com/docs/hooks) and [Claude Code events](https://code.claude.com/docs/en/hooks).
 

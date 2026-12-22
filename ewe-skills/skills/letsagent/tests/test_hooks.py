@@ -127,6 +127,7 @@ class Hooks(unittest.TestCase):
             self.run_command("install", success=False)
             self.assertEqual(path.read_text(), bad)
             self.assertFalse(self.config["codex"].exists())
+            self.assertFalse((self.root / ".agent/hooks.json").exists())
             self.assertFalse((self.root / ".agentbench/tools").exists())
 
     def test_rejects_symbolic_link(self):
@@ -251,6 +252,21 @@ class Hooks(unittest.TestCase):
         self.assertEqual(self.event("claude", "SubagentStop", agent_id="supervisor-1"), {})
         self.assertIn("Next, check the gallery.", (self.directory / "workers/supervisor.md").read_text())
 
+    def agy_event(self, name, session="current", **values):
+        entry = json.loads((self.root / ".agent/hooks.json").read_text())["letsagent"][name]
+        if entry and "hooks" in entry[0]:
+            commands = [h["command"] for group in entry for h in group["hooks"]
+                        if h.get("command", "").endswith("hook --harness antigravity")]
+        else:
+            commands = [h["command"] for h in entry
+                        if h.get("command", "").endswith("hook --harness antigravity")]
+        self.assertEqual(len(commands), 1)
+        payload = dict(values, hookEventName=name, conversationId=session, cwd=str(self.root))
+        result = subprocess.run(commands[0], cwd=self.root / ".workbenches", shell=True,
+                                input=json.dumps(payload), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        return json.loads(result.stdout)
+
     def test_overtake_aliases_do_not_change_the_owner_or_pending_state(self):
         self.begin("codex")
         before = self.registry()
@@ -258,3 +274,37 @@ class Hooks(unittest.TestCase):
             result = self.event("codex", "UserPromptSubmit", prompt=prompt)
             self.assertIn("verified target conversation", str(result))
         self.assertEqual(self.registry(), before)
+
+    def test_antigravity_events_and_protojson_responses(self):
+        self.begin("antigravity")
+        before = self.registry()
+        unknown_start = self.agy_event("SessionStart", session="other")
+        self.assertIn("main-agent.md", unknown_start["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertEqual(self.agy_event("PreInvocation", session="other", lastUserInput="hello", invocationNum=0), {})
+        bound_hint = self.agy_event("PreInvocation", session="other",
+                                    lastUserInput="letsagent begin demo", invocationNum=0)
+        self.assertIn("other", bound_hint["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertEqual(before, self.registry())
+
+        start = self.agy_event("SessionStart")
+        self.assertIn("main-agent.md", start["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertEqual(self.agy_event("PreInvocation", lastUserInput="Follow-up step", invocationNum=1), {})
+        self.assertEqual(self.agy_event("Stop", continuationActive=False), {})
+
+        prompt = self.agy_event("PreInvocation", lastUserInput="Use the new requirement", invocationNum=0)
+        self.assertIn("checkpoint", prompt["injectSteps"][0]["systemMessage"]["systemMessage"])
+        stop = self.agy_event("Stop", continuationActive=False)
+        self.assertEqual(stop["decision"], "continue")
+        self.assertIn("checkpoint", stop["reason"])
+        self.assertEqual(self.agy_event("Stop", continuationActive=True), {})
+        self.assertEqual(self.agy_event("PreToolUse", toolName="Write"), {})
+
+        self.run_command("checkpoint", "--workbench", "demo", "--session", "current",
+                         "--note", "Use the new requirement.")
+        tool = {"command": "python3 .agentbench/tools/letsagent.py checkpoint --note test"}
+        self.assertEqual(self.agy_event("PostToolUse", toolName="run_command", toolInput=tool), {})
+        self.assertEqual(self.agy_event("Stop", continuationActive=False), {})
+        self.assertEqual(self.agy_event("PostToolUse", toolName="write_file", toolInput={"file_path": "app.py"}), {})
+        self.assertEqual(self.agy_event("Stop", continuationActive=False)["decision"], "continue")
+        overtake = self.agy_event("PreInvocation", lastUserInput="letsagent overtake demo", invocationNum=0)
+        self.assertIn("verified target conversation", overtake["injectSteps"][0]["systemMessage"]["systemMessage"])
