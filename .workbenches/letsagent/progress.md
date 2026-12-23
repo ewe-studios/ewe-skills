@@ -141,12 +141,12 @@ They cover dirty and unpushed worktrees, shared worktrees, unsafe artifacts and 
 The skill reference check passes after the documentation changes.
 The merged suite passes 139 tests across 15 modules on macOS.
 
-## Discovery from master and pointer publication
+## Discovery from master
 
 The owner approves the [plan and diagram](stories/01-resume-work/plans/05-master-discovery.md) and [examples](stories/01-resume-work/features/05-master-discovery.md).
-Version 2.12.0 checks the pointer and registered worktrees before setup on `master`.
+Discovery checks registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories before setup on `master`.
+Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
 The main agent verifies the work branch checkpoint after each begin or resume.
-A separate pull request changes only `.agentbench/current.json`. The owner controls the merge.
 
 ### Recovery evidence
 

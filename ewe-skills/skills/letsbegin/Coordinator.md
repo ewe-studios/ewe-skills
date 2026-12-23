@@ -81,7 +81,9 @@ Commit the installed checks, marker, gate and workflow with the workbench record
 Report any custom-file conflict before you proceed.
 
 For letsagent sessions, follow [begin](../letsagent/README.md#begin) or [resume](../letsagent/README.md#resume) in the assigned checkout.
-After either action, verify the remote records and [publish the pointer](../letsagent/README.md#publish-pointer).
+After either action, commit and [verify](../letsagent/README.md#verify) the remote records on the work branch.
+Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
+`.agentbench/<name>` and `.workbenches/<name>` must always use the exact same `<name>`.
 
 For a new workbench, complete these startup steps before you ask story questions:
 

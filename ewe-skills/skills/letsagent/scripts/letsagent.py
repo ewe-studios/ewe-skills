@@ -14,7 +14,6 @@ import adoption
 import delivery
 import discovery
 import hooks
-import pointer
 import pruning
 import registry
 import reminders
@@ -79,10 +78,6 @@ def commands() -> argparse.ArgumentParser:
     lookup.add_argument("--workbench")
     lookup.add_argument("--begin", action="store_true", help="Locate a checkout for a new workbench")
     lookup.set_defaults(handler=discovery.discover)
-    publication = group.add_parser("publish-pointer", help="Open or update a pointer pull request against master")
-    publication.add_argument("--workbench", required=True)
-    publication.add_argument("--session", required=True)
-    publication.set_defaults(handler=pointer.publish)
     hooks.add_commands(group)
     delivery.add_commands(group)
     pruning.add_commands(group)

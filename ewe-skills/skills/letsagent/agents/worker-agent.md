@@ -71,6 +71,7 @@ Collect all child handovers before your own handover.
 Use these steps when letsagent manages the workbench.
 
 1. Read `.agentbench/<workbench>/workers/<name>.md` in the main agent's checkout. Check its `Worktree` field against your assigned directory.
+   Each workbench belongs to its own worktree and owner, and `.agentbench/<workbench>` and `.workbenches/<workbench>` always use the exact same name.
 2. Check your name and parent in `agents.json`. Use your name as the parent of workers you supervise.
 3. Review your record after edits, checks, discussions and assignments.
 4. Before answering, record changes with `checkpoint` or give one [state writer](state-writer.md) the full update.

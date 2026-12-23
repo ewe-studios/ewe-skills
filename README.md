@@ -67,7 +67,8 @@ A worktree is a directory that holds one checkout. On `master`, [find the assign
 Use a linked checkout at `[project]/.worktrees/<name>` for every agent, even after cloning.
 The branch must match `<name>` exactly. For example, use branch `gallery` in `.worktrees/gallery`.
 Use the workbench name for the main branch and directory. Ask the owner before creating or renaming a checkout.
-After each begin or resume, the main agent [publishes the pointer](ewe-skills/skills/letsagent/README.md#publish-pointer) separately from project changes.
+Each workbench belongs to its own worktree and owner, with matching `.workbenches/<name>` and `.agentbench/<name>` directories.
+Parallel workbenches never share a global pointer file.
 The main and worker records show each worktree path relative to the primary project directory.
 The main agent manages workers and publishes their records with project changes.
 Workers in linked checkouts [save their records in the main worktree](ewe-skills/skills/letsagent/README.md#use-the-assigned-worktree).

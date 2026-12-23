@@ -22,7 +22,9 @@ python3 -B "$SKILL/scripts/letsagent.py" discover
 ```
 
 Append `--workbench "$bench"` for a requested workbench. Add `--begin` only for a named new session.
-Check `.agentbench/current.json` against registered Git worktrees. Enter the single verified, assigned checkout.
+Discovery checks registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories.
+Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
+`.agentbench/<name>` and `.workbenches/<name>` must always use the exact same `<name>`. Enter the single verified, assigned checkout.
 Resolve conflicts with the owner. For missing or mismatched checkouts, follow [recovery](README.md#recover-a-checkout) or [name correction](README.md#correct-a-name).
 Obtain explicit approval before creating or renaming a checkout or branch. Repeat discovery after repairs.
 Use the workbench name for the [main worktree](README.md#use-the-assigned-worktree) and branch. Keep session writes off `master`.
@@ -96,7 +98,7 @@ Begin creates the registry and installs scripts, role guides and project hooks f
 Run begin only for a new session. Run install alone to refresh an existing project.
 Review new or changed hooks with `/hooks` in Codex. Reload Claude Code if hooks do not appear. Antigravity loads hooks from `.agent/hooks.json`.
 Preserve existing project hooks. Report disabled or untrusted hooks and use manual checkpoints until they run.
-After each successful `begin`, [publish the checkpoint and pointer](#publish-the-checkpoint-and-pointer).
+After each successful `begin`, [publish the checkpoint](#publish-the-checkpoint).
 
 ## Resume
 
@@ -113,22 +115,15 @@ Otherwise launch replacements only for approved unfinished work that is ready. K
 Recheck paused assignments before resuming them. Honor owner stops and holds.
 Skip completed assignments and temporary writers. Report the next action before continuing.
 
-After each successful `resume`, [publish the checkpoint and pointer](#publish-the-checkpoint-and-pointer).
+After each successful `resume`, [publish the checkpoint](#publish-the-checkpoint).
 
-## Publish the checkpoint and pointer
+## Publish the checkpoint
 
 1. Check the workbench records and main registry. Preserve unpublished work and review the changed paths.
-2. Save a checkpoint. Use [delivery](#delivery) to commit and verify both record directories on the work branch.
-3. Check the remote commit for `WORKBENCH.md`, `agents.json` and `main-agent.md` under the correct workbench.
-4. Run [publish-pointer](README.md#publish-pointer) from the main checkout with authenticated GitHub access.
+2. Confirm that `.agentbench/<name>` and `.workbenches/<name>` use the exact same `<name>`.
+3. Save a checkpoint. Use [delivery](#delivery) to commit and verify both record directories on the work branch.
+4. Check the remote commit for `WORKBENCH.md`, `agents.json` and `main-agent.md` under the matching workbench name.
 
-```sh
-python3 -B "$tool" publish-pointer --workbench "$bench" --session "$session"
-```
-
-Verify the pull request against `master`. Only `.agentbench/current.json` may change.
-Give the owner the link or report that the pointer is current. Leave the merge to the owner.
-Reuse an open request for the same workbench. After a merge, open a new request for a changed checkpoint.
 Report conflicts and failed steps. Keep the checkpoint and recheck remote state before retrying. Never force a push.
 
 ## Manage the coordination reminder

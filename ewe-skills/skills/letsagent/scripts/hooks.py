@@ -187,7 +187,7 @@ def _runtime(root: Path) -> dict[Path, bytes]:
     package = scripts.parent if scripts.name == "scripts" else scripts
     sources = {name: scripts / name for name in (
         "letsagent.py", "registry.py", "delivery.py", "pruning.py", "hooks.py", "reminders.py", "scheduler.py", "events.py",
-        "adoption.py", "routing.py", "dispatcher.py", "discovery.py", "pointer.py")}
+        "adoption.py", "routing.py", "dispatcher.py", "discovery.py")}
     for guide in ("main-agent", "worker-agent", "state-writer"):
         sources[f"agents/{guide}.md"] = package / "agents" / f"{guide}.md"
     sources["templates/checkpoint.md"] = package / "templates/checkpoint.md"
