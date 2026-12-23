@@ -55,9 +55,10 @@ python3 -B "$SKILL/scripts/letsagent.py" discover --workbench gallery --begin
 ```
 
 Discovery checks registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories. It leaves the primary checkout and index unchanged.
-Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
-`.agentbench/<name>` and `.workbenches/<name>` must always use the exact same `<name>`.
-Pass `--workbench <name>` when multiple parallel workbenches exist. Without a name, require one verified session.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`.
+Pass `--workbench <name>` when multiple independent workbenches exist. Without a name, require one verified session.
 Check the repository, branch, workbench, registry and active owner. Never choose by age.
 Report conflicting candidates, unsafe paths or symbolic links before any writes. Preserve unpublished changes and active assignments.
 

@@ -8,7 +8,9 @@ This file contains the version history for the `.agents/` directory.
 
 On `master`, [discover](ewe-skills/skills/letsagent/README.md#discover) checks registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories before setup.
 The main worktree and branch share the workbench name. The owner authorizes new checkouts and Git renames.
-Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`.
 After each begin or resume, the main agent verifies the remote checkpoint on the work branch.
 
 ---

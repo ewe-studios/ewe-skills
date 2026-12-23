@@ -82,8 +82,9 @@ Report any custom-file conflict before you proceed.
 
 For letsagent sessions, follow [begin](../letsagent/README.md#begin) or [resume](../letsagent/README.md#resume) in the assigned checkout.
 After either action, commit and [verify](../letsagent/README.md#verify) the remote records on the work branch.
-Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
-`.agentbench/<name>` and `.workbenches/<name>` must always use the exact same `<name>`.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`.
 
 For a new workbench, complete these startup steps before you ask story questions:
 

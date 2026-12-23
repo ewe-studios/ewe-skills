@@ -80,12 +80,12 @@ python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -p 'test_ro
 ```
 
 1. Run discovery on `master` from a subdirectory. Compare the primary files and index before and after discovery.
-2. Check parallel workbenches, explicit `--workbench` selection, matching `.agentbench/<name>` and `.workbenches/<name>` records, conflicting owners and unsafe paths. Preserve unpublished changes.
+2. Check independent workbenches, explicit `--workbench` selection, 1-to-1 `.agentbench/<name>` and `.workbenches/<name>` pairing, conflicting owners and unsafe paths. Preserve unpublished changes.
 3. From a fresh clone, run discovery with `--workbench <name>` and verify the remote branch records before creating a recovery checkout.
 4. In a fixture, rename the branch and move the idle worktree with Git. Confirm the private Git directory stays unchanged.
 5. Check that ordinary resume and a takeover with an occupied old path fail without changing the route.
 6. After owner confirmation, use `resume --takeover`. Verify the new route, old path history and handover.
 7. Reject a separate checkout with copies of active records.
-8. Confirm that parallel workbenches discover independently without any global pointer file.
+8. Confirm that independent workbenches discover on their own without any global pointer file on `master`.
 
 Record live hosting and product results separately from local Git checks.

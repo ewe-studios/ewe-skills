@@ -23,8 +23,9 @@ python3 -B "$SKILL/scripts/letsagent.py" discover
 
 Append `--workbench "$bench"` for a requested workbench. Add `--begin` only for a named new session.
 Discovery checks registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories.
-Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
-`.agentbench/<name>` and `.workbenches/<name>` must always use the exact same `<name>`. Enter the single verified, assigned checkout.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`. Enter the single verified, assigned checkout.
 Resolve conflicts with the owner. For missing or mismatched checkouts, follow [recovery](README.md#recover-a-checkout) or [name correction](README.md#correct-a-name).
 Obtain explicit approval before creating or renaming a checkout or branch. Repeat discovery after repairs.
 Use the workbench name for the [main worktree](README.md#use-the-assigned-worktree) and branch. Keep session writes off `master`.

@@ -5,8 +5,9 @@ This plan extends the [worktree rules](04-worktree-records.md). Discovery preced
 
 ## What discovery checks
 
-Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
-`.agentbench/<name>` and `.workbenches/<name>` must always use the exact same `<name>`.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`.
 The work branch keeps the workbench, live registry, agent records and project changes.
 
 | Field | Example for gallery |

@@ -36,8 +36,9 @@ Never infer approval from a suggestion. Revisit a decision if new evidence chang
 
 On each start from the primary checkout on `master`, run `discover` from the installed letsagent skill before installing hooks.
 Check registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories.
-Each workbench belongs to its own worktree and owner. Parallel workbenches never share a global pointer file.
-`.agentbench/<name>` and `.workbenches/<name>` must always use the exact same `<name>`. Prefer the requested name and enter the single verified assignment before setup.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`. Prefer the requested name and enter the single verified assignment before setup.
 If records conflict, report the candidates and preserve both checkouts. Never replace missing records during recovery.
 For a missing checkout, verify the remote branch and saved records before requesting approval for recovery.
 Check the assigned checkout for `.workbenches/`.
