@@ -3,11 +3,12 @@
 The owner approves this plan and diagram on 2026-12-15. See the [examples](../features/05-master-discovery.md).
 This plan extends the [worktree rules](04-worktree-records.md). Discovery precedes the request for an assigned checkout.
 
-## What the owner merges
+## What discovery checks
 
-A separate pull request against `master` changes only `.agentbench/current.json`.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`.
 The work branch keeps the workbench, live registry, agent records and project changes.
-The owner can merge the pointer as soon as the remote checkpoint passes verification.
 
 | Field | Example for gallery |
 | --- | --- |
@@ -61,14 +62,9 @@ Preserve the previous remote branch and stop on conflicts. Never rename independ
 
 ## Publish after begin and resume
 
-1. Use the existing delivery checks to publish reviewed records on the work branch. Verify the remote commit and record contents.
-2. Build the pointer from that verified checkpoint. Exclude `.agentbench/current.json` from routine work branch updates.
-3. Compare with current `origin/master`. Skip unchanged retries and return any matching open request.
-4. For a new request, build a separate branch from `origin/master` with an isolated Git index inside the assigned checkout.
-5. Reuse an open request for this workbench. Verify its branch and previous contents before adding a new pointer commit.
-6. Open a new request after a merge when the checkpoint changes. Never force a push or create another checkout.
-7. Verify the remote head, base and single file diff. Return the request link and leave the merge to the owner.
-8. On failure, report the failed step and retain the checkpoint. Recheck remote state before retrying to avoid duplicate requests.
+1. Use the existing delivery checks to publish reviewed records on the work branch.
+2. Verify the remote commit and matching `.workbenches/<name>` and `.agentbench/<name>` record contents.
+3. On failure, report the failed step and retain the checkpoint. Recheck remote state before retrying.
 
 Update the letsagent command guide, skill and main agent guide together. Align letsbegin startup instructions with discovery.
 

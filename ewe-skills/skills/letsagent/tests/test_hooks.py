@@ -109,6 +109,7 @@ class Hooks(unittest.TestCase):
             path.write_text(json.dumps({"custom": True, "hooks": {"Stop": [other]}}))
         self.begin("codex")
         self.assert_role_guides()
+        self.assertFalse((self.root / ".agentbench/tools/pointer.py").exists())
         snapshot = [p.read_bytes() for p in self.config.values()]
         self.begin("codex")
         self.assertEqual(snapshot, [p.read_bytes() for p in self.config.values()])

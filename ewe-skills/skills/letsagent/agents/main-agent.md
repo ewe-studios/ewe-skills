@@ -35,7 +35,10 @@ Never infer approval from a suggestion. Revisit a decision if new evidence chang
 ## Coordinate the workbench
 
 On each start from the primary checkout on `master`, run `discover` from the installed letsagent skill before installing hooks.
-Check `.agentbench/current.json` and registered worktrees. Prefer the requested name. Enter the single verified assignment before setup.
+Check registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories.
+Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
+Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
+Because each workbench is independent, there is no global pointer file on `master`. Prefer the requested name and enter the single verified assignment before setup.
 If records conflict, report the candidates and preserve both checkouts. Never replace missing records during recovery.
 For a missing checkout, verify the remote branch and saved records before requesting approval for recovery.
 Check the assigned checkout for `.workbenches/`.
@@ -96,10 +99,7 @@ Follow project rules for shared Cargo storage. Wait for the build lock.
 ## Maintain an active letsagent session
 
 After each successful `begin` or `resume`, commit the reviewed records and verify the remote checkpoint on the work branch.
-Run `publish-pointer --workbench "$bench" --session "$session"` with the installed letsagent tool in the main worktree.
-Verify that the separate pull request targets `master` and changes only `.agentbench/current.json`.
-Report the link or confirm the pointer is current. Leave the merge to the owner.
-On failure, preserve the checkpoint and check remote state before retrying. Reuse the existing request.
+On failure, preserve the checkpoint and check remote state before retrying.
 
 Use these steps when letsagent manages the workbench.
 

@@ -76,22 +76,16 @@ The full suite includes the following focused checks. Run these commands from th
 
 ```sh
 python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -p 'test_discovery.py' -v
-python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -p 'test_pointer.py' -v
 python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -p 'test_routing.py' -v
 ```
 
 1. Run discovery on `master` from a subdirectory. Compare the primary files and index before and after discovery.
-2. Check missing and stale pointers, explicit names, conflicting owners and unsafe paths. Preserve unpublished changes.
-   Check that a newer local descendant marks the pointer stale. Require review for missing or divergent history.
-3. From a fresh clone, verify the checkpoint and remote records before creating a recovery checkout.
+2. Check independent workbenches, explicit `--workbench` selection, 1-to-1 `.agentbench/<name>` and `.workbenches/<name>` pairing, conflicting owners and unsafe paths. Preserve unpublished changes.
+3. From a fresh clone, run discovery with `--workbench <name>` and verify the remote branch records before creating a recovery checkout.
 4. In a fixture, rename the branch and move the idle worktree with Git. Confirm the private Git directory stays unchanged.
 5. Check that ordinary resume and a takeover with an occupied old path fail without changing the route.
 6. After owner confirmation, use `resume --takeover`. Verify the new route, old path history and handover.
 7. Reject a separate checkout with copies of active records.
-8. After begin and resume, publish and verify the work branch records. Run `publish-pointer` with the simulated GitHub command.
-9. Check the remote checkpoint, request base and head. Only `.agentbench/current.json` may change against `master`.
-10. Retry interrupted publication. Confirm that a changed checkpoint updates the open request and unchanged retries create no duplicates.
-11. Merge the pointer in the fixture. Run discovery from `master` and confirm the installed tool selects the same session.
-12. Publish a changed checkpoint after the merge. Confirm that a new request targets `master`.
+8. Confirm that independent workbenches discover on their own without any global pointer file on `master`.
 
-Record live hosting and product results separately from local Git checks and simulated requests.
+Record live hosting and product results separately from local Git checks.
