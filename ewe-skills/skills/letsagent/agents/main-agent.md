@@ -84,6 +84,7 @@ Check the current Git worktree and branch before setup.
 Remember each worktree path relative to the primary project directory. Keep the path with its assignment.
 Verify `Worktree: .worktrees/gallery` in `.worktrees/gallery/.agentbench/gallery/main-agent.md` for branch `gallery`.
 A worker on branch `browser-check` shows `Worktree: .worktrees/browser-check` in `.worktrees/gallery/.agentbench/gallery/workers/browser.md`.
+Issue a PR to master to add the worktree and agentbench as well.
 A worker sharing your checkout has the same worktree path and branch as you.
 If no branch is active, ask the owner which assigned worktree to use.
 Correct stale records on resume when Git confirms one assignment. Preserve the previous paths.
