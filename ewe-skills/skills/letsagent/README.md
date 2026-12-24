@@ -25,10 +25,11 @@ On `master`, [discover the worktree](#discover) first. For new work, use [letsbe
 | Start managing a workbench | [begin](#begin) | [Set the shell variables](#start-with-a-real-session-identifier), [status](#status) |
 | Continue in any product | [resume](#resume) | [Native or Git recovery](#publish-and-recover) |
 | Assign work and save decisions | [Delegate and save progress](#delegate-and-save-progress) | [register](#register), [checkpoint](#checkpoint) |
-| Publish a verified unit | [Publish and recover](#publish-and-recover) | [commit](#commit), [verify](#verify) |
+| Publish a verified unit | [Publish and recover](#publish-and-recover) | [commit](#commit), [verify-remote](#verify-remote) |
+| Verify and close stories | [Verify stories and close them](#verify-stories-and-close-them) | [verify](#verify), [story verify](#story-verify), [story close](#story-close) |
 | Close after verification | [stop](#stop) | [cleanup](#cleanup) |
-| Leave unfinished work safely | [destroy](#destroy) | [Preview cleanup](#preview-cleanup) |
-| Prune finished agents during a session | [Prune finished records](#prune) | [prune](#prune) |
+| Leave unfinished work safely | [destroy](#destroy) | [cleanup](#cleanup) |
+| Remove finished agents during a session | [cleanup](#cleanup) | [cleanup](#cleanup) |
 | Check reminders | [Manage the coordination reminder](#manage-the-coordination-reminder) | [reminder](#reminder), [reminder-tick](#reminder-tick) |
 | Diagnose an event | [How the nine events work](#how-the-nine-events-work) | [hook](#hook) |
 | Adopt an existing conversation | [overtake](#overtake) | [Review worker results](#review-worker-results), [adaptive timing](#adaptive-timing) |
@@ -182,7 +183,7 @@ Use `begin` when `gallery` has no agent registry. The current conversation becom
 2. Review new project hooks in all three products. [Activate them](#activate-and-check-the-hooks) before relying on automatic reminders.
 3. Inspect the [status report](#status). Resolve missing records before assigning work.
 4. After `begin`, save a [checkpoint](#checkpoint) and [publish](#commit) the initial records and reviewed settings.
-5. [Verify](#verify) the remote checkpoint on the work branch.
+5. [Verify the remote checkpoint](#verify-remote) on the work branch.
 
 ```sh
 python3 -B "$tool" begin --workbench "$bench" --session "$session" --harness "$product" --scheduler "$timer"
@@ -229,7 +230,7 @@ The registry keeps previous identifiers in the assignment history.
 Check interrupted writer updates with their requesters. Preserve assignment names and parent links when replacing workers.
 [Review all assignments](#coordinate-and-report) before resuming unfinished work. Keep completed assignments closed.
 Verify the [timer](#reminder-status) in the new session.
-After each resume, [commit](#commit) the refreshed checkpoint and [verify](#verify) the remote records on the work branch.
+After each resume, [commit](#commit) the refreshed checkpoint and [verify-remote](#verify-remote) the remote records on the work branch.
 
 ## Stop
 
@@ -252,7 +253,7 @@ python3 -B "$tool" stop --workbench "$bench" --session "$session" --reason "Gall
 Without `--verified`, or with unfinished workers, the result is `stopping`. Check `remaining` and `action`.
 Workers can still save checkpoints. [Review outstanding results](#review-worker-results) and resolve remaining work before closing.
 Repeat `stop` after verification. Expect `stopped` and a final main-agent handover.
-[Publish and verify](#commit) the final changes before [cleanup](#cleanup).
+[Publish](#commit) and [verify-remote](#verify-remote) the final changes before [cleanup](#cleanup).
 
 ## Destroy
 
@@ -275,7 +276,7 @@ python3 -B "$tool" destroy --workbench "$bench" --session "$session" --reason "O
 The first request starts timer cancellation. The result stays `destroying` until each worker is completed or paused and reviews are clear.
 Check `remaining`. Keep unresponsive workers' files. Repeat `destroy` after collecting their handovers.
 The final result is `destroyed`. The registry and handovers remain available to [resume](#resume).
-[Publish and verify](#commit) unfinished changes before [cleanup](#cleanup).
+[Publish](#commit) and [verify-remote](#verify-remote) unfinished changes before [cleanup](#cleanup).
 Neither closure command kills product processes, pushes commits or deletes files.
 
 ## Overtake
@@ -296,7 +297,7 @@ The [letsbegin alias](../letsbegin/README.md#adopt-an-existing-conversation) use
 3. Check the handover. Include decisions, explicit approvals, branch, checks, blockers, missing history and next actions.
 4. Review worker assignments and supervisors. Keep uncertain assignments on hold. Omit secrets and raw transcripts.
 5. [Review the hooks](#activate-and-check-the-hooks). Complete new workbench templates with confirmed facts before publishing. Mark unknowns explicitly.
-6. [Commit](#commit) both record directories with reviewed project files. Check the remote paths and [verify](#verify) the branch.
+6. [Commit](#commit) both record directories with reviewed project files. Check the remote paths and [verify-remote](#verify-remote) the branch.
 
 ### Run inside the current conversation
 
@@ -372,7 +373,7 @@ From the **assigned main worktree root**, run this command. Replace `/path/to/ew
 python3 -B /path/to/ewe-skills/ewe-skills/skills/letsagent/scripts/letsagent.py install
 ```
 
-The installer copies twelve Python scripts, three role guides, five workbench templates and a checkpoint template to `.agentbench/tools/`.
+The installer copies thirteen Python scripts, three role guides, five workbench templates and a checkpoint template to `.agentbench/tools/`.
 It also copies `dispatcher.py` to `letsagent-hook.py` in the shared Git metadata.
 This helper selects the verified main checkout for hook events. Without the helper, the command returns an empty response.
 Run the full installer in the assigned main worktree after cloning or upgrading. Review changed hooks again.
@@ -490,7 +491,7 @@ Submit the intended request, such as `letsagent resume gallery`, in the product.
 Use that value for `session`. Never invent a value or use a worker identifier.
 
 Session commands other than `overtake` can read `CODEX_THREAD_ID`, `CLAUDE_CODE_SESSION_ID` or `ANTIGRAVITY_CONVERSATION_ID`. The first value takes precedence.
-Pass `--session` explicitly when more than one exists. Publication, verification, cleanup and reminder management require that flag.
+Pass `--session` explicitly when more than one exists. Publication, remote verification, story verification, cleanup and reminder management require that flag.
 Choose `--harness codex`, `--harness claude` or `--harness antigravity` for `begin`, `resume` and `overtake`. See the [scheduler options](#reminder-enable).
 
 ### status
@@ -653,12 +654,12 @@ Ordinary Git commands bypass these checks. The project has no background publish
 The result lists the branch, commit and included files. Inspect every path before claiming delivery.
 Resolve ignored records or staged Git links before retrying. Preserve unrelated staged changes.
 
-### verify
+### verify-remote
 
 Check that the current branch and the same branch on `origin` point to the same commit.
 
 ```sh
-python3 -B "$tool" verify --workbench "$bench" --session "$session"
+python3 -B "$tool" verify-remote --workbench "$bench" --session "$session"
 ```
 
 The command requires a committed registry and clean record directories. Expect `verified` to be true.
@@ -675,6 +676,121 @@ See [Codex resume](https://learn.chatgpt.com/docs/developer-commands?surface=cli
 [Set the variables](#start-with-a-real-session-identifier) for the new product and session. Inspect local changes before updating an existing checkout.
 Use [resume](#resume) for the saved registry. A fresh clone cannot restore unpublished edits or local product history.
 
+## Verify stories and close them
+
+Use verification to check that a workbench story and its features are complete.
+Run verification in the target workbench checkout with its main session.
+The target checkout is `.worktrees/<workbench>` on branch `<workbench>`.
+The matching `.workbenches/<workbench>` and `.agentbench/<workbench>` directories must exist.
+A story identifier is the directory name under `.workbenches/<workbench>/stories/`.
+A different target workbench requires its own checkout.
+From another checkout, the command reports the required target checkout.
+The command changes no records in the wrong checkout.
+
+| Product | Enter in the agent conversation |
+| --- | --- |
+| Codex | `$ewe-skills:letsagent verify gallery`, `$ewe-skills:letsagent story verify gallery/01-resume-work`, `$ewe-skills:letsagent story close gallery/01-resume-work` |
+| Claude Code | `/ewe-skills:letsagent verify gallery`, `/ewe-skills:letsagent story verify gallery/01-resume-work`, `/ewe-skills:letsagent story close gallery/01-resume-work` |
+| Antigravity | `letsagent verify gallery`, `letsagent story verify gallery/01-resume-work`, `letsagent story close gallery/01-resume-work` |
+
+| Request | Behavior |
+| --- | --- |
+| `letsagent verify` | Uses the current workbench and asks which story to verify. |
+| `letsagent verify gallery` | Uses the named workbench and asks which story to verify. |
+| `letsagent verify gallery all` | Verifies every story without completion metadata. |
+| `letsagent story verify gallery/01-resume-work` | Verifies one story only. |
+| `letsagent story close gallery/01-resume-work` | Closes that verified story. |
+| Append `--auto-close` | Closes each verified story without a close question. |
+
+### verify
+
+Read the verification scope for one workbench and story selection.
+The command is read-only. It lists records, checks and structural gaps.
+
+```sh
+python3 -B "$tool" verify --workbench "$bench" --session "$session"
+python3 -B "$tool" verify --workbench "$bench" --story "$story" --session "$session"
+python3 -B "$tool" verify --workbench "$bench" --all --session "$session"
+```
+
+`--workbench` is optional. Without it, the command uses the active session route or checkout name.
+Without `--story` or `--all`, the result has `action: "choose-story"`.
+Ask the owner which story to verify. Then repeat the command with `--story`.
+An explicit story must have its `STORY.md`. An unknown or bare story fails with an error.
+`--all` selects every story without completion metadata. It reports complete stories.
+When all stories are complete, the action is `workbench-complete`.
+The result lists `workbench`, `workbench_path`, `agentbench`, `action`, `stories`, `selected`, `records`, `checks`, `missing` and `workbench_complete`.
+Structural gaps are missing `WORKBENCH.md`, `GOAL.md`, story `STORY.md`, feature files and `check.md` files.
+
+Follow the letsbegin [check contract](../letsbegin/Coordinator.md#7-the-check-contract) and [fresh agent rule](../letsbegin/Coordinator.md#8-fresh-agent-rule).
+Load the [code verification](../systemic-verification/code-verification/SKILL.md) checks.
+Register a fresh verification worker for each applicable check with `--story`.
+
+```sh
+python3 -B "$tool" register --workbench "$bench" --session "$session" --name check-lint --story "$story" --assignment "Run the lint check. Report evidence."
+```
+
+The registry stores the story on the agent entry. The worker record shows `Story: <story>`.
+Each worker returns pass or fail, the exact command, exit code and evidence.
+A failed check returns to a worker for a fix. A new fresh agent reruns the check.
+Run format, lint with zero warnings, types, tests, build and stack checks.
+Run document, scenario parity, spec-lock, mutation, determinism, releasability and Git checks.
+Run security checks when the change touches dependencies, input or secrets.
+Apply worker autofixes for format and lint. Then rerun the affected checks.
+Record the evidence in `progress.md` and commit the verified changes.
+Check the remote commit with [verify-remote](#verify-remote).
+A story stays open when a check fails or a report stays unreviewed.
+After all checks pass, close the story for `--auto-close`. Otherwise, ask the owner first.
+Keep worker outputs in `.agentbench-local/<workbench>/artifacts/<agent-name>/`.
+
+### story verify
+
+Verify only one story in the target checkout.
+
+```sh
+python3 -B "$tool" story verify --workbench "$bench" --story "$story" --session "$session"
+```
+
+The result has the same fields as `verify` with `--story`.
+The command rejects an unknown story and a story without `STORY.md`.
+
+### story close
+
+Close one verified story and remove its verification resources.
+Verification artefacts are verification agent records, owned worktrees and private outputs.
+The command runs in the main session of the target checkout.
+It removes completed verification agents, their records, artifact directories and owned worktrees.
+It uses the same safety checks as [cleanup](#cleanup).
+A dirty, unpushed or shared worktree blocks the close.
+The command refuses the whole close when any agent or path has a blocker.
+The result lists `blocked` items and keeps the story open.
+
+```sh
+python3 -B "$tool" story close --workbench "$bench" --story "$story" --session "$session" --verified
+```
+
+Without `--verified`, the command returns a preview only.
+A verification agent must be completed and reviewed. It must have no children.
+The command writes completion metadata at the top of `STORY.md`.
+
+```yaml
+---
+status: completed
+completed: 2026-12-24
+---
+```
+
+The writer keeps existing front matter keys and the story body.
+The command sets the completion date in UTC.
+`verify`, `verify --all` and `story close` read this metadata.
+The result includes `workbench_complete`, `remaining_stories` and `next`.
+When all stories are complete, ask the owner whether to run `letsagent stop`.
+When the owner declines, report that `letsagent stop` can close the workbench later.
+After `stop`, publish and [verify-remote](#verify-remote) the final records.
+Then preview [cleanup](#cleanup) and ask whether to delete verification artefacts.
+Use `--keep-verification` with cleanup when the owner keeps them.
+Without a target, the skill uses the current story or asks the owner.
+
 ## Finish or leave early
 
 Choose one command. Use product controls to contact every worker, including the workers below supervisors.
@@ -689,57 +805,48 @@ Verify the remote copy before removing any local files.
 
 ### cleanup
 
-Verify the main worktree and branch again. Never remove the main checkout.
-Cleanup requires a closed registry and verified publication. It reports the candidate paths and whether it applied the changes.
-
-#### Preview cleanup
+Use cleanup for open and closed sessions. Preview before removal.
+Never remove the main checkout. The command reports candidate paths and whether it applied changes.
 
 ```sh
 python3 -B "$tool" cleanup --workbench "$bench" --session "$session"
 ```
 
-Review every listed path. Check for active users and unique files. Repeat with `--apply --idle` only when removal is safe.
-The script accepts registered, clean, exclusive worker checkouts under `[project]/.worktrees/` with matching branches and remote commits.
-Private storage belongs under `.agentbench-local/gallery/artifacts/` or `.agentbench-local/gallery/cache/`.
-Each directory needs its own `.owner` file with the main session identifier.
-Keep shared caches outside these directories. Cleanup preserves the workbench and agent records.
+In an open session (`active` or `stopping`), cleanup removes completed, reviewed agents.
+It accepts workers and temporary state writers only.
+It keeps the main agent, unfinished workers, unreviewed reports and shared resources.
+It keeps a supervisor while a child remains.
+It removes an exclusive worktree only after its branch, local state and remote commit match.
+It removes `.agentbench-local/<workbench>/artifacts/<agent-name>/` for each removed agent.
+It removes orphan worker records without pending report events.
+It keeps the shared cache and top-level artifact files.
+The result lists safe `agents`, `records`, `orphans`, `paths` and `blocked` items.
+Workers keep private outputs in `.agentbench-local/<workbench>/artifacts/<agent-name>/`.
 
+In a closed session (`stopped` or `destroyed`), cleanup removes remaining owned resources.
+It requires completed worker handovers. A destroyed session also accepts paused workers.
+It verifies the remote branch head before removal.
+It removes every verified owned worktree and the private `artifacts` and `cache` folders.
+It keeps both record directories.
+Private storage needs its `.owner` file and main session identifier.
+It refuses a `destroying` registry until handovers finish.
+The `--keep-verification` flag keeps artifact directories of verification agents.
+A verification agent has a `story` field in the registry.
+Other private files and folders still go.
+The result includes both preview fields and remote verification fields.
+It also lists the `kept` verification artifact directories.
+
+Review every listed path. Check for active users and unique files.
 Only after confirming every path is safe, apply the reviewed removal.
 
 ```sh
 python3 -B "$tool" cleanup --workbench "$bench" --session "$session" --apply --idle
+python3 -B "$tool" cleanup --workbench "$bench" --session "$session" --apply --idle --keep-verification
 ```
 
-The `--idle` flag records your confirmation. Check active users yourself.
+The `--idle` flag records that you check for active users. Check active users yourself.
 If the tool rejects a directory, preserve it and investigate ownership, unique files or remote differences.
 Repeat the preview after resolving the problem.
-
-### prune
-
-Use prune to remove finished agent records during an open session.
-It accepts active and stopping workbenches. It refuses closed workbenches.
-The default action previews the changes. It removes nothing.
-
-```sh
-python3 -B "$tool" prune --workbench "$bench" --session "$session"
-```
-
-The result lists safe agents, worker records, orphan records and owned paths.
-It also lists blocked items and their reasons. Check every listed item.
-The script keeps the main agent and unfinished workers. It keeps agents with unreviewed reports.
-It keeps a supervisor when a child remains. It keeps a shared worktree.
-It removes an exclusive worktree only when its branch, local state and remote commit match.
-It removes `.agentbench-local/<workbench>/artifacts/<agent-name>/` for each finished agent.
-It keeps the shared cache and top-level artifact files.
-Workers keep private outputs in `.agentbench-local/<workbench>/artifacts/<agent-name>/`.
-
-After confirming each path and blocker, apply the reviewed removal.
-
-```sh
-python3 -B "$tool" prune --workbench "$bench" --session "$session" --apply --idle
-```
-
-The `--idle` flag records that you checked for active users.
 Commit the removed records with the project changes.
 
 ## Manage the coordination reminder
@@ -956,7 +1063,7 @@ python3 -B -m unittest discover -s ewe-skills/skills/letsagent/tests -v
 
 The [hook tests](tests/test_hooks.py) send example product events to the installed commands.
 The [recovery tests](tests/test_recovery.py) use real Git pushes and fresh clones in both directions.
-The [registry tests](tests/test_registry.py) check assignments. The [delivery tests](tests/test_delivery.py) check publication and cleanup. The [prune tests](tests/test_prune.py) check open-session record removal.
+The [registry tests](tests/test_registry.py) check assignments. The [delivery tests](tests/test_delivery.py) check publication and closed-session cleanup. The [cleanup tests](tests/test_cleanup.py) check open-session record removal. The [verification tests](tests/test_verification.py) check scope, story close and metadata.
 The [writing tests](tests/test_writing_hook.py) verify the prompt command. The [timer tests](tests/test_reminders.py) check ownership and delayed delivery.
 The [command tests](tests/test_reminder_flow.py) exercise the reminder commands with simulated product events.
 

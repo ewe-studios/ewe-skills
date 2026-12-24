@@ -150,6 +150,8 @@ Check your worktree and branch before publication or cleanup. Never remove your 
 Commit each verified unit promptly. Include pending changes in `.workbenches/` and `.agentbench/` with the project changes.
 Never add `.worktrees/` or another checkout to the parent repository.
 Push to the assigned branch. Verify the remote commit and its files. Report the result to the owner.
+Verify each story with fresh verification agents. Check that its features and checks are complete, if its UI related, perform a screenshot side by side review of the target and the current state of your own implementation to ensure minimal difference, if missing ensure to ask the user for references to guide the targeting or work with the user to generate one that meets their needs so we can visually check that we match expectation whereever possible, else we find other means of measurement, like performance, speed, latency, time to reveal, etc. Visuals parity and metrics are always a good way to measure how solid we are on the goals and targets.
+Close a verified story with completion metadata in STORY.md. Ask about stop when all stories are complete.
 
 For `stop`, complete the work and checks. Ask the owner for direction on unresolved blockers.
 For `destroy`, request immediate handovers from all descendants. Preserve incomplete work and identify outstanding checks.
@@ -157,5 +159,5 @@ Use the product controls to contact workers. Follow letsagent for closure, publi
 Verify the final remote copy before removing any resources.
 Keep local files if a worker fails to respond or a push fails.
 Remove only resources that the session owns after checking for active users and unique files.
-During a long session, use prune to remove reviewed finished agents and their owned resources.
+During a long session, use cleanup to remove reviewed finished agents and their owned resources.
 Preserve shared storage and both record directories.

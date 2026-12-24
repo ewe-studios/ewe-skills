@@ -4,6 +4,27 @@ This file contains the version history for the `.agents/` directory.
 
 ---
 
+## 2026-12-24 - Verify and close stories (2.13.0)
+
+Use `letsagent verify [workbench] [story|all] [--auto-close]` to verify workbench stories.
+Use `letsagent story verify <workbench>/<story>` to verify one story.
+The verify commands list story records, checks and structural gaps.
+Fresh verification agents run format, lint, type, test, build, document, parity, spec-lock and Git checks.
+Repair gaps with workers. Rerun failed checks with new fresh agents.
+Use `letsagent story close <workbench>/<story>` to close a verified story.
+The close command writes completion metadata at the top of `STORY.md`.
+It removes verification agents, records, owned worktrees and private outputs.
+Use `--auto-close` to close a story without a close question.
+When all stories are complete, ask whether to run `letsagent stop`.
+The remote commit check is now `letsagent verify-remote`.
+`letsagent cleanup` replaces `prune` and `cleanup` in one command.
+It handles open-session agent removal and closed-session resource cleanup.
+Use `--keep-verification` to keep verification artifact directories during closed-session cleanup.
+Update the plugin and run the [project installer](ewe-skills/skills/letsagent/README.md#install-project-hooks).
+Review the new guides in [Verify stories and close them](ewe-skills/skills/letsagent/README.md#verify-stories-and-close-them).
+
+---
+
 ## 2026-12-15 - Find the workbench from master (2.12.0)
 
 On `master`, [discover](ewe-skills/skills/letsagent/README.md#discover) checks registered Git worktrees and their matching `.workbenches/<name>` and `.agentbench/<name>` directories before setup.

@@ -155,7 +155,7 @@ class Routing(unittest.TestCase):
         self.git(self.main, "switch", "-c", "another")
         self.run_cli(self.main, "checkpoint", "--note", "wrong", fail=True)
         self.run_cli(self.main, "commit", "-m", "wrong", fail=True)
-        self.run_cli(self.main, "verify", fail=True)
+        self.run_cli(self.main, "verify-remote", fail=True)
         self.run_cli(self.main, "cleanup", "--apply", "--idle", fail=True)
         self.hook(self.main, "UserPromptSubmit", fail=True)
         self.assertEqual(before, self.registry.read_bytes())

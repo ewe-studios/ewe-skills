@@ -1,7 +1,7 @@
 ---
 name: letsagent
-description: Adopt an existing conversation with overtake. Begin, resume, stop or destroy a workbench agent session in Codex, Claude Code or Antigravity. Restore worker assignments and Git records across products.
-argument-hint: "begin|resume|overtake|stop|destroy <workbench> [session-id]"
+description: Adopt an existing conversation with overtake. Begin, resume, verify stories, stop or destroy a workbench agent session in Codex, Claude Code or Antigravity. Restore worker assignments and Git records across products.
+argument-hint: "begin|resume|overtake|verify|story|stop|destroy <workbench> [session-id]"
 ---
 
 # Manage workbench agents
@@ -190,8 +190,45 @@ Review sensitive settings before staging. Do not include nested checkouts, .work
 
 ```sh
 python3 -B "$tool" commit --workbench "$bench" --session "$session" -m "Install agent management" .codex/hooks.json .claude/settings.json .agent/hooks.json
-python3 -B "$tool" verify --workbench "$bench" --session "$session"
+python3 -B "$tool" verify-remote --workbench "$bench" --session "$session"
 ```
+
+## Verify and close stories
+
+Handle `letsagent verify [workbench] [story|all] [--auto-close]` and `letsagent story verify <workbench>/<story>`.
+Handle `letsagent story close <workbench>/<story>` for a verified story.
+Run these actions in the target workbench checkout with its main session.
+Never act on another workbench checkout. Report the required checkout and stop.
+Set the target and story from the request or the conversation. Ask when either is unknown.
+The story identifier is the directory name under .workbenches/<workbench>/stories/.
+
+1. For verify without a story, ask the owner which story to verify.
+2. Use `--all` or "all" to verify every story without completion metadata.
+3. Run `verify` to list records, checks and structural gaps. A result of `choose-story` asks the owner.
+4. Load the letsbegin check contract, fresh agent rule and code verification checks.
+5. Register a fresh verification worker for each check with `--story`. Give it the check path and needed skills.
+6. Require pass or fail with the command, exit code and evidence. Fix failures with a worker, then use a new fresh agent.
+7. Run format, lint, types, tests, build, stack, document, parity, spec-lock, mutation, determinism, releasability and Git checks.
+8. Apply format and lint autofixes with a worker. Repeat the affected checks.
+9. Record evidence in progress.md. Commit the verified changes and check the remote commit with verify-remote.
+10. For --auto-close, close the story after all checks pass. Otherwise, ask the owner first.
+11. Run `story close --verified` in the main session. Without --verified, the command previews only.
+12. Keep the story open on any failing check, unreviewed report or close blocker.
+13. When every story is complete, ask the owner whether to run letsagent stop.
+
+```sh
+python3 -B "$tool" verify --workbench "$bench" --story "$story" --session "$session"
+python3 -B "$tool" story verify --workbench "$bench" --story "$story" --session "$session"
+python3 -B "$tool" register --workbench "$bench" --session "$session" --name check-lint --story "$story" --assignment "Run the lint check. Report evidence."
+python3 -B "$tool" story close --workbench "$bench" --story "$story" --session "$session" --verified
+```
+
+Story close writes `status: completed` and the UTC completion date in STORY.md front matter.
+It keeps existing front matter keys and the story body.
+It removes completed, reviewed verification agents for that story and their owned resources.
+A dirty, unpushed or shared worktree blocks the close. Report the blocker and keep the story open.
+After the last story, follow the stop question. Decline means the owner can run letsagent stop later.
+Verification artefacts are verification agent records, owned worktrees and private outputs.
 
 ## Stop or destroy
 
@@ -208,26 +245,28 @@ python3 -B "$tool" stop --workbench "$bench" --session "$session" --reason "Owne
 python3 -B "$tool" destroy --workbench "$bench" --session "$session" --reason "Owner requests immediate handover"
 ```
 
-Repeat the selected command after collecting outstanding handovers. Publish remaining records and files with commit and verify.
+Repeat the selected command after collecting outstanding handovers. Publish remaining records and files with commit and verify-remote.
 Keep unresponsive workers' files and all unpublished work. Review the cleanup preview before removing anything.
 
 ```sh
 python3 -B "$tool" cleanup --workbench "$bench" --session "$session"
 ```
 
+Use cleanup for open and closed sessions. Preview first. Apply only after you review every path and blocker.
+In an open session, cleanup removes completed, reviewed agents, worker records, orphan records, owned worktrees and artifact directories.
+In a closed session, cleanup removes remaining owned worktrees and private folders.
 Check active users, private caches and unique files. Only then repeat cleanup with --apply --idle.
 Cleanup considers only direct children of .worktrees/ that match --branch and carry --own-worktree.
 Keep private outputs under .agentbench-local/<workbench>/artifacts and .agentbench-local/<workbench>/cache.
 Each private directory needs a .owner file containing the main session identifier.
 Exclude private outputs and .worktrees/ from Git.
 Preserve shared resources, unrelated worktrees and both record directories.
-
-During an open session, prune removes finished agent records and owned resources.
-Preview first. Apply only after you review every path and blocker.
-Keep worker outputs in .agentbench-local/<workbench>/artifacts/<agent-name>/ so prune removes them.
+After stop, publish and verify-remote, then preview cleanup. Ask whether to keep verification artefacts.
+Use --keep-verification when the owner keeps them.
+Keep worker outputs in .agentbench-local/<workbench>/artifacts/<agent-name>/ so cleanup removes them.
 
 ```sh
-python3 -B "$tool" prune --workbench "$bench" --session "$session"
+python3 -B "$tool" cleanup --workbench "$bench" --session "$session" --apply --idle
 ```
 
 Apply the reviewed preview with --apply --idle. Commit the removed records with the project changes.

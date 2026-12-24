@@ -11,13 +11,14 @@ import sys
 sys.dont_write_bytecode = True
 
 import adoption
+import cleanup
 import delivery
 import discovery
 import hooks
-import pruning
 import registry
 import reminders
 import routing
+import verification
 
 
 def start(root: Path, args: argparse.Namespace) -> dict:
@@ -59,6 +60,7 @@ def commands() -> argparse.ArgumentParser:
             sub.add_argument("--worktree")
             sub.add_argument("--own-worktree", action="store_true")
             sub.add_argument("--branch")
+            sub.add_argument("--story", help="Workbench story for one verification agent")
         if command == "checkpoint":
             sub.add_argument("--name", default=registry.MAIN)
             update = sub.add_mutually_exclusive_group(required=True)
@@ -80,7 +82,8 @@ def commands() -> argparse.ArgumentParser:
     lookup.set_defaults(handler=discovery.discover)
     hooks.add_commands(group)
     delivery.add_commands(group)
-    pruning.add_commands(group)
+    cleanup.add_commands(group)
+    verification.add_commands(group, session)
     reminders.add_commands(group)
     return parser
 

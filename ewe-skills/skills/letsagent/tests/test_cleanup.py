@@ -1,4 +1,4 @@
-"""Check pruning of finished agent records in an open workbench."""
+"""Check open-session cleanup of finished agent records."""
 
 import argparse
 import json
@@ -12,12 +12,12 @@ from session_fixture import linked_checkout
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
-import pruning
+import cleanup
 import registry
 import routing
 
 
-class PruneTests(unittest.TestCase):
+class CleanupOpenTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(dir=SKILL)
         self.addCleanup(temporary.cleanup)
@@ -47,7 +47,7 @@ class PruneTests(unittest.TestCase):
         }
         self.pin()
         self.parser = argparse.ArgumentParser()
-        pruning.add_commands(self.parser.add_subparsers())
+        cleanup.add_commands(self.parser.add_subparsers())
 
     def git(self, *args, cwd=None):
         return subprocess.check_output(["git", *self.prefix, *args], cwd=cwd or self.root, text=True).strip()
@@ -94,7 +94,7 @@ class PruneTests(unittest.TestCase):
 
     def run_command(self, *args, session="mine"):
         parsed = self.parser.parse_args(
-            ["prune", "--workbench", "bench", "--session", session, *args])
+            ["cleanup", "--workbench", "bench", "--session", session, *args])
         return parsed.handler(self.root, parsed)
 
     def test_preview_and_apply_remove_finished_agents(self):
@@ -139,7 +139,7 @@ class PruneTests(unittest.TestCase):
         self.assertEqual(preview["agents"], ["done"])
         reasons = {entry["name"]: entry["reason"] for entry in preview["blocked"]}
         self.assertIn("Review report event 1 first.", reasons["child"])
-        self.assertIn("Prune or finish supervised agents first.", reasons["lead"])
+        self.assertIn("Finish supervised agents first.", reasons["lead"])
         result = self.run_command("--apply", "--idle")
         self.assertEqual(result["agents"], ["done"])
         self.assertFalse(done_file.exists())
@@ -164,7 +164,7 @@ class PruneTests(unittest.TestCase):
         preview = self.run_command()
         self.assertEqual(preview["agents"], [])
         self.assertEqual(preview["blocked"], [
-            {"name": "lead", "reason": "Prune or finish supervised agents first."}])
+            {"name": "lead", "reason": "Finish supervised agents first."}])
         self.run_command("--apply", "--idle")
         saved = json.loads(self.record.read_text())
         self.assertEqual(set(saved["agents"]), {"lead", "child"})
@@ -258,17 +258,15 @@ class PruneTests(unittest.TestCase):
         self.assertTrue(link.is_symlink())
         self.assertEqual(json.loads(self.record.read_text())["revision"], 0)
 
-    def test_refuses_closed_sessions_wrong_owner_and_missing_idle(self):
+    def test_refuses_wrong_owner_destroying_and_missing_idle(self):
         self.add_worker("done")
         self.pin()
         with self.assertRaisesRegex(ValueError, "idle"):
             self.run_command("--apply")
         with self.assertRaisesRegex(ValueError, "main session"):
             self.run_command(session="other")
-        self.state["status"] = "stopped"
-        self.pin()
         with self.assertRaisesRegex(ValueError, "closed session"):
-            self.run_command()
+            self.run_command("--keep-verification")
         self.state["status"] = "destroying"
         self.pin()
         with self.assertRaisesRegex(ValueError, "closing session"):

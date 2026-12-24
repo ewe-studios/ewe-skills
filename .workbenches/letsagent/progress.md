@@ -160,3 +160,33 @@ An authorized Git move preserves the handover and previous path. A copied active
 [Issue 38](https://github.com/ewe-studios/ewe-skills/issues/38) tracks live GitHub publication.
 The project records identify no authorized disposable GitHub repository. The live check needs an approved target and an owner-controlled merge.
 Live product handovers need separate evidence.
+
+## Verify stories and close them
+
+The owner approves the [verify plan](stories/01-resume-work/plans/07-verify-and-close.md) and examples on 2026-12-24.
+The `verify` command returns story records, checks and structural gaps.
+It reports the current or named workbench and asks for a story when none is selected.
+`--all` selects every story without completion metadata. It reports complete stories.
+Verification runs each check with a fresh verification agent and `--story`.
+Workers fix gaps. New fresh agents rerun failed checks.
+The `story verify` command verifies one story.
+The `story close` command writes completion metadata at the top of `STORY.md`.
+It removes completed, reviewed verification agents and their owned resources.
+Dirty, unpushed, shared or unsafe resources block the close.
+The command reports `workbench_complete` after the last story. Then the agent asks about `letsagent stop`.
+The remote commit check is now `verify-remote`.
+The unified `cleanup` command handles open and closed sessions.
+Open sessions remove finished agents and their resources.
+Closed sessions remove remaining owned worktrees and private folders.
+`--keep-verification` keeps verification artifact directories.
+
+### Verify and close checks
+
+The 14 new verification tests use disposable linked worktrees and a local Git remote.
+They cover scope, story selection, gaps, target checkout refusal and session ownership.
+They cover metadata parsing, key and body retention, preview, close, blockers and completion fields.
+The old prune tests now cover cleanup in an open session.
+The delivery tests cover closed-session cleanup and `--keep-verification`.
+Tests use `verify-remote` for the remote commit check.
+The full suite passes 152 tests in 14 modules on macOS in 459.422s.
+The skill reference check passes with all links and packaged files.

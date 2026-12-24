@@ -81,7 +81,7 @@ Commit the installed checks, marker, gate and workflow with the workbench record
 Report any custom-file conflict before you proceed.
 
 For letsagent sessions, follow [begin](../letsagent/README.md#begin) or [resume](../letsagent/README.md#resume) in the assigned checkout.
-After either action, commit and [verify](../letsagent/README.md#verify) the remote records on the work branch.
+After either action, commit and [verify-remote](../letsagent/README.md#verify-remote) the remote records on the work branch.
 Each `.workbenches/<name>` directory has a 1-to-1 pairing with `.agentbench/<name>` using the exact same `<name>`.
 Never split one body of work across workbenches. Each separate workbench is an independent body of work on its own.
 Because each workbench is independent, there is no global pointer file on `master`.

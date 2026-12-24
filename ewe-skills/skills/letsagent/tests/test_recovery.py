@@ -83,7 +83,7 @@ class RecoveryTests(unittest.TestCase):
             (self.root / "gallery").write_text("Saved work")
             self.agent("commit", "-m", "Save the gallery", "gallery",
                        ".claude/settings.json", ".codex/hooks.json", ".agent/hooks.json")
-            self.agent("verify")
+            self.agent("verify-remote")
             self.command("git", "clone", "--no-local", remote, base / "replacement")
             self.root = linked_checkout(base / "replacement", "project", cloned=True)
             self.script = self.root / ".agentbench/tools/letsagent.py"
@@ -121,7 +121,7 @@ class RecoveryTests(unittest.TestCase):
             self.command("git", "config", "user.email", "test@example.invalid")
             self.command("git", "config", "commit.gpgsign", "false")
             self.agent("commit", "-m", "Save remaining assignments")
-            self.agent("verify")
+            self.agent("verify-remote")
 
     def test_claude_to_codex(self):
         self.recover("claude", "codex")
