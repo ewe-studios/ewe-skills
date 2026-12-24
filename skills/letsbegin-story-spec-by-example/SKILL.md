@@ -1,0 +1,1144 @@
+---
+name: letsbegin-story-spec-by-example
+description: Turn an agreed story into STORY.md and domain features with laws and scenarios. Record technical details in the feature plan.
+metadata:
+  law: Always interact in ASD-STE-100 Simplified Technical English (STE)
+---
+
+# Specification by example
+
+## Overview
+
+`letsbegin` agrees the goal and the story with the owner. It starts from `GOAL.md`, then extracts the story through its narratives, activities, and examples.
+
+Agree the goal, examples, narratives, activities, behaviours, and feature scenarios in that order.
+Complete the feature and obtain [explicit confirmation of the written feature](../letsbegin-story/SKILL.md#confirm-the-written-feature).
+Only then start technical research and the [technical discussion](../letsbegin-story/SKILL.md#discuss-the-technical-design).
+Complete [model and database review](../letsbegin-story/SKILL.md#review-data-models-before-planning) when applicable before writing the [feature plan](../../references/skills/letsbegin/templates/feature-plan.md).
+Obtain explicit owner approval of the plan.
+After approval, write the executable specification and its protocol drivers.
+
+## Language and platform
+
+The language skill owns the language rules. For Rust, read the [index](../rust/SKILL.md) first.
+Choose [implementation](../rust-implementation/SKILL.md), [testing](../rust-testing/SKILL.md),
+and the [confirmed runtime](../../references/skills/letsbegin/Coordinator.md#choose-the-asynchronous-runtime) for the task.
+Read [Valtron](../rust-valtron/SKILL.md) for Valtron work or [Tokio](../rust-tokio/SKILL.md) after explicit Tokio selection.
+
+In `ewe_platform` or a related project, follow the platform rules as well. The Rust skills and the
+project `AGENTS.md` own them: `foundation_errstacks` for errors, `derive_more`, the `Ctx` bundle for
+side effects, tests in `tests/`, and the platform's continuous integration (CI) commands.
+
+The letsbegin skill does not repeat the language or platform rules. It points to them.
+
+This skill turns that story into these records:
+
+- `stories/<number>-<scope>/STORY.md`
+- one `stories/<number>-<scope>/features/<number>-<feature>.md` for each new feature
+- one `plans/data-models/<number>-<feature>.md` under the story for all models the feature owns or uses, only when models apply
+- one `plans/db/<number>-<feature>.md` for database decisions and queries when applicable
+- one `plans/technicals/<number>-<feature>/core.md` for the core technical plan, plus optional `mobile.md`, `desktop.md` and `web.md` files for platform concerns and tests
+
+Agree the observable outcomes first. Record them as Gherkin scenarios, laws, and invariants.
+Add the executable specification and its verification evidence after the technical discussion and plan approval.
+Keep the technical decisions and their reasons in the approved story research.
+
+## The iron rule
+
+Every record contains only what the owner discussed and agreed.
+The owner must recognise every item in the record.
+If an item was not discussed, remove it.
+The owner must understand every item.
+
+## The specification is frozen
+
+The agreed story, examples, scenarios, feature document, and executable
+specification define what done means. Once the owner agrees, they are frozen.
+Implementation changes the system until the specification passes. Implementation
+never changes the specification.
+
+Only the owner can revise a story, an example, or a scenario. The owner must
+identify the new behaviour or the correction and ask for the revision. An agent
+never revises the specification on its own.
+
+The coordinator locks the feature, main plan, applicable model and database plans and executable specification together with the
+[spec-lock check](../../references/skills/letsbegin/templates/checks/spec-lock/check.md) before implementation.
+The lock records the commit, the git blob, and the SHA-256 of each file. The
+check fails when a locked file changes, when a later commit touches it, or when
+the working tree differs.
+
+A wrong specification goes to the owner. Report that changing the acceptance
+test would be the only way to make the implementation pass. State that changing
+the acceptance test to make the implementation pass is a violation. Do not
+change it.
+
+The mutation check changes each production operation and proves that the locked
+specification fails. A surviving mutation means the specification does not prove
+that operation. Report it to the owner.
+
+## The review law
+
+After you write a feature, start a fresh agent with new context.
+Give it these records:
+
+- the owner's agreed summary of the discussion, in the owner's words;
+- the scenarios created from that discussion;
+- the laws;
+- the feature, main plan and any approved model and database plans;
+- the research summary, with what the owner said when you shared it;
+- the executable specification.
+
+The summary is the agreed `## Examples` in `STORY.md`. Write it in the owner's words, not your interpretation.
+It does not see this conversation. It does not edit the documents.
+Ask it to check these points:
+
+1. The specification matches the scenarios and the laws.
+2. A required value is not optional.
+3. The specification contains no test that the discussion and the scenarios do not support.
+4. Each scenario has a test, and each test proves a law.
+5. The specification tests only what the scenarios describe.
+6. The specification contains no research the owner did not see and accept.
+7. Each model agrees with the feature details, laws and scenarios. Features without models have no model file or link.
+
+The review agent does not edit. It reports each mismatch.
+You fix every mismatch before the owner agrees and before you set the spec lock.
+After the lock, a mismatch goes to the owner. The worker does not edit a locked
+specification.
+Do not record research the owner did not see. If you did not share it, say so. Never claim the owner accepted it.
+
+## Examples
+
+Discuss the examples with the owner. Two values that test the same behaviour are one example. A calculator that adds 10 and 20, then 30 and 10, is one example.
+
+Each story needs one positive example and one negative example.
+
+1. The positive example shows the wanted outcome.
+2. The negative example shows what must not happen. State the condition that makes it negative.
+
+Every example must be precise and testable. It must describe a business function. It must not describe software or technical design.
+
+## The method: six steps, in this order
+
+Do not start with types or files. Start with sentences.
+
+### Step 1: Write the story in STORY.md
+
+Take the agreed story from the letsbegin discussion. Record it in `stories/<number>-<scope>/STORY.md`. Use the template below.
+
+List the behaviours that the story must demonstrate. Write each behaviour as one sentence with a subject, a verb, and an object. A reader who does not know the code must understand it.
+
+```
+B1: A caller starts a sandbox from a root file system.
+B2: A caller runs a command and reads its output while it runs.
+B3: The guest stops answering during a command.
+```
+
+Rules:
+
+- One behaviour is one thing that an actor wants. Take it from the examples, narratives, and activities that you agreed with the owner.
+- Write the failing behaviours too ("the payment fails", "the guest stops answering"). A failed operation is a state. It needs its own law.
+- Give each behaviour an ID (`B1`, `B2`). The scenarios and tests refer to it.
+
+### Step 2: Extract the nouns and the verbs
+
+- The nouns of the behaviours are the entities and the value objects.
+- The verbs are the operations.
+- Do not cut a real verb to keep a list short. A missing verb becomes a special case in the code, and special cases hide bugs.
+
+Separate two kinds of verb:
+
+| Kind | Meaning | Example |
+|---|---|---|
+| Entity verb | Changes one entity. It has a clear guard or a clear inverse. | `spawn`, `signal`, `debit` |
+| Behaviour verb | Changes several entities for one behaviour. It owns the step order and the failure result. | `create sandbox`, `checkout` |
+
+Describe each verb in the language of the user's work. Its name, trigger, and effect belong in the feature.
+Discuss the interfaces that support these verbs during technical discussion.
+
+### Step 3: Define the scope
+
+The scope is the set of things that work together for one feature. It has a clear edge.
+
+Write:
+
+1. **Inside**: the entities that the feature owns.
+2. **Outside**: the things that the feature uses and their owners.
+3. **One writer for each piece of data.** Identify who can change each entity. Choose the code boundary in technical discussion.
+4. **The words**: one word for one thing. The code uses the same words. If two scopes use one word for two things, say so.
+
+Use a table for the entities (name, meaning, owner) and a table for the verbs (verb, trigger, effect).
+
+### Step 4: Find the laws
+
+A law is a sentence that is true for every valid input and every valid sequence of operations. A law does not call the implementation.
+
+Ask **five questions of each verb**:
+
+1. What does it change?
+2. What must it never change?
+3. What is its inverse? If it has none, say so.
+4. What happens when it is applied two times? (rejected, ignored, or applied again)
+5. What happens when it is reordered with a **different** verb? Run both orders.
+
+A pair of verbs is **independent** (both orders agree), **enabling** (the first makes the second possible) or **competing** (both want one limited thing; the first wins).
+
+Ask **three questions of each entity**:
+
+1. What is conserved? (a total that cannot change)
+2. What is bounded? (a value that must stay in a range)
+3. What is linked to another entity? (a fact that is in two places and must agree)
+
+The answers are the laws. Name each kind:
+
+| Kind | Shape |
+|---|---|
+| Conservation | A total does not change. |
+| Bound | A value stays in a range. |
+| Inverse | Verb B undoes verb A. |
+| Idempotence | A second call has no more effect, or is rejected. |
+| Ordering | Verb A must come before verb B. |
+| Monotone | A value only moves one way. |
+| Freeze | A value does not change after a point. |
+| Linkage | Two entities agree about a fact. |
+| Atomicity | A failed behaviour leaves no partial change. |
+
+Fill in the law worksheet for each entity before you write a scenario:
+
+```
+Entity: ____________________
+Conserved value:         ____________________
+Bound:                   ____________________
+Inverse pairs:           ____________________
+Idempotent verbs:        ____________________
+Ordering pairs:          ____________________
+Monotone values:         ____________________
+Freeze points:           ____________________
+Links to other entities: ____________________
+```
+
+Answer all the questions clearly.
+
+**Bad laws.** Do not write these:
+
+- A tautology: "the function returns what it returns".
+- A copy of the code. Write the law from the requirement, not from the implementation.
+- An end-state-only law: "after `pay` two times, the status is PAID". It cannot see the second call. Say what the second call must do.
+- A vague subject: "the system works". Name the value, the operation and the relation.
+
+### Step 5: Write the law lists
+
+From the laws and the behaviours, write four short lists. Each line is one sentence that you discussed and agreed with the owner. The record contains nothing that the owner did not discuss or agree with.
+
+| List | Content |
+|---|---|
+| **Invariants** | The laws that are true at every moment. Number them (`I1`, `I2`). |
+| **Must have** | The things that must exist when the feature is done (a type, a mode, a limit). |
+| **Must do** | The actions that the feature must take in each case (clean up, report, reject). |
+| **Must not** | The actions that are forbidden, also when they look useful. |
+
+### Step 6: Write each feature document
+
+Use the [feature template](#the-feature-document) for `stories/<number>-<scope>/features/<number>-<feature>.md`.
+Keep the model details under `Scope`. Include each model’s fields, owner, relationships, state changes and constraints in domain terms.
+Finish all domain questions and document the complete feature before discussing implementation.
+Give the owner the feature document to read. Wait for explicit confirmation of that revision.
+After corrections, repeat the review. Never infer confirmation from agreement on individual scenarios.
+
+Then explore one technical decision at a time. Compare possible directions and their trade-offs.
+For each boundary, identify what must happen, what must never happen and why.
+Apply these rules to the technical models and storage choices. Keep confirmed decisions in approved research and the existing plans.
+
+After technical discussion, use the [model template](../../references/skills/letsbegin/templates/data_model.md) for `plans/data-models/<number>-<feature>.md`.
+Describe each model’s fields, relationships, transitions, serialization and compatibility rules.
+Include shared models and identify their writers. Link each model to its feature rules and examples.
+When a database applies, use the [database template](../../references/skills/letsbegin/templates/db.md) for `plans/db/<number>-<feature>.md`.
+Record the engine, version, schema, queries and migration rules there. Omit this plan when no database applies.
+Obtain explicit owner approval of each applicable model and database plan before writing the main plan.
+Keep the feature document in domain language. Put all technical details and references under the story’s `plans/` directory.
+Omit the model file, model subsection and link when no model applies.
+
+Write acceptance scenarios in Given / When / Then form (Gherkin).
+
+```gherkin
+Scenario: A missing program does not start
+  Given a ready sandbox
+  When the caller runs ["/no/such/program"]
+  Then the call fails with NotFound
+  And no process started in the guest
+```
+
+Rules:
+
+- One scenario checks one behaviour. Its name is the behaviour.
+- Use one Gherkin `Rule` for each law. Put the scenarios for that law under the rule.
+  Use the law statement in the `Rule` line. The `Laws` table holds the law ID; do not repeat it.
+- `Given` is the context before the trigger. `When` is the trigger. `Then` is what an outside observer sees.
+  A step can change state in either block. Choose by the scenario's purpose, not by whether the step changes state.
+  Put the action under test in `When`. If a step is only a precondition, prefer `Given`.
+  Keep one trigger block. The `Then` observes the result of that block and never repeats the action.
+- Name the role of a value when the value is not the behaviour: "the configured owner address", "the correct secret", "an incorrect secret".
+  The test or the DSL chooses the concrete value.
+  Use a literal when the literal is the behaviour: a boundary (`exit 7`, `4096 bytes`), a format rule, or the exact case.
+- Do not name the interface. Say "enters the email address", not "types into the email field".
+- Every claim has at least one assertion. Never write an empty step. If a step has nothing to assert, remove it.
+- Use `Background:` for the steps that every scenario needs. Do not write `Context:` inside Gherkin.
+- Check the outcome of the call, not only the end state. A rejection that returns quietly is not a rejection.
+- Write one scenario for each failing behaviour.
+- Each scenario becomes one named test. The scenario text and the test name match.
+- A protocol driver (the code under `Given` and `When`) translates. It does not decide. A driver that hides a law moves the law out of the system.
+
+## Test layers and the mandatory order
+
+Start this work after the owner settles the technical decisions and explicitly approves the feature plan.
+Keep the service interface small. Expose only the agreed verbs and their typed results.
+Add service methods only for the agreed behaviour. Use a result type that reports success and failure instead of a `bool`.
+Use `derive_more` for error types. Derive `Debug`, `Display`, and `Error` on the error enum.
+For each entity, name the one module that can change it. Other code reads a view or calls a verb.
+For each external system, define a port trait in `src/` and a stub in `tests/stubs/`.
+The stub records requests and returns the programmed response.
+
+Every project keeps its tests under `tests/` in these directories, in Rust and in every other stack. The names do not change with the language.
+
+| Directory | Content |
+| --- | --- |
+| `units/` | Unit tests for the code that makes the acceptance tests pass. |
+| `integration/` | Integration tests for the services, external tools and boundaries that the project uses. |
+| `acceptance/` | Acceptance tests for the agreed scenarios. |
+| `infra/helpers/`, `infra/utils/`, `infra/fixtures/` | Shared test code: helpers, utilities and fixtures. |
+
+Do not put unit, integration and acceptance tests in one directory. Do not put shared test code in a test suite directory.
+
+The order is mandatory:
+
+1. Write the acceptance test first.
+2. Write the code that makes the acceptance test pass.
+3. Pass the acceptance test.
+4. Write the unit tests for the logic of that code.
+5. Write the integration tests where the project uses a service or an external tool.
+
+Code meets the agreed standard first. The unit tests then cover that code and its logic. The integration tests check the real service or tool boundary. An acceptance test alone is not complete evidence. Work with missing unit tests, or missing integration tests where the boundary exists, is unfinished.
+
+Unit tests must:
+
+- Use property-based testing.
+- Use every relevant oracle, including the model, the invariant, and the differential oracle where the feature has one.
+- Cover every law in the feature document.
+- Cover every function and behaviour that makes the acceptance test pass.
+- Reach 100 percent code coverage of the code that makes the acceptance test pass. An uncovered line means the unit tests are unfinished. The project check fails below 100 percent.
+
+
+## Executable specifications
+
+An executable specification uses runnable scenarios as tests. Each scenario defines the behaviour the user needs. Use terms from the user's work.
+A protocol driver translates each scenario step into operations on the system. Keep interface details, such as which button to click, in the driver.
+
+This scenario describes how to use a specific sign-in form. A change to the form can require changes to the scenario.
+
+Wrong specification:
+
+```gherkin
+Scenario: A user signs in through the login form
+  Given the application is ready
+  And "scott" is an authorized user
+  When I enter "scott" into the username field
+  And I enter the correct password into the password field
+  And I click the "Log in" button
+  Then the application opens the home page
+```
+
+This scenario describes the access the user needs. The protocol driver can change how the user signs in while the scenario stays the same.
+
+Correct specification:
+
+```gherkin
+Scenario: An authorized user gets access to their accounts
+  Given the application is ready
+  And "scott" is an authorized user
+  When "scott" signs in with valid credentials
+  Then "scott" can access their accounts
+```
+
+## Scenario values
+
+A scenario names the role of a value. The test or the DSL chooses the concrete value.
+The value can change without changing the scenario.
+
+Wrong:
+
+```gherkin
+Rule: L1 The correct secret starts setup for the configured mailbox
+  Scenario: Correct secret starts mailbox verification
+    Given the platform is ready and has no owner
+    And Lee is signed in and the configured owner address is "owner@example.com"
+    When Lee starts setup with "test-setup-secret"
+    Then Lee's setup enters mailbox verification at "owner@example.com"
+```
+
+Correct:
+
+```gherkin
+Rule: The correct secret starts setup for the configured mailbox
+  Scenario: Correct secret starts mailbox verification
+    Given the platform is ready and has no owner
+    And I am signed in with the configured owner address
+    When I start setup with the correct secret
+    Then my setup enters mailbox verification at the address I entered
+```
+
+The test or the DSL chooses `owner@example.com` and the secret. The scenario names only their roles.
+Use "I" for one actor. Name the actors when two people interact.
+
+## Standard capabilities
+
+A standard capability is test support that every specification uses in the same way.
+The skill owns the contract. In Rust, `ewe_specs` provides it. In Python, the project defines it once.
+
+| Capability | Purpose | Where |
+| --- | --- | --- |
+| [Alias](../../references/skills/letsbegin/story/spec-by-example/capabilities/alias.md) | Gives a stable identity for a role. | `ewe_specs` in Rust. The test support module in Python. |
+
+## Isolation
+
+Each test creates its own data. It does not share writable data with another test.
+Use the fixture context (`Ctx`) when available. Obtain a `ContextualAlias` from that context.
+When fixtures share a context, call `ctx.unique(role)` once per fixture and role.
+Store the result in the domain-specific language. Use it for each action and expected result.
+Use `ctx.alias(role)` for stable lookup within a context that belongs to one case.
+Use one `ewe_specs::CachedAlias` per Rust scenario without a context.
+
+The DSL reuses the identity for each role. Isolate writable resources across parallel tests and repeated runs.
+A seeded generator can repeat identities. A process-local counter can restart at zero.
+
+The scenario names the role. The DSL maps the role to an alias.
+The [executable example](../../references/skills/letsbegin/story/spec-by-example/examples/rust.md#run-the-examples) uses `ewe_specs` 0.5.0.
+See [source selection](../../references/skills/letsbegin/story/spec-by-example/capabilities/alias.md#choose-a-random-source) for the caller-supplied generator.
+
+```rust
+use ewe_specs::{AliasGenerator, CachedAlias};
+use foundation_compact::rng::SysRng;
+
+static GENERATOR: AliasGenerator<SysRng> = AliasGenerator::with_rng(SysRng);
+
+pub struct OwnershipDsl<'a, D> {
+    protocol_driver: &'a mut D,
+    aliases: CachedAlias<SysRng>,
+}
+
+impl<'a, D: OwnershipProtocol> OwnershipDsl<'a, D> {
+    fn new(protocol_driver: &'a mut D) -> Self {
+        Self {
+            protocol_driver,
+            aliases: CachedAlias::with_generator(GENERATOR.clone()),
+        }
+    }
+
+    fn owner_address(&self) -> OwnerAddress {
+        OwnerAddress::new(self.aliases.email("owner", "example.test"))
+    }
+}
+```
+
+`ewe_specs` provides the `Alias` in Rust. Its email and test secrets use the same identity.
+Use a fixed literal only when the literal is the behaviour: a boundary, a format rule, or the exact case.
+Keep test resources separate even when a repeated run uses the same aliases.
+
+The isolation entity is the natural thing the test owns: a new tenant, a new account, a new platform.
+State it in the test section of the feature plan.
+
+## Stubs
+
+An external system sits outside the system under test. The feature uses a port trait for it.
+The test supplies a stub. The stub holds the programmed response and records what the system sent.
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MailError;
+
+pub trait MailSender {
+    fn send(&mut self, mail: Mail) -> Result<(), MailError>;
+}
+
+pub struct MailStub {
+    sent: Vec<Mail>,
+    response: Result<(), MailError>,
+}
+
+impl MailStub {
+    pub fn respond_with(&mut self, response: Result<(), MailError>) {
+        self.response = response;
+    }
+
+    pub fn sent(&self) -> &[Mail] {
+        &self.sent
+    }
+}
+
+impl MailSender for MailStub {
+    fn send(&mut self, mail: Mail) -> Result<(), MailError> {
+        self.sent.push(mail);
+        self.response.clone()
+    }
+}
+```
+
+The DSL calls `respond_with` before the action. The stub answers from that response.
+A stub is a translator, not a simulation of the external system.
+
+## Scenario DSL
+
+The scenario reads as the Gherkin. The DSL holds the business words. It calls the protocol driver,
+which adapts to the system under test.
+The DSL holds the state that the `When` produces. The `Then` asserts on that state. The `Then` does
+not repeat the action.
+
+Every claim has at least one assertion. A `given_` method asserts the context. A `when_` method performs the action and captures its result.
+A `then_` method asserts the observation. Never write an empty method. A step with zero assertions is wrong; remove it or assert the claim.
+
+### Keep the scenario and host boundaries independent
+
+The scenario calls the DSL only. It never calls the fixture or protocol driver directly.
+The DSL resolves aliases and defaults, orders domain actions, and owns expected values and assertions.
+Keep its methods in the problem language, not in the driver's step language.
+
+The protocol driver exposes a small typed interface for useful system operations.
+Its method names describe capabilities, such as `issue_invoice` or `open_view`.
+It performs host work and returns typed evidence for the DSL to check.
+The driver reports host errors and failed operations to the DSL.
+Keep all business assertions and their expected values in the DSL.
+Return a typed observation so the DSL can compare it with the agreed outcome.
+
+The fixture creates the driver and owns its lifecycle. The test harness creates the fixture once.
+Add `prepare(&mut self).await` only when setup needs asynchronous work on that existing fixture.
+Do not create a second fixture from the DSL.
+
+Keep host selectors, frames, numeric targets, asset paths, and response gates below the DSL boundary.
+The scenario and DSL describe the outcome without those implementation details.
+
+| Example | Scenario outcome | DSL responsibility | Driver operation |
+| --- | --- | --- | --- |
+| Invoice | Submit an invoice for the configured customer. | Resolve the customer-name alias and currency default. Set the invoice sequence and expected total. | Submit the concrete invoice inputs and return the resulting invoice. |
+| Hello | The shared view shows both greetings in one window. | The fixture selects the host. Check both names, text, order, and update in one window. | `open_view` and `observe` return named text and bounds. |
+
+### Separate action, observation, and expectation
+
+The same boundary applies to Rust, Python, and TypeScript.
+Follow each step through its helpers and the protocol to the concrete driver.
+
+```mermaid
+flowchart TD
+    S[Scenario] --> L[Named steps and expected results]
+    L --> P[Protocol with typed actions and observations]
+    P --> D[Driver with host operations]
+    D --> A[Application]
+    H[Host registration] --> F[Fixture setup and cleanup]
+    F --> D
+```
+
+The diagram shows the application and test boundaries.
+
+| Layer | Responsibility |
+| --- | --- |
+| Scenario | Call the agreed named steps in order. |
+| DSL | Request domain actions. Compare typed observations with expected results from requirements. |
+| Protocol | Declare domain capabilities and typed observations. |
+| Concrete driver | Locate controls, prepare interaction, send input, wait for host readiness, and collect observations. |
+| Fixture | Create the host and driver. Release their resources after the test. |
+
+An action named `move_to_next_slide` must change the selected slide through the application.
+A semantic method name alone does not prove that the operation belongs at the correct layer.
+Read the implementation and the helpers it calls.
+
+A carousel protocol can expose these capabilities:
+
+```rust
+struct CarouselObservation {
+    selected_slide: u8,
+    selected_indicator: u8,
+}
+
+trait CarouselProtocol {
+    fn open_carousel(&mut self);
+    fn move_to_next_slide(&mut self);
+    fn observe_carousel(&mut self) -> CarouselObservation;
+}
+```
+
+The driver implements `move_to_next_slide` with the host controls.
+It handles selector lookup, scrolling, focus, key dispatch, and readiness.
+It collects the selected slide and active indicator in `observe_carousel`.
+The DSL sets the expected slide to two. It checks both fields of the returned observation.
+
+A protocol that exposes controls such as these breaks the boundary:
+
+```rust
+trait RawCarouselControls {
+    fn focus(&mut self, selector: &str);
+    fn press_key(&mut self, key: &str);
+    fn scroll(&mut self, pixels: i32);
+    fn raw_bounds(&self, selector: &str) -> (f32, f32, f32, f32);
+}
+```
+
+This interface makes each DSL know how to operate the selected host.
+A DSL step that calls these methods has the same problem even when its own name describes a domain outcome.
+Reject these operations in steps and their reachable helpers:
+
+- Selector or element lookup.
+- Focus and scroll commands, such as `focus` and `scroll`.
+- Keyboard or pointer input, such as `press_key`.
+- Raw measurement, such as `raw_bounds`.
+- Host waits, frame updates and rendering operations.
+
+Move the sequence into the driver and expose one domain action or typed observation.
+
+Use actual measurements for geometry checks.
+For example, a driver can return the visible card count, measured card width, or gap in points.
+The DSL compares those observations with the values in the approved feature.
+Pure arithmetic on typed observations can check an agreed geometric relationship.
+Keep coordinate conversion, visibility collection, selector lookup, and rendering or font mechanics in the driver.
+Do not reproduce a production renderer formula to calculate the expected value in either layer.
+
+The Then step reads or uses a recorded observation and asserts the result.
+Keep application input and state changes in action steps.
+The driver may wait for host readiness and report missing controls or failed reads.
+It does not decide whether the observed selected slide or measured gap satisfies the feature.
+
+See the [Rust](../../references/skills/letsbegin/story/spec-by-example/examples/rust.md), [Python](../../references/skills/letsbegin/story/spec-by-example/examples/python.md), and [TypeScript](../../references/skills/letsbegin/story/spec-by-example/examples/typescript.md) examples.
+
+### Trace the boundary during review
+
+Give the worker the agreed behavior, expected observation, and protocol boundary.
+Require the worker to return one complete action and observation trace for each reviewed scenario.
+Record the source file and line at each point:
+
+1. The agreed scenario and named step.
+2. The protocol capability and its concrete driver implementation.
+3. The host operation that performs the action.
+4. The driver code that collects and returns the typed observation.
+5. The DSL assertion and the approved source of its expected value.
+
+Give this trace and the source files to a fresh reviewer.
+The reviewer follows all reachable helpers that participate in the action and observation.
+Check that no host operations enter the steps and no business expectations enter the driver.
+Check that assertions use actual observations and that the expected values come from the agreed feature.
+Review calculations for duplication of application algorithms.
+For Rust, review the [caller location rules](../../references/skills/letsbegin/story/spec-by-example/examples/rust.md#keep-failures-at-the-scenario-step-call) and verify the reported failure line.
+Record the specific file and line for each violation and send it back to the worker.
+A passing scenario parity check does not replace this review.
+
+Check independence with two separate changes:
+
+1. Change a browser selector in the browser driver. Keep the scenario and DSL unchanged. The same case must pass.
+2. Change an expected greeting or DSL default. Keep the driver interface unchanged. Only the related outcome check should change.
+
+The story spec is generic over the protocol trait. The protocol driver implements the protocol
+trait. The protocol trait may extend the service trait. A spec over the service trait alone is a
+unit or integration test, not a story spec.
+
+### One file per platform
+
+Use the parent directory to identify the feature. Name each child file for its role or platform.
+Apply this rule to specifications, fixtures, drivers, and support files. Keep names that a framework requires.
+
+For example, a `greeting/` directory can contain these files:
+
+- `mod.rs` is the common entry point. It declares the shared modules and the platform modules.
+- Use platform conditions or test selection to run a subset of cases from the same entry point.
+- `spec.rs` defines the shared specification.
+- `desktop.rs`, `web.rs`, `ios.rs`, and `android.rs` register the cases for each host.
+
+Place support code that several drivers use under `infra/shared/`.
+Name the file for the capability that the drivers share.
+For example, put fixture preparation that Android and iOS both use in `infra/shared/mobile.rs`.
+Declare the module in `infra/shared/mod.rs`. Keep each platform's driver in `infra/drivers/`.
+
+Put one `#![cfg(...)]` at the top of each platform file. It excludes the whole file on the other
+platforms or when its feature is off. Do not repeat a platform condition in function bodies or in
+several places.
+
+Use `mod` declarations, not `include!`. A top-of-file `#![cfg]` applies only to a real module.
+Re-export the generated `greeting_cases!` macro from `spec.rs`, so the platform modules can register
+their cases.
+
+Build the rest of the acceptance tree as normal modules with `mod.rs` files. `app/mod.rs` declares
+the fixture modules, and `infra/drivers/mod.rs` declares the drivers. A plain `mod name;` then
+resolves `name.rs` or `name/mod.rs`. Do not use `#[path]`, and do not use `include!`, to join files
+that `mod.rs` can declare.
+
+Do not rebuild a host capability that a shared library provides. The desktop, web, iOS and Android
+drivers call the library for observation, input, captures and file transfer. A driver holds only the
+steps that are specific to this story.
+
+### Shared steps (default)
+
+Share the steps by default. Put a step that two or more scenarios use in one place.
+The step does one thing and asserts its result. It can be a module-level function or a shared DSL struct.
+
+```rust
+fn assert_signed_in<D: OwnershipProtocol>(driver: &D, actor: Actor) {
+    assert!(driver.is_signed_in(actor));
+}
+
+fn pending_setup<D: OwnershipProtocol>(
+    driver: &mut D,
+    actor: Actor,
+    secret: &str,
+) -> SetupStarted {
+    driver
+        .start_setup(actor.user_id(), secret)
+        .expect("the setup starts")
+}
+```
+
+### Scenario-specific DSL
+
+Keep steps specific to a scenario when the steps do not apply to another scenario.
+Create the driver and fixture outside the scenario. Each generated test gets a fresh driver or fixture.
+A Rust scenario can bind a local DSL before its first named step.
+Use the constructor or a struct literal to borrow an existing shared DSL or driver field from the specification.
+Keep scenario-specific state in that local DSL. Delegate repeated steps to the shared DSL.
+Permit local type declarations and step definitions. Keep application operations in the step definitions.
+The scenario calls the named steps in order. Reject unrelated assignments and direct driver calls.
+A Rust scenario uses only `&self` or `&mut self` as its parameter.
+Use the confirmed runtime's supported test attribute. Recommend `#[valtron::test]` for Valtron.
+Use Tokio or smol only after explicit selection. Check framework support before generating asynchronous scenarios.
+For smol, use `#[smol_potat::test]` with `ewe_specs` 0.5.0.
+Use no runtime test attribute when the owner selects no asynchronous runtime.
+Await asynchronous step calls. The fixture owns setup and shutdown, including asynchronous setup and shutdown.
+
+```rust
+#[scenario]
+pub fn correct_secret_starts_mailbox_verification(&mut self) {
+    self.given_the_platform_is_ready_and_has_no_owner();
+    self.and_i_am_signed_in_with_the_configured_owner_address();
+    self.when_i_start_setup_with_the_correct_secret();
+    self.then_my_setup_enters_mailbox_verification_at_the_address_i_entered();
+}
+```
+
+The step definitions hold the driver calls and assertions.
+See the [Rust example](../../references/skills/letsbegin/story/spec-by-example/examples/rust.md) for the specification and fixture constructors.
+
+### Spec methods
+
+Add the steps to the spec impl. The scenario calls `self.given_...()`, `self.when_...()`, and `self.then_...()`.
+Use this only for a small spec.
+
+A step used by a second scenario moves to the shared steps. Do not copy a step.
+
+### Protocol driver contract
+
+Each step is atomic. If the step returns, it happened. If it cannot complete, it fails with a
+domain-level error message.
+
+Wait for the concluding event:
+
+- If the system gives a future or a stream, await it inside a timeout.
+- If the system gives an event, listen for it inside a timeout.
+- If the system gives only state, poll the state inside a timeout.
+
+Never sleep. The timeout is a field on the driver with a documented default. It is not a constant
+in the step.
+
+```rust
+async fn await_mail_for(&mut self, actor: Actor) -> Result<Mail, DriverError> {
+    match timeout(self.timeout, self.mail_for(actor)).await {
+        Ok(Ok(mail)) => Ok(mail),
+        Ok(Err(error)) => Err(error),
+        Err(_) => Err(DriverError::Timeout),
+    }
+}
+```
+
+The driver waits for the concluding event, not for the send.
+
+### Executable specification checks
+
+- Write short, precise scenarios that a reader can understand.
+- Always write from the perspective of the user of the system.
+- **Law:** Every statement is clear. The verification states the checks we run. The implementation expresses the same executable specification.
+- A type admits only the values the scenario allows. A required value is not `Option`.
+- Assess Lean and Bend for each feature. The assessment is required. Record the decision and the reason.
+- Run `cargo hack --feature-powerset` locally before you push. CI runs it as a backstop.
+- List the feature groups that must not be enabled together.
+- List the groups where at least one feature is required. Pass both lists to `cargo hack`.
+- Work from the outside in. Start with the behaviour the user needs to reach the goal.
+- A specification tests each behaviour clearly, not every variation. Use unit tests and integration tests for the larger variation checks from test-driven development (TDD).
+- State the user need, the business action, and one observable outcome.
+- Start each scenario with the system ready for use.
+- Keep technical details out of the feature document. Describe the implementation and its checks in the plan.
+- Write each scenario first. Keep it small, simple, and fast to run. It must be easy to write, read, and follow. A small scenario keeps its test small. A large scenario is a bad smell.
+- Run scenarios against the real system. Stub only the systems outside its boundary.
+- Never discard a result. `let _ =` around a step hides a failure. Assert the result or handle the error.
+- Use the scenarios to guide development and define when the feature is complete.
+- Ensure your scenarios cover both positive and negative parts 
+- Ensure they generally tests for a specific outcome, its rare to test different outcomes together infact its discoverage because single outcomes means generally there is one reason to fail.
+- Stories should never be overly precise, the examples of the stories are where precision lies and lets us see the story more clearly and refine it more properly.
+- Stories should never have implementation details in them
+- Keep the specification stable when the implementation changes. Update it when the user or the business need changes.
+- When a scenario fails, check whether the protocol driver mistranslates a step or the system fails to meet the specification.
+
+### One target and one host module for each host
+
+A feature has one Cargo integration test target.
+The target entry point declares one specification and invokes a generated test macro for each host.
+Use `desktop`, `web`, `ios`, and `android` as the host module names.
+Each host module supplies a fixture and a protocol driver.
+The protocol driver opens the real host, sends its inputs, and returns typed evidence.
+The DSL owns the expected values and the assertions.
+The scenario body does not name a driver type or a host selector.
+
+Keep this order:
+
+1. Agree on the story, features and scenarios. Follow the [model and plan approval steps](../letsbegin-story/SKILL.md#review-data-models-before-planning).
+2. Add the executable Rust specification with one target.
+3. Add a host module for each required host.
+4. Add the protocol driver for each host.
+5. Verify the source, package and target against the approved feature plan.
+6. Verify each scenario mapping against its host test. Obtain owner approval again if the plan changes.
+7. Run the scenario parity check.
+8. Record the result, revision, and captures for each host.
+
+Use the Hello acceptance suite as the reference pattern.
+It has one target, four host modules, one protocol trait, and one local DSL per host case.
+The drivers keep launch commands, selectors, frames, input events, and observation adapters private.
+The DSL keeps expected text, colors, positions, and greetings.
+
+Register the acceptance metadata under `## Executable specification` in the story’s `plans/technicals/<number>-<feature>/core.md` file.
+
+```text
+acceptance-source: <repository-relative path to the spec entry point>
+acceptance-package: <Cargo package>
+acceptance-target: <integration test target>
+```
+
+For inline tests, replace the external metadata with complete executable code in that section.
+Map each scenario to every required host in the same section.
+Repeat the scenario title and give the full test name for each host:
+
+| Scenario | Rust test |
+| --- | --- |
+| Open the form | `desktop::open_the_form` |
+| Open the form | `web::open_the_form` |
+| Open the form | `ios::open_the_form` |
+| Open the form | `android::open_the_form` |
+
+Run the parity check where every required host is available, or run each host on the machine that owns it and record its result separately.
+The parity check runs every mapped host and rejects filtered tests. A subset run is not gate evidence.
+Record the command, the exit code, and the observation that proves each host result.
+
+An important thing we must keep in mind always:
+
+We use our Executable Specifications to guide our development, since they define the outcomes that our users want, when our specifications are met our user needs are met, so we are done. There may be other things that we, as software professionals, want to add: cross-cutting concerns like meeting our user’s needs while remaining secure and resilient, and we should include these into our work. We shouldn’t rely on every last detail of this being in the requirements or in our specifications though. That is part of our professional duty and responsibility.
+
+The specifications are obviously not enough alone. We need the software that does what they specify too.
+
+If all tests pass, and “all tests” includes “all specifications” then we could imagine this being the same as the correct answer, but the correct answer is a better, more accurate, explanation, and being pedantic, “all tests passing” is not the same as “there are no bugs”, there may be lots of bugs for things that our tests don’t test.
+
+So we must always use a combination of tests (unit, integration, acceptance tests via our executable specification) and any other tooling to ensure our systems meet the goals across both the user and our facet such as:
+
+- Code Quality
+- Proper structure
+- Thin Interfaces, Fat Implementation where interfaces are small and exact with details hidden behind implementations and abstractions
+- Correct Boundaries and Adapters.
+
+
+### Executable specifications as part of Acceptance testing
+
+The primary goals of Acceptance Testing are:
+
+- To specify our system: to define the functional needs in a way that is clear to everyone involved in its creation.
+- To defend the system from changes that stop it meeting its specification.
+
+So our Executable Specifications define our development goals with the specified feature being developed, and then, later, we use those same specifications to validate that our behavioural goals continue to be met as the system is changed to meet the needs of other, newer, features.
+
+Our specifications don’t “prove” that our system is correct, though they do increase our confidence that it is. They are best thought of as a falsification mechanism, rather than proof. They do their job when our spec is NOT met, and our test fails (including ensuring if done well that we meet regulatory compliance when correctly specified).
+
+Coverage is not the aim here, if we do our jobs well, we will get great test coverage as a side-effect of how we work, but our aim is to specify what we want more clearly.
+
+### Executable specifications and unit tests
+
+Start with behaviour-driven development (BDD). Write a failing scenario that captures a user outcome.
+Keep the scenario as a specification that runs as the system changes.
+
+Then use [Test-Driven Development](../systemic-implementation-test-driven-development/SKILL.md). It owns the test cycle and the rules.
+
+Keep both checks when the overlap makes the result clearer or increases confidence. Let user outcomes guide which implementation details need unit tests.
+
+
+## The STORY.md record
+
+Use this template for `stories/<number>-<scope>/STORY.md`.
+The `## Examples` section is the discussion record for the review law. Write it in the owner's words.
+
+```markdown
+# Become the sole platform owner
+
+## Product goals
+
+- `../../GOAL.md#first-time-setup`
+- `../../GOAL.md#separate-apps`
+
+## Context
+
+The marketplace is the platform in this example. The platform owner runs the marketplace and grants access to market providers.
+A market provider can register and create a market. The provider signs in to perform actions on their own tenant.
+The marketplace checks whether the provider may perform each requested action. Access to one tenant gives no access to another tenant's information.
+
+## Owner's outcome
+
+As the person who sets up the marketplace, I want to become its sole owner.
+I can then manage the marketplace before any tenant exists. The platform calls this owner the SuperAdmin.
+
+## Start
+
+The new platform is available. It has no owner and no tenants.
+I have the setup secret and control the email address configured for the owner.
+
+## Behaviours
+
+- B1: I become the sole platform owner.
+- B2: First-time setup closes after I become the owner.
+- B3: I cannot become the owner with an incorrect setup secret.
+
+## Examples
+
+The examples we extracted from the owner during the conversation.
+Each example starts with the story in the owner's words. Under it are the narratives, then the activities.
+The examples make the vague goal concrete.
+
+### Example: Prove control of the owner address
+
+I am the person who sets up the platform. I sign in, supply the setup secret, and receive a verification message at the configured owner address. I use the message to prove that I control that address.
+
+#### Narratives
+
+1. I sign in to the platform.
+2. I supply the setup secret.
+3. I receive a verification message at the configured owner address.
+4. I use the message to prove that I control that address.
+
+#### Activities
+
+- Start setup: I sign in, I supply the setup secret.
+- Prove control of the owner address: I receive the message, I use the message.
+
+### Example: Become the owner
+
+I submit the token from the verification message. I become the only SuperAdmin. I can use the platform administration app before any tenant exists.
+
+#### Narratives
+
+1. I submit the token from the verification message.
+2. I become the only SuperAdmin.
+3. I use the platform administration app before any tenant exists.
+
+#### Activities
+
+- Become the owner: I submit the token, I become the only SuperAdmin, I use the administration app.
+
+### Example: Fail to prove control of the owner address
+
+I sign in and supply an incorrect setup secret. The platform rejects the attempt. First-time setup stays open, and I gain no owner authority.
+
+#### Narratives
+
+1. I sign in with a supported method.
+2. I supply an incorrect setup secret.
+3. The platform rejects the attempt.
+4. First-time setup stays open, and I gain no owner authority.
+
+#### Activities
+
+- Fail to prove control: I sign in, I supply an incorrect setup secret, the platform rejects the attempt.
+- Keep setup open: setup stays open, I gain no owner authority.
+
+## Entities and aggregates
+
+The entities we extracted from the examples.
+Name the aggregate that works across several entities.
+
+## End
+
+The platform establishes my ownership and closes first-time setup together.
+I can manage the platform without a tenant account. The platform still has no tenants.
+
+## Checks
+
+| Order | Check | Trigger | Purpose |
+| --- | --- | --- | --- |
+| 01 | research-approval | during-writing | Every research note has the owner's approval. |
+| 02 | <feature-check> | after-feature | <the behaviour the check proves> |
+| 03 | <story-check> | after-story | <the outcome the check proves> |
+
+## Authority and boundaries
+
+The things I own and the things I do not own.
+```
+
+List the story checks in numeric order. State the trigger for each one: `during-writing`, `after-feature`, or `after-story`. Workbench checks live in the workbench `checks/` directory; `WORKBENCH.md` lists their order.
+Create each check under `stories/<number>-<scope>/checks/` with the check contract in `../../Coordinator.md` section 7.
+
+## The feature document
+
+Each feature document has these sections, in this order.
+
+1. `Context`: the agreed meanings of the terms this feature uses.
+2. `Scenarios`: the Gherkin rules and scenarios.
+3. `Verbs (actions)`: the operations this feature owns.
+4. `Scope`: the feature boundary. Record ownership, external dependencies and model details when applicable.
+5. `Laws`: the laws that every input and every sequence must obey.
+6. `Invariants`: the laws that are true at every moment.
+
+Wait until the owner reads and explicitly confirms the complete feature before technical discussion.
+Keep the feature free of technical references, code, tests and implementation details.
+Link the main plan to the feature and its applicable model and database plans. Keep acceptance metadata and test mappings there.
+Use this template. Omit the Data models subsection when the feature has no models.
+
+````markdown
+# Feature: Establish the platform owner
+
+## Context
+
+The platform in this example is the marketplace. Its owner runs the marketplace and grants access to market providers.
+A provider can register and create a market. Each tenant keeps its own information.
+
+## Scenarios
+
+```gherkin
+Feature: Establish the platform owner
+
+  Rule: The correct secret starts setup for the configured mailbox
+
+    Scenario: Correct secret starts mailbox verification
+      Given the platform is ready and has no owner
+      And I am signed in with the configured owner address
+      When I start setup with the correct secret
+      Then my setup enters mailbox verification at the address I entered
+
+  Rule: Mailbox proof establishes and links sole ownership in one operation
+
+    Scenario: Verified deployer becomes owner before any tenant exists
+      Given the platform is ready with no owner or tenant
+      And I am signed in and hold the token for my eligible setup
+      When I claim ownership with that token
+      Then setup grants me sole platform administration authority
+
+    Scenario: Ownership closes first-time setup
+      Given I have just claimed ownership with my token
+      When I check the ownership state
+      Then first-time setup is closed
+
+  Rule: An incorrect secret cannot start setup
+
+    Scenario: Incorrect secret leaves setup open
+      Given the platform is ready and has no owner
+      And I am signed in
+      When I start setup with an incorrect secret
+      Then the platform rejects setup and preserves the open ownership state
+
+  Rule: Incomplete mailbox verification grants no owner authority
+
+    Scenario: Incomplete verification leaves setup open
+      Given the platform is ready and I am signed in and hold the token for my eligible setup
+      When I check ownership before completing verification
+      Then the platform still has open setup and no owner
+
+  Rule: Establishing an owner permanently closes first-time setup for that instance
+
+    Scenario: Existing owner blocks first-time setup
+      Given Lee is the owner of the platform
+      And Jo is signed in
+      When Jo starts setup with the correct secret
+      Then the platform rejects setup and preserves Lee's sole ownership
+
+  Rule: An unknown ownership state cannot open setup
+
+    Scenario: Unconfirmed ownership blocks first-time setup
+      Given the platform is ready to receive requests and Jo is signed in
+      And the platform cannot confirm whether the instance already has an owner
+      When Jo starts setup with the correct secret
+      Then the platform rejects setup without granting Jo owner authority
+
+  Rule: Concurrent claims compete for one owner record
+
+    Scenario: Concurrent claims establish one owner
+      Given the platform is ready and has no owner
+      And Lee and Jo each hold the token for their eligible setup
+      When Lee and Jo claim ownership together
+      Then exactly one claim succeeds
+
+    Scenario: The losing concurrent claim is rejected
+      Given the platform is ready and has no owner
+      And Lee and Jo each hold the token for their eligible setup
+      When Lee and Jo claim ownership together
+      Then the platform rejects the other claim because setup is closed
+
+  Rule: First-time setup keeps the setup secret private
+
+    Scenario: Setup does not reveal the setup secret
+      Given the platform is ready and I am signed in and hold the token for my eligible setup
+      When I complete first-time setup
+      Then my owner view contains no setup secret
+```
+
+## Verbs (actions)
+
+| Verb | Kind | Trigger | Effect |
+|---|---|---|---|
+| Claim ownership | Behaviour | A person proves control of the mailbox. | The claim grants sole ownership and closes setup together. |
+| Verify address | Entity | A person uses the setup message. | The person proves control of the mailbox. |
+| Check ownership | Entity | A person asks who owns the platform. | The person sees the current owner when one exists. |
+
+## Scope
+
+Only first-time setup can appoint the first platform owner.
+The person receives a verification message. Sign-in establishes the identity of the person who claims ownership.
+A platform owner has authority over the whole platform. A company administrator has authority in one company.
+
+### Data models
+
+| Model | Data and rules | Who controls it |
+| --- | --- | --- |
+| Owner | Each platform has zero or one owner. A successful claim links the owner to one account. | First-time setup |
+| Owner view | The view shows the owner when present. It excludes the setup secret. | First-time setup |
+| Owner address | The address identifies the mailbox that receives the setup message. | Platform operator |
+| Setup secret | The secret permits the person to start verification. It grants no authority by itself. | Platform operator |
+| Setup token | Each token identifies one eligible setup for mailbox verification. | First-time setup |
+| Setup state | The first successful claim closes setup permanently. Failed claims preserve the current state. | First-time setup |
+
+## Laws
+
+| Law | Kind | Statement |
+|---|---|---|
+| L1 | Ordering | A claim succeeds only while setup is open. |
+| L2 | Freeze | After the platform has an owner, setup stays closed. |
+| L3 | Idempotence | A second claim fails and changes nothing. |
+| L4 | Atomicity | A failed claim preserves the current owner and setup state. |
+| L5 | Linkage | The owner identity and the proven address always agree. |
+| L6 | Bound | The platform has one owner at most. |
+| L7 | Bound | The setup secret stays inside the setup path. |
+
+## Invariants
+
+The laws that are true at every moment. Number them (`I1`, `I2`).
+
+| Invariant | Statement |
+|---|---|
+| I1 | The platform has zero owners or one owner. It never has two. |
+| I2 | After the platform has an owner, first-time setup stays closed. |
+| I3 | The owner view never shows the setup secret. |
+
+````
+
+## Common mistakes
+
+1. **Starting with the types.** The types then decide the behaviours. Start with sentences.
+2. **Merging the story into an entity.** The story is a process, not a thing. Keep the entities separate and put the step order in one place.
+3. **Two writers for one piece of data.** The invariant then has no owner.
+4. **Checking only the end state.** Two systems can reach one end state through different meanings.
+5. **Forgetting the failed operation.** Write its scenario.
+6. **A law that calls the implementation.** It agrees with the bug.
+7. **A scenario with no observable result.** If an outside observer cannot see it, it is not a `Then`.
+8. **A guard around the assertion.** An `if` that skips the check makes a weak input look like a pass. Put the condition in the generator.
+9. **"Measure later" in a feature.** Find each fact that the design depends on before the hand-off. Or change the design so that it does not depend on the fact.

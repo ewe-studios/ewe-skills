@@ -1,0 +1,119 @@
+---
+name: systemic-verification-code-verification
+description: "Verify a change with the workbench checks before a commit."
+approved: Yes
+created: 2026-02-27
+license: "MIT"
+metadata:
+  author: "Main Agent"
+  version: "2.0"
+  last_updated: "2026-12-04"
+  tags: [verification, testing, quality, validation, standards]
+tools: [Bash]
+files: []
+---
+
+# Code Verification
+
+A check is a runnable observation. A fresh agent runs it. The coordinator records the evidence.
+
+## Check order
+
+1. Incomplete implementation.
+2. Format.
+3. Lint. Zero warnings.
+4. Types, when the language has them.
+5. Tests.
+6. Build.
+7. The stack check.
+8. Documents.
+9. Scenario parity.
+10. Git.
+11. Security, when the change touches dependencies, input, or secrets.
+
+## Incomplete implementation
+
+Fail the check when you find:
+
+- `TODO` or `FIXME` in the changed code.
+- `unimplemented!()`, `todo!()`, or `unreachable!()` in Rust.
+- `panic!("not implemented")`.
+- A fixture or driver `prepare` method that always returns an error.
+- An `#[ignore]` attribute added to hide a failing acceptance case.
+- `pass` as the body of a function in Python.
+- `NotImplementedError` in Python.
+- A stub that returns a default value or `Ok(())` with no work.
+- A test that asserts nothing.
+
+A complete change has no stub. If a dependency is missing, make it a task.
+Do not leave a stub for a later feature.
+
+## Test quality
+
+A test proves the code under test.
+
+Valid:
+
+- A unit test with a real temporary file, a real local server, or an in-memory store.
+- An integration test with a real local service.
+- A mock only for an external service that you cannot run locally.
+
+Invalid:
+
+- A mock of your own code.
+- An integration test that mocks every call.
+- A test that checks only that the call returns.
+- A test with no assertion.
+
+For example, a DNS test that mocks your own resolver proves the mock, not the resolver.
+Use a real local server or a real temporary file.
+
+## Workbench checks
+
+The workbench owns the commands. Use the check that `WORKBENCH.md` or `STORY.md` names:
+
+- `checks/10-stack-rust/`
+- `checks/10-stack-typescript/`
+- `checks/10-stack-python/`
+- `checks/02-docs/`
+- `checks/03-scenario-parity/`
+- `checks/04-git/`
+
+If a repeatable check is missing, add it to the workbench.
+Use the [check contract](../../references/skills/letsbegin/Coordinator.md#7-the-check-contract) and [check template](../../references/skills/letsbegin/templates/check.md).
+Do not repeat those steps here. Do not embed a one-off script in a skill.
+
+## Per-host acceptance
+
+An executable specification has one Cargo target and one module for each approved host.
+The scenario parity check runs every mapped host and rejects filtered tests.
+Run each host on the machine that owns it: this Mac for macOS, iOS and Android; Dark Tower for Linux and Windows.
+Record each host's real observation, with its command, exit code and evidence.
+A host-specific run on one machine is not gate evidence for the other hosts.
+Do not mark a host as passed without its real observation.
+In ewe_platform, use the Hello suite at `backends/foundation_ui_native/tests/acceptance/hello/` as the reference pattern.
+See the [executable specification guide](../letsbegin-story-spec-by-example/SKILL.md#one-target-and-one-host-module-for-each-host) for the host layout.
+
+## Checks are the owner's contract
+
+Checks and gates belong to the owner. Do not edit a check, check document, allowlist, filter, or continuous integration test selection to make your own work pass.
+If a check fails, fix the implementation.
+If you believe the check is wrong or incomplete, stop: show the failure, the evidence, and the proposed diff, and wait for the owner's approval.
+No host filter, subset run, stub driver, or skipped test counts as evidence.
+
+## Owner rules
+
+- Locally, check only what the change can break. Run the full set in the pull request's continuous integration (CI).
+- Test against the real service when a local form exists. Use a stub only when no local form exists, and say so in the test.
+- Mock only an external service. Do not mock the code under test.
+- A test uses real components.
+
+## Evidence
+
+Follow the [check template](../../references/skills/letsbegin/templates/check.md).
+Return the command, exit code, full output and observation that proves the claim.
+
+A check without a runnable command is not a check.
+
+If a check fails, the owning worker fixes the cause. A new fresh agent reruns the check.
+Do not waive the check and do not reuse the earlier agent.
