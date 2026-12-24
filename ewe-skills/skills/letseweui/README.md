@@ -14,6 +14,18 @@ A host runs the application on a desktop, phone or browser.
 4. Launch the ordinary application on each requested host. Confirm the subscription before sending an update.
 5. Check both greetings and their order in the same window. Capture the screen to prove visibility.
 
+## Visual comparison gate
+
+Enforce these rules on every visual comparison against a reference image:
+
+- Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`).
+- Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
+- Fail any capture automatically by default when `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Crop each capture to the component stage before comparison.
+- Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
+- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
 Expect one shared scenario and a result for each host. Use [specification by example](../letsbegin/story/spec-by-example/README.md) for the scenario.
 Use framework writers for messages and responses. Never construct frames by hand.
 Check that the mobile libraries match the checkout. An accessibility label alone cannot prove that text remains visible.

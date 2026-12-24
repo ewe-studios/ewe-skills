@@ -120,6 +120,19 @@ Keep the same named stream mount when a host producer can supply the same applic
 - Observe the live subscription before publishing. A push uses the existing stream and requires no click or reload.
   Hello expects one initial request and one stream request, with the method and route for that host.
 
+### Visual comparison threshold
+
+Enforce this visual verification gate on every visual comparison against a reference image:
+
+- Require less than 1.0 percent differing pixels percentage (`DiffPct < 1.0%`).
+- Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
+- Enforce these thresholds by default.
+- Fail any capture automatically when `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Crop each capture to the component stage before comparison.
+- Render a three-panel `Reference | Actual | Visual Diff` heatmap for every visual comparison.
+- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story or UI acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
 See `backends/foundation_ui_native/tests/acceptance/hello/hello_tests.rs` and the feature record in `.workbenches/ewe_desktop_ui/stories/01-render-hello/`.
 
 ## Keep the scenario stub at the transport boundary

@@ -85,6 +85,16 @@ viewport nobody inspected. If any capture fails, return
 lists each bad file and what a valid capture shows. Stop there. Do not build a
 matrix on bad evidence.
 
+For any visual comparison against a reference image:
+
+- Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`).
+- Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
+- Fail any capture automatically by default when `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Require component-stage crops and a three-panel `Reference | Actual | Visual Diff` heatmap.
+- Require captures of interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story, review, or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Never return `disposition: ship` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
 ### 1. Persistence
 
 `PRODUCT.md` exists. On a comp-led build, `state.json` exists and every phase
