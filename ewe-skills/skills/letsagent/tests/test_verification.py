@@ -147,9 +147,11 @@ class VerificationTests(unittest.TestCase):
         return parsed.handler(root or self.root, parsed)
 
     def run_story_close(self, story, *args, session="mine", root=None):
-        parsed = self.parser.parse_args(
-            ["story", "close", "--workbench", "bench", "--story", story,
-             "--session", session, *args])
+        command = ["story", "close", "--workbench", "bench"]
+        if story is not None:
+            command.extend(["--story", story])
+        command.extend(["--session", session, *args])
+        parsed = self.parser.parse_args(command)
         return parsed.handler(root or self.root, parsed)
 
     def test_verify_current_workbench_asks_for_story(self):
@@ -468,6 +470,96 @@ class VerificationTests(unittest.TestCase):
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn("Unknown workbench story", bad.stderr)
         self.assertNotIn("Traceback", bad.stderr)
+
+    def test_story_close_succeeds_when_unrelated_workbench_is_detached(self):
+        self.add_story("01-one")
+        self.add_agent("verify", story="01-one")
+        self.pin()
+        other = self.root.parent / "other"
+        self.git("worktree", "add", "-q", "-b", "other", str(other))
+        other_worker = self.root.parent / "other-worker"
+        self.git("worktree", "add", "-q", "-b", "other-worker", str(other_worker))
+        other_record = other / ".agentbench/other/agents.json"
+        other_record.parent.mkdir(parents=True)
+        other_state = {
+            "workbench": "other", "version": 1, "revision": 0, "status": "active",
+            "main_agent": {"name": "main-agent", "role": "main-agent", "status": "active",
+                           "session_id": "other-session", "harness": "codex",
+                           "branch": "other", "worktree_name": "other",
+                           "worktree": ".worktrees/other", "worktree_path": ".worktrees/other",
+                           "worktree_owned": False, "record": "main-agent.md",
+                           "pending": False, "revision": 0, "history": [],
+                           "parent": None, "assignment": "Coordinate other."},
+            "agents": {
+                "helper": {"name": "helper", "record": "workers/helper.md", "parent": "main-agent",
+                           "role": "worker", "assignment": "Work", "status": "active",
+                           "revision": 1, "resume_required": False, "pending": False,
+                           "history": [], "worktree": ".worktrees/other-worker",
+                           "worktree_path": ".worktrees/other-worker",
+                           "worktree_name": "other-worker", "branch": "other-worker",
+                           "worktree_owned": True, "agent_id": None, "resume_id": None},
+            },
+        }
+        other_record.write_text(json.dumps(other_state))
+        routing.pin(other, other_state)
+        self.git("switch", "--detach", cwd=other)
+
+        protected = routing.protected(self.root, "bench")
+        self.assertIn(other, protected)
+        self.assertIn(other_worker, protected)
+        closed = self.run_story_close("01-one", "--verified")
+        self.assertTrue(closed["closed"])
+        self.assertTrue(closed["applied"])
+        self.assertTrue(verification.story_complete(self.work / "stories/01-one/STORY.md"))
+        self.assertTrue(other.exists())
+        self.assertTrue(other_worker.exists())
+
+    def test_story_close_all_closes_every_story_in_target_workbench_only(self):
+        self.add_story("01-one")
+        self.add_story("02-two")
+        art1 = self.artifact("verify1")
+        art2 = self.artifact("verify2")
+        _, rec1 = self.add_agent("verify1", story="01-one")
+        _, rec2 = self.add_agent("verify2", story="02-two")
+        self.pin()
+
+        other = self.root.parent / "other"
+        self.git("worktree", "add", "-q", "-b", "other", str(other))
+        other_story = other / ".workbenches/other/stories/01-other/STORY.md"
+        other_story.parent.mkdir(parents=True)
+        other_story.write_text("# 01-other\n\nStill open.\n")
+
+        with self.assertRaises(SystemExit):
+            self.parser.parse_args(
+                ["story", "close", "--workbench", "bench", "--story", "01-one", "--all",
+                 "--session", "mine"])
+
+        preview = self.run_story_close(None, "--all")
+        self.assertTrue(preview["all"])
+        self.assertFalse(preview["applied"])
+        self.assertFalse(preview["closed"])
+        self.assertEqual(preview["closed_stories"], [])
+        self.assertEqual(preview["agents"], ["verify1", "verify2"])
+        self.assertFalse(verification.story_complete(self.work / "stories/01-one/STORY.md"))
+        self.assertFalse(verification.story_complete(self.work / "stories/02-two/STORY.md"))
+
+        closed = self.run_story_close(None, "--all", "--verified")
+        self.assertTrue(closed["all"])
+        self.assertTrue(closed["applied"])
+        self.assertTrue(closed["closed"])
+        self.assertEqual(closed["closed_stories"], ["01-one", "02-two"])
+        self.assertEqual([item["story"] for item in closed["stories"]], ["01-one", "02-two"])
+        self.assertEqual(closed["agents"], ["verify1", "verify2"])
+        self.assertEqual(closed["blocked"], [])
+        self.assertTrue(closed["workbench_complete"])
+        self.assertEqual(closed["remaining_stories"], [])
+        self.assertIn("letsagent stop", closed["next"])
+        self.assertTrue(verification.story_complete(self.work / "stories/01-one/STORY.md"))
+        self.assertTrue(verification.story_complete(self.work / "stories/02-two/STORY.md"))
+        self.assertFalse(rec1.exists() or rec2.exists())
+        self.assertFalse(art1.exists() or art2.exists())
+        self.assertEqual(json.loads(self.record.read_text())["agents"], {})
+        self.assertFalse(verification.story_complete(other_story))
 
 
 if __name__ == "__main__":

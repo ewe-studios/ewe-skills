@@ -219,3 +219,39 @@ class Routing(unittest.TestCase):
         skipped = subprocess.check_output(command, cwd=clone, shell=True, input="{}", text=True)
         self.assertEqual(json.loads(skipped), {})
         self.assertFalse((clone / ".git/letsagent-hook.py").exists())
+
+    def test_protected_ignores_detached_and_missing_unrelated_workbenches(self):
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import routing
+
+        self.run_cli(self.main, "begin")
+        other = self.tree("other")
+        other_worker = self.tree("other-worker")
+        subprocess.run(
+            [sys.executable, "-B", str(ENTRY), "begin", "--workbench", "other",
+             "--session", "other-owner", "--harness", "codex"],
+            cwd=other, check=True, capture_output=True, text=True,
+        )
+        subprocess.run(
+            [sys.executable, "-B", str(ENTRY), "register", "--workbench", "other",
+             "--session", "other-owner", "--name", "helper",
+             "--worktree", ".worktrees/other-worker"],
+            cwd=other, check=True, capture_output=True, text=True,
+        )
+        self.git(other, "switch", "--detach")
+        routes_path = self.project / ".git/letsagent-routes.json"
+        routes = json.loads(routes_path.read_text(encoding="utf-8"))
+        missing = self.project / ".worktrees/gone"
+        routes["gone"] = {
+            "root": str(missing), "git_dir": str(self.project / ".git/worktrees/gone"),
+            "branch": "gone", "harness": "codex", "session": "gone-owner", "closed": False,
+        }
+        routes_path.write_text(json.dumps(routes, indent=2) + "\n", encoding="utf-8")
+
+        protected = routing.protected(self.main, "demo")
+        self.assertIn(self.main, protected)
+        self.assertIn(other, protected)
+        self.assertIn(other_worker, protected)
+        self.assertIn(missing, protected)
+        result = self.run_cli(self.main, "cleanup")
+        self.assertFalse(result["applied"])
