@@ -111,6 +111,18 @@ Link each result back to its technical plan and check. Link the evidence from th
 Leave locked plans and approved workbench assets unchanged.
 Preserve failed results. Keep missing checks open. Never substitute an approved design for an observed result.
 
+### Visual comparison gate
+
+Enforce these rules on every visual comparison against a reference image:
+
+- Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`).
+- Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
+- Enforce these thresholds by default so any capture with `DiffPct >= 1.0%` or `SSIM < 0.99` fails automatically.
+- Crop each capture to the component stage before comparison.
+- Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
+- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
 ## Side-by-side evidence README
 
 Create `README.md` inside story `design/screens/evidence/01-pagename/` after verification.

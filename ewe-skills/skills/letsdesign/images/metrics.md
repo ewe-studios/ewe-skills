@@ -454,6 +454,19 @@ structure, color intersection, palette match, detail raw, detail added, and
 bands. Keep the work widths (256, 384, 512, 128) in the inputs so a reader can
 reproduce the numbers.
 
+## Visual verification gate
+
+Enforce this hard gate on every visual comparison against a reference image:
+
+- Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`).
+- Require less than 1.0 percent SSIM difference (`SSIM >= 0.99`).
+- Enforce these thresholds by default.
+- Fail any capture automatically when `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Crop each capture to the component stage before comparison.
+- Render a three-panel `Reference | Actual | Visual Diff` heatmap for every visual comparison.
+- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
 ## Report shape
 
 The `comp-diff` report uses this envelope. See `comp.md` for the full report.

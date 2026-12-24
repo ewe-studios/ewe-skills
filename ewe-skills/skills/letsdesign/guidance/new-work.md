@@ -806,6 +806,16 @@ first. Capture full-page shots from the document top. Then open every file once
 and confirm it shows what its name claims. A malformed capture costs the whole
 round.
 
+When comparing against a reference image, enforce the visual parity gate:
+
+- Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`).
+- Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
+- Fail any capture automatically by default when `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Crop each capture to the component stage before comparison.
+- Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
+- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
 After the second inspection round the build thread's polishing is over. On the
 web, run the detect verb once on the changed targets, fix what is mechanical,
 and pass the remaining findings to the reviewer:

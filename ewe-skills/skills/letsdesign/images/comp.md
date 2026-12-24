@@ -1269,6 +1269,18 @@ page, compares the desktop capture against the comp, and reports displaced
 regions. After 3 failed responsive attempts with no accepted first viewport,
 the gate stops iterating and presents the first-viewport review.
 
+### Visual comparison acceptance gate
+
+Enforce this hard gate on every visual comparison against a reference image:
+
+- Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`).
+- Require less than 1.0 percent SSIM difference (`SSIM >= 0.99`).
+- Enforce these thresholds by default so any capture with `DiffPct >= 1.0%` or `SSIM < 0.99` fails automatically.
+- Crop each capture to the component stage before comparison.
+- Render a three-panel `Reference | Actual | Visual Diff` heatmap alongside the comparison report.
+- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
 ### The spec gate refusals
 
 `gate_spec` checks in this order. It returns on the first failing group.

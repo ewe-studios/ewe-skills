@@ -69,6 +69,13 @@ an `images` object:
   the source says otherwise.
 - A check that cannot decode an image returns `unknown`, not `pass`.
 - Keep the source dimensions and the output dimensions in the result.
+- Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`) on every visual comparison against a reference image.
+- Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
+- Fail any capture automatically by default when `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Crop each capture to the component stage before comparison.
+- Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
+- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
 
 ## Attribution
 
