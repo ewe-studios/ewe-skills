@@ -12,6 +12,7 @@ from session_fixture import linked_checkout
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
+import cleanup
 import delivery
 import routing
 
@@ -42,7 +43,9 @@ class DeliveryTests(unittest.TestCase):
         self.record.write_text(json.dumps(self.state))
         routing.pin(self.root, self.state)
         self.parser = argparse.ArgumentParser()
-        delivery.add_commands(self.parser.add_subparsers())
+        commands = self.parser.add_subparsers()
+        delivery.add_commands(commands)
+        cleanup.add_commands(commands)
 
     def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.root, text=True).strip()
@@ -105,7 +108,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertTrue(folder.exists())
         self.git("remote", "set-url", "origin", self.remote)
         self.publish()
-        self.run_command("verify")
+        self.run_command("verify-remote")
 
     def test_cleanup_requires_ownership_remote_and_idle(self):
         folder = self.private_folder()
@@ -157,3 +160,30 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "handovers"):
             self.run_command("cleanup", "--apply", "--idle")
         self.assertTrue(folder.exists())
+
+    def test_cleanup_keeps_verification_artifacts(self):
+        folder = self.root / ".agentbench-local/bench/artifacts"
+        kept = folder / "verify"
+        kept.mkdir(parents=True)
+        (kept / "proof.txt").write_text("Verification output")
+        other = folder / "worker"
+        other.mkdir()
+        (other / "proof.txt").write_text("Other output")
+        (folder / ".owner").write_text("mine")
+        cache = self.private_folder()
+        self.state["agents"]["verify"] = {"name": "verify", "status": "completed",
+                                          "story": "01-story", "role": "worker"}
+        self.state["agents"]["worker"] = {"name": "worker", "status": "completed", "role": "worker"}
+        self.record.write_text(json.dumps(self.state))
+        self.publish()
+        result = self.run_command("cleanup", "--keep-verification")
+        self.assertFalse(result["applied"])
+        self.assertEqual(result["kept"], [str(kept)])
+        self.assertTrue(kept.exists() and other.exists() and cache.exists())
+        applied = self.run_command("cleanup", "--apply", "--idle", "--keep-verification")
+        self.assertTrue(applied["applied"])
+        self.assertTrue(kept.is_dir() and (kept / "proof.txt").is_file())
+        self.assertTrue((folder / ".owner").is_file())
+        self.assertFalse(other.exists())
+        self.assertFalse(cache.exists())
+        self.assertEqual(applied["kept"], [str(kept)])

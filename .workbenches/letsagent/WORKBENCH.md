@@ -54,3 +54,9 @@ The [recovery check](checks/01-recovery/check.md#main-and-worker-worktrees) cove
 
 Review the [examples](stories/01-resume-work/features/05-master-discovery.md) and [plan with diagram](stories/01-resume-work/plans/05-master-discovery.md).
 The owner approves the plan and diagram on 2026-12-15.
+
+## Verify and close stories
+
+Review the [examples](stories/01-resume-work/features/06-verify-and-close.md) and [plan with diagram](stories/01-resume-work/plans/07-verify-and-close.md).
+The owner approves the plan and diagram on 2026-12-24.
+The recovery check includes the verification, story close and merged cleanup commands.
