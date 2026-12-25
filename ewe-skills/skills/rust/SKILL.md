@@ -25,6 +25,15 @@ If an example becomes a repeatable check, add it to the workbench `checks/` dire
 The check contract is in [section 7 of the coordinator guide](../letsbegin/Coordinator.md#7-the-check-contract) and [the check template](../letsbegin/templates/check.md).
 Do not embed a one-off script in this skill.
 
+## Mandatory telemetry with tracing
+
+Every crate must use `tracing::{info!, error!, debug!, warn!, instrument}` for structured logs, traces, and metrics.
+Add `#[tracing::instrument]` on key public functions, task loops, and boundary calls.
+This instrumentation lets operators collect logs, traces, and metrics whenever telemetry is enabled.
+Do not use `println!`, `eprintln!`, `dbg!`, or ad-hoc logging in library or service code.
+Use `println!` or `eprintln!` only for intentional command-line interface (CLI) output.
+See [Rust Clean Implementation](implementation/SKILL.md) for dependency and macro rules.
+
 ## Verify the commit before push
 
 1. Create the candidate commit from the intended staged changes. This applies to partial staging and files shared with other workers.

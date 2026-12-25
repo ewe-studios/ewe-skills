@@ -227,6 +227,13 @@ Keep fixed values only when the behaviour requires them, such as an empty input 
 Check that separate cases get distinct values and each case keeps its own value.
 Follow the [alias rules and examples](story/spec-by-example/capabilities/alias.md).
 
+## Telemetry verification check
+
+Before closing any Rust feature, task, or story, run an explicit telemetry verification check in a fresh agent.
+Confirm that changed crates use `tracing::{info!, error!, debug!, warn!, instrument}` and `#[tracing::instrument]`.
+Confirm that no ad-hoc `println!`, `eprintln!`, or `dbg!` logging exists outside intentional command-line interface (CLI) output.
+This instrumentation lets operators collect logs, traces, and metrics whenever telemetry is enabled.
+
 ## Rules
 
 - Record only what the owner discussed and approved.

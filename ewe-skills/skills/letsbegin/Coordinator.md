@@ -199,6 +199,7 @@ Load [tasks/SKILL.md](tasks/SKILL.md). Follow it.
 2. Give the task to a worker with the scope, the files, the steps, the checks, the done-when, and the skill paths from `WORKBENCH.md` that apply.
 3. Review the worker's report against the done-when.
 4. Run the task checks through a fresh agent.
+   For Rust changes, confirm `tracing::{info!, error!, debug!, warn!, instrument}` and `#[tracing::instrument]` instrumentation across changed crates.
 5. Record the result in `progress.md`.
 6. Append each lasting finding to `learnings.md`.
 7. Commit the verified task.
@@ -318,8 +319,9 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Assign [Lets Improve](../letsimprove/SKILL.md) to design and run the planned performance measurements.
    - Require the acceptance and performance receipts that the feature plan names before closing the feature.
    - Give the worker the language implementation and test skills.
+   - Require `tracing::{info!, error!, debug!, warn!, instrument}` and `#[tracing::instrument]` instrumentation across changed Rust crates.
    - Include the protocol boundary contract and require the action and observation trace for new or changed implementations.
-   - Run the feature checks through a fresh agent. Run the spec-lock check too.
+   - Run the feature checks through a fresh agent. Run the spec-lock check and stack telemetry verification too.
    - Use a fresh reviewer to check changed driver behavior against the protocol and the locked expectations.
    - Only after page verification, store observed evidence in story `design/screens/evidence/01-pagename/`.
    - Use the same page key as workbench `design/screens/pages/01-pagename/`. Separate captures into `desktop/` and `mobile/`.
@@ -334,7 +336,7 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Run the determinism check through a fresh agent. The specification passes twice and in parallel. No test sleeps.
 7. After the last feature:
    - Run the releasability check through a fresh agent. It fails on skipped tests, test filters, and `continue-on-error`.
-   - Run the story checks in numeric order, including scenario parity.
+   - Run the story checks in numeric order, including scenario parity and stack `tracing` telemetry verification.
    - Record the result in `progress.md`.
    - Append each lasting finding to `learnings.md`.
    - Commit the verified story.
