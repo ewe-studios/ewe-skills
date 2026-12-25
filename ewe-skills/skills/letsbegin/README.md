@@ -118,8 +118,9 @@ Explore the domain with the coordinator. Describe what happens in both successfu
 The coordinator documents each feature in your terms.
 Open `stories/01-gallery/features/01-select-image.md` to read the behaviour, model details, rules and scenarios.
 The feature describes the domain without technical details.
-Review the document together. Resolve gaps and check the revised examples.
-The coordinator waits for your explicit confirmation of the written feature before exploring technical questions.
+Review the document together while a fresh adversarial agent checks it for gaps and edge cases.
+Resolve Critical and High findings and check the revised examples.
+The coordinator waits for your explicit confirmation of the revised feature before exploring technical questions.
 The coordinator then announces technical exploration and identifies the questions that follow from the feature.
 Review the design direction, governing rules, boundaries and data models one decision at a time.
 If an outcome changes, review and confirm the revised feature before technical work continues.

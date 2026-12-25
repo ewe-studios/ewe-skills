@@ -180,7 +180,8 @@ Order rules:
 
 1. A blocking task runs before any story that depends on it.
 2. A story runs in the release order that `RELEASE.md` gives.
-3. Obtain explicit owner confirmation of each documented feature before technical exploration for that feature.
+3. Run a fresh adversarial review on each documented feature during owner review.
+   Resolve all Critical and High findings, then obtain explicit owner confirmation before technical exploration for that feature.
    Resolve technical decisions and obtain applicable model and database approvals before writing `plans/technicals/<xx-feature>/core.md`. Get explicit plan approval before implementation.
 4. A feature does not close until its checks pass.
 5. A story does not close until its checks pass.
@@ -248,9 +249,15 @@ Load [story/SKILL.md](story/SKILL.md). Follow it. Load [story/spec-by-example/SK
    - Limit evidence gathering to domain questions. Defer technical exploration until the owner confirms the written feature.
    - Give a writer the agreed material. Record the story and feature outcomes.
    - Write each new feature in `features/<xx-feature>.md`. Keep domain model details with the scenarios and laws.
-   - Review the complete document with the owner. Resolve gaps and corrections against concrete examples. Present the revised document again.
-   - Stop until the owner explicitly confirms that the written feature captures the intended behaviour.
-   - Record the confirmation evidence and exact feature revision in the story’s approved research. Link the evidence from `progress.md`.
+   - Review the complete document with the owner. Run a mandatory fresh adversarial review at the same time.
+   - Spawn a fresh read-only agent with zero prior context. Give it `GOAL.md`, `STORY.md`, and the written feature document.
+   - The review agent does not edit files.
+   - Require it to attack the specification for blindspots, missing logic, loopholes, and race conditions.
+   - Require it to check for missing state transitions, contradictions, and uncovered laws.
+   - Require it to group all findings by severity: Critical, High, Medium, and Low.
+   - Resolve all Critical and High findings and owner gaps against concrete examples. Present the revised document again.
+   - Stop until the owner explicitly confirms that the revised feature captures the intended behaviour.
+   - Record the adversarial review summary, confirmation evidence, and exact feature revision in the story’s approved research. Link the evidence from `progress.md`.
 4. Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design) for the confirmed feature.
    - Identify the technical questions that follow from the confirmed scenarios and laws.
    - Explore the design direction, governing rules, system boundaries and data models with the owner.
@@ -403,8 +410,8 @@ at every gate and before every commit that changes the system.
 ### Resume a story
 
 Read the agreed story and features, the research notes, and the active step in `progress.md`.
-Check the owner’s confirmation evidence against the current feature revision before resuming technical exploration.
-If evidence is missing or outdated, reopen domain review. Record fresh confirmation evidence before continuing.
+Check the adversarial review resolution and the owner’s confirmation evidence against the current feature revision before resuming technical exploration.
+If evidence is missing or outdated, reopen domain review and repeat the adversarial review. Record fresh confirmation evidence before continuing.
 Read each applicable model and database plan. Check its approval evidence and consistency with the confirmed feature.
 Read the main plan for technical details and executable mappings. Verify separate approval of the current plan before implementation.
 Resume at the first incomplete step. Use the recorded approvals for completed steps that still apply.
@@ -540,7 +547,7 @@ The hook reads the tool input from standard input. It blocks a write to a note u
 - the active unit
 - what is done
 - the current story step and the next action
-- the feature revision and a link to its explicit owner confirmation
+- the feature revision, adversarial review status, and a link to explicit owner confirmation
 - links to applicable model and database approvals, approved research and approved plans
 - the blockers
 - the last check report

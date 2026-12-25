@@ -14,7 +14,7 @@ Include a case where the action fails. For example, another neighbour asks for t
 3. Group events with a common purpose into an activity, such as handing over the drill.
 4. Identify the outcome of each action and what must stay true.
 5. Agree on examples of success and failure. Review the [feature scenarios](spec-by-example/README.md).
-6. Read the complete feature document. Confirm it explicitly or request corrections before any technical exploration.
+6. Read the complete feature document while a fresh adversarial agent checks it. Resolve Critical and High findings and confirm the revised feature explicitly before technical exploration.
 7. Discuss technical choices one at a time. Ask how each choice affects the agreed example.
 8. If models apply, approve the complete [technical model file](../templates/data_model.md) before writing the plan.
 9. Approve the [database plan](../templates/db.md) when the feature uses a database.

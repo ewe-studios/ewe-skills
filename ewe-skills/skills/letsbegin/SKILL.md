@@ -154,9 +154,18 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 Explore the domain with the owner. Agree on examples, laws and observable outcomes.
 Write each new feature in `features/<xx-feature>.md`. Keep its domain model details there.
 Exclude technical details from the feature. Use existing story directories without feature subdirectories.
-Review the written feature with the owner. Resolve gaps and present corrections.
-Wait for explicit owner confirmation of the documented feature before technical exploration.
-Record confirmation evidence for that revision. On [resume](Coordinator.md#resume-a-story), verify the evidence before continuing.
+Review the written feature with the owner.
+Run a mandatory fresh adversarial review on that feature during owner review.
+Spawn a fresh read-only agent with zero prior context.
+Give the agent `GOAL.md`, `STORY.md`, and the written feature document.
+The review agent does not edit files.
+Require it to attack the specification for blindspots, missing logic, loopholes, and race conditions.
+Require it to check for missing state transitions, contradictions, and uncovered laws.
+Require it to group all findings by severity: Critical, High, Medium, and Low.
+Resolve all Critical and High findings and owner gaps with the owner.
+Present the revised feature to the owner.
+Wait for explicit owner confirmation of the revised feature before technical exploration.
+Record the adversarial review summary and confirmation evidence for that revision. On [resume](Coordinator.md#resume-a-story), verify both records before continuing.
 Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design). Identify the technical questions that follow from the confirmed feature.
 Explore the design direction, governing rules, boundaries and data models one decision at a time.
 Record confirmed choices and reasons in approved research.

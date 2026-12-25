@@ -24,7 +24,7 @@ The story moves from the vague to the concrete in this order:
 4. Activities: the groups of narratives that serve one purpose.
 5. Behaviours: what the system does to make the outcome possible.
 6. Features: the state, the laws, and the scenarios for a group of behaviours.
-7. Feature review: the owner reads and explicitly confirms the complete feature document.
+7. Feature review: a fresh adversarial agent attacks the feature while the owner reads it. Resolve Critical and High findings before explicit owner confirmation.
 8. Technical discussion: the owner and coordinator agree on the design choices that support the outcomes.
 9. Data models: the owner approves the complete technical model file when the feature uses models.
 10. Database plans: the owner approves the database plan when the feature uses a database.
@@ -310,8 +310,16 @@ Feature: Lend a tool
 1. Finish exploring the feature with the owner. Resolve open questions about the outcome, limits and failure cases.
 2. Write the complete feature document in domain terms. Include the agreed actions, models, rules and scenarios.
 3. Give the owner the file to read. Ask **Does this document describe the complete feature as you intend it?**
-4. Wait for explicit confirmation of that revision. Earlier agreement on examples alone does not confirm the document.
-5. Address owner corrections and present the revised feature again. Stop here until the owner confirms it.
+4. Run a mandatory fresh adversarial review while the owner reviews the feature.
+   Spawn a fresh read-only agent with zero prior context.
+   Give the agent `GOAL.md`, `STORY.md`, and the written feature document.
+   The review agent does not edit files.
+   Require it to attack the specification for blindspots, missing logic, loopholes, and race conditions.
+   Require it to check for missing state transitions, contradictions, and uncovered laws.
+   Require it to group all findings by severity: Critical, High, Medium, and Low.
+5. Resolve all Critical and High findings and owner corrections with the owner. Present the revised feature again.
+6. Wait for explicit owner confirmation of the revised feature. Earlier agreement on examples alone does not confirm the document.
+   Stop here until the owner confirms the revised feature.
 
 Before confirmation, use examples and observable evidence to clarify the outcome.
 Defer code inspection, technical research, design proposals and technical questions until confirmation.
@@ -364,7 +372,7 @@ Ask **Where should the gallery keep the current selection so both panels stay in
 If the owner confirms that a shared view service owns selection, record that choice and its reason in the research note.
 Keep the story and scenario in the language of the person's experience.
 
-On resume, verify explicit confirmation of the current feature first. If evidence is missing, repeat feature review.
+On resume, verify adversarial review resolution and explicit confirmation of the current feature first. If evidence is missing, repeat feature review.
 Read the agreed outcomes and approved research. Continue with the first unresolved decision that affects the plan.
 If evidence changes a design choice, return to this discussion. Update its research after the owner confirms the change.
 If the choice changes an outcome, return to the story and scenario discussion first. Follow the owner-only revision and lock rules. Obtain fresh confirmation of the revised feature before resuming technical work.
