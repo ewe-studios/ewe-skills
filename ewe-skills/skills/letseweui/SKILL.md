@@ -39,6 +39,8 @@ Enable the `desktop` feature of `foundation_ui_native` for macOS, Windows, or Li
 GPUI is the Rust desktop window framework. Keep the Valtron runtime alive throughout its event loop.
 Keep surfaces in GPUI entities and stream tasks with their mounted surface.
 Apply asynchronous results through the entity context. A closed or unmounted surface stops receiving updates.
+Use [Rust GPUI](../rust/gpui/SKILL.md) for pure GPUI frame phases, offscreen unmounting, layout, scrolling, and desktop performance rules.
+Use [Rust Ewe UI](../rust/ewe-ui/SKILL.md) for `#![no_std]` headless components, `CompiledNativeTheme`, `NativePickerBackend`, and host contracts.
 See `backends/foundation_ui_native/{Cargo.toml,src/desktop/host.rs}`.
 
 Use the normal `ewe_ui new` and `ewe_ui build --target` commands for generated applications.

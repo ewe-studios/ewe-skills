@@ -16,6 +16,9 @@ Include an example failure or a small change you want to verify.
 | Coordinate asynchronous tasks in Tokio | [Tokio](tokio/README.md) |
 | Reproduce a network failure | [Deterministic simulation](tokio/dst/README.md) |
 | Consume or extend a Valtron stream | [Valtron](valtron/README.md) |
+| Build or optimize a pure GPUI desktop interface | [GPUI](gpui/README.md) |
+| Build a cross-platform Ewe UI component or theme | [Ewe UI](ewe-ui/README.md) |
+| Apply `ewe_platform` workspace, test, and CI rules | [Ewe Platform](ewe-platform/README.md) |
 
 ## Example request
 

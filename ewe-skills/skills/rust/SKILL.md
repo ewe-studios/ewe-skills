@@ -14,6 +14,9 @@ files:
   - implementation/SKILL.md: "Clean implementation patterns with proper documentation and error handling"
   - testing/SKILL.md: "Testing excellence with real code validation and property-based testing"
   - tokio/SKILL.md: "Async/await and Tokio patterns for non-blocking I/O"
+  - gpui/SKILL.md: "Pure GPUI desktop interface architecture, layout, state, and performance"
+  - ewe-ui/SKILL.md: "Cross-platform Ewe UI with foundation_ui, foundation_ui_native, and foundation_theme"
+  - ewe-platform/SKILL.md: "ewe_platform Rust workspace telemetry, context injection, tests, and CI practices"
   - directory-and-configuration/SKILL.md: "Project setup, toolchain installation, and configuration"
 ---
 
@@ -88,6 +91,11 @@ All sub-skills are approved and ready for use. Each can be read independently ba
 9. **Using Tokio runtime** → [`tokio/SKILL.md`](tokio/SKILL.md)
 10. **Non-blocking I/O** → [`tokio/SKILL.md`](tokio/SKILL.md)
 
+**Desktop User Interface (GPUI) and Ewe UI:**
+11. **Building or optimizing pure GPUI views** → [`gpui/SKILL.md`](gpui/SKILL.md)
+12. **Building cross-platform Ewe UI (`foundation_ui` / `foundation_theme`)** → [`ewe-ui/SKILL.md`](ewe-ui/SKILL.md)
+13. **Applying `ewe_platform` workspace rules (`tracing`, `tests/`, CI)** → [`ewe-platform/SKILL.md`](ewe-platform/SKILL.md)
+
 ## Sub-Skills Reference
 
 ### 1. Directory and Configuration
@@ -127,6 +135,32 @@ Write robust async/await code using tokio with proper non-blocking patterns. Cov
 - Task spawning and coordination
 - Avoiding blocking the event loop
 - Async testing with proper isolation
+
+### 5. Rust GPUI
+**Path**: [`gpui/SKILL.md`](gpui/SKILL.md)
+
+Build and optimize pure GPUI desktop interfaces in Rust. Covers:
+- GPUI frame phases, offscreen unmounting, and `AnimationElement` traps
+- Text shaping, local culling invalidation, and profiling loops
+- Flexbox layout, single scroll ownership, virtualization, and stable `ElementId`
+- Contexts, `RenderOnce` versus `Entity<T>`, re-entrancy safety, and concurrency
+
+### 6. Rust Ewe UI
+**Path**: [`ewe-ui/SKILL.md`](ewe-ui/SKILL.md)
+
+Build cross-platform Ewe interfaces with `foundation_ui`, `foundation_ui_native`, and `foundation_theme`. Covers:
+- `#![no_std]` headless components and theme boundaries
+- Build-time `CompiledNativeTheme` (`phf::Map`, `KnownProp`, `CalcOp`, `ThemeEvalContext`)
+- `NativePickerBackend` and named rendering targets
+- Desktop, WebAssembly, iOS, and Android host rules plus `< 1.00%` / `SSIM >= 0.990` visual parity
+
+### 7. Rust `ewe_platform` Workspace Practices
+**Path**: [`ewe-platform/SKILL.md`](ewe-platform/SKILL.md)
+
+Apply `ewe_platform` Rust workspace standards across crates. Covers:
+- Mandatory `tracing` telemetry and injected side effects via `foundation_context` / Valtron `Ctx`
+- External `tests/` layout, configuration-driven limits, and Criterion benchmarks
+- Mac Cargo storage, `foundation_ci` multi-OS testing, and zero AI attribution
 
 ## How to Use This Skill
 
