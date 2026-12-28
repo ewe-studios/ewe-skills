@@ -106,6 +106,7 @@ Run visual acceptance with `cargo test --test visuals` using the shared `tests/i
 - Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds.
 - Run every `foundation_ui` interactive and visual acceptance check against both local on-device (`OnDevice`) frames and server-rendered (`Remote`) frames so neither mode drifts.
 - Keep widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch, never mode-specific hacks.
+- Do not rely on one full-page screenshot for a multi-variant component. Write a focused, cropped visual test and reference (`capture_element` or `VisualCrop`) for every section, variant, and interactive state so local regressions cannot hide inside full-page pixel counts.
 
 ## Checks are the owner's contract
 

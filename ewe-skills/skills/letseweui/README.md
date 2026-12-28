@@ -27,6 +27,7 @@ Enforce these rules on every visual comparison against a reference image:
 - Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
 - Fail any capture automatically by default when `DiffPct >= 1.0%` or `SSIM < 0.99`.
 - Crop each capture to the component stage before comparison.
+- Do not rely on one full-page screenshot for a multi-variant component. Write a focused, cropped visual test and reference (`capture_element` or `VisualCrop`) for every section, variant, and interactive state so local regressions cannot hide inside full-page pixel counts.
 - Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
 - Verify static Portable Network Graphics (PNG) stills, interactive states, overlays, and frame-by-frame motion sequences via `foundation_ui_native::inspect::visual`.
 - Run every `foundation_ui` interactive and visual acceptance check against both local on-device (`OnDevice`) frames and server-rendered (`Remote`) frames so neither mode drifts.

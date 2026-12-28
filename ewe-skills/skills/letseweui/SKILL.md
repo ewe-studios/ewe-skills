@@ -156,6 +156,9 @@ tests/
 - **Mandatory `OnDevice` and `Remote` frame parity**: Every interactive and visual acceptance check for `foundation_ui` applications must run against both local on-device (`OnDevice`) frames and server-rendered (`Remote`) frames so neither mode drifts.
   Place widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch.
   Never add mode-specific hacks to make one mode pass.
+- **Per-section and per-state cropped visual tests**: Do not rely on one full-page screenshot for a multi-variant component.
+  Write a focused, cropped visual test and reference (`capture_element` or `VisualCrop`) for every section, variant, and interactive state of the component.
+  This prevents local regressions from hiding inside full-page pixel counts.
 - **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
   Apply per-frame SSIM thresholds so motion regressions fail in code.
