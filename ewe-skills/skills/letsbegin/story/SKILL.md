@@ -428,6 +428,12 @@ When requested, turn agreed design rules, guidelines, and visual standards into 
 Use the [Lets Design check contract](../../letsdesign/checks/README.md) and [check index](../../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
 For features with design references or motion specifications, map visual acceptance tests to `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/` beside `tests/acceptance/`.
 Reuse `tests/infra/` platform drivers, commit reference stills and animation frames in each platform's `references/`, and write captures to gitignored `.scans/`.
+Enforce the golden-first, red-before-fix, fresh-reviewer five-step workflow for every user interface (UI) component across Desktop, Web, Android, and iPhone Operating System (iOS):
+1. Audit every sliced golden reference Portable Network Graphics (PNG) for Android Material Design 3, iOS Apple Human Interface Guidelines (HIG), and Desktop Graphical Processing Unit Interface (GPUI) with an independent reviewer, then copy verified files to `tests/visuals/<component>/<platform>/references/`.
+2. Wire `desktop`, `web`, `android`, and `ios` drivers into the shared `foundation_ui` acceptance specification (`spec.rs`, `dsl.rs`, `protocol.rs`) without duplicating specs, and wire `tests/visuals/<component>/` into `tests/visuals/mod.rs`.
+3. Run acceptance and visual tests against unfixed code on every platform to prove RED failure and record failing assertions, Structural Similarity Index Measure (SSIM), and differing pixels percentage (`DiffPct`) mismatches.
+4. Fix to GREEN across all platforms until shared acceptance and per-section visual tests pass in both `OnDevice` and `ServerRendered` modes.
+5. Spawn a fresh independent reviewer agent to inspect changes, re-run tests, compare rendered screenshots against golden references, and issue a strict PASS verdict before committing.
 Reserve story `design/screens/evidence/01-pagename/` with `README.md`, `desktop/`, and `mobile/` for actual verification results.
 In `README.md`, document checks and compare workbench gold-standard references side by side with captured screenshots.
 State that workbench `design/` pages, directions, and core files are the gold standard.

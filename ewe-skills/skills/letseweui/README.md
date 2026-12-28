@@ -34,6 +34,14 @@ Enforce these rules on every visual comparison against a reference image:
 - Keep widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch, never mode-specific hacks.
 - Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
 
+Follow this mandatory five-step workflow for every UI component across Desktop, Web, Android, and iPhone Operating System (iOS):
+
+1. Audit every sliced golden reference PNG for Android Material Design 3, iOS Apple Human Interface Guidelines (HIG), and Desktop Graphical Processing Unit Interface (GPUI) with an independent reviewer, then copy them into `tests/visuals/<component>/<platform>/references/`.
+2. Wire every platform driver (`desktop`, `web`, `android`, `ios`) into the shared `foundation_ui` acceptance specification (`spec.rs`, `dsl.rs`, `protocol.rs`) without duplicating specs, and wire `tests/visuals/<component>/` into `tests/visuals/mod.rs`.
+3. Validate RED failure first on every platform against unfixed code and record failing assertions, SSIM, and `DiffPct` mismatches.
+4. Fix to GREEN across all platforms until shared acceptance and per-section visual tests pass in both `OnDevice` and `ServerRendered` modes.
+5. Run a fresh independent reviewer agent to inspect changes, re-run tests, compare screenshots against golden references, and issue a strict PASS verdict before committing.
+
 Expect one shared scenario and a result for each host. Use [specification by example](../letsbegin/story/spec-by-example/README.md) for the scenario.
 Use framework writers for messages and responses. Never construct frames by hand.
 Check that the mobile libraries match the checkout. An accessibility label alone cannot prove that text remains visible.

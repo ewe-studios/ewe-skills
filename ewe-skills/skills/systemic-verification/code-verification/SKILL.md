@@ -108,6 +108,16 @@ Run visual acceptance with `cargo test --test visuals` using the shared `tests/i
 - Keep widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch, never mode-specific hacks.
 - Do not rely on one full-page screenshot for a multi-variant component. Write a focused, cropped visual test and reference (`capture_element` or `VisualCrop`) for every section, variant, and interactive state so local regressions cannot hide inside full-page pixel counts.
 
+### Golden-first, red-before-fix, fresh-reviewer workflow
+
+Enforce this five-step order for every UI component across Desktop, Web, Android, and iPhone Operating System (iOS):
+
+1. **Audit golden references first**: Visually verify every sliced reference PNG for Android Material Design 3, iOS Apple Human Interface Guidelines (HIG), and Desktop Graphical Processing Unit Interface (GPUI) with an independent reviewer before any fix starts. Copy verified references to `tests/visuals/<component>/<platform>/references/`.
+2. **Implement and wire tests first**: Plug `desktop`, `web`, `android`, and `ios` drivers into the shared `foundation_ui` acceptance specification (`spec.rs`, `dsl.rs`, `protocol.rs`). Never duplicate component behavior specs. Wire `tests/visuals/<component>/` into `tests/visuals/mod.rs`.
+3. **Validate RED failure first on every platform**: Run acceptance and visual tests against unfixed code on every target platform. Record exact failing assertions, SSIM, and `DiffPct` mismatches before writing any fix.
+4. **Fix to GREEN**: Fix Desktop, Web, Android, and iOS until shared acceptance and per-section visual tests pass in both `OnDevice` and `ServerRendered` modes.
+5. **Fresh independent reviewer gate**: Spawn a new reviewer agent with fresh context to inspect changes, re-run tests, visually compare screenshots against golden references, and return a strict PASS verdict before committing.
+
 ## Checks are the owner's contract
 
 Checks and gates belong to the owner. Do not edit a check, check document, allowlist, filter, or continuous integration test selection to make your own work pass.

@@ -159,6 +159,20 @@ tests/
 - **Per-section and per-state cropped visual tests**: Do not rely on one full-page screenshot for a multi-variant component.
   Write a focused, cropped visual test and reference (`capture_element` or `VisualCrop`) for every section, variant, and interactive state of the component.
   This prevents local regressions from hiding inside full-page pixel counts.
+
+### Golden-first, red-before-fix, fresh-reviewer workflow
+
+Follow this exact five-step order for every UI component across Desktop, Web, Android, and iPhone Operating System (iOS):
+
+1. **Audit golden references first**: Verify every sliced reference PNG file for Android Material Design 3, iOS HIG, and Desktop Graphical Processing Unit Interface (GPUI) with an independent reviewer before any fix starts.
+   Copy verified golden references into `tests/visuals/<component>/<platform>/references/`.
+2. **Implement and wire tests first**: Plug every platform driver (`desktop`, `web`, `android`, `ios`) into the component's shared executable acceptance specification (`spec.rs`, `dsl.rs`, `protocol.rs`) at the `foundation_ui` crate level.
+   Never duplicate component behavior specifications. Wire `tests/visuals/<component>/` into `tests/visuals/mod.rs`.
+3. **Validate RED failure first on every platform**: Run the executable acceptance and visual tests against unfixed code on every target platform.
+   Record exact failing assertions and SSIM or `DiffPct` mismatches before writing any fix.
+4. **Fix to GREEN**: Implement fixes across Desktop, Web, Android, and iOS until shared executable acceptance and per-section visual tests pass in both `OnDevice` and `ServerRendered` modes.
+5. **Fresh independent reviewer gate**: Spawn a new reviewer agent with fresh context to inspect changes and re-run acceptance and visual tests.
+   Require the reviewer to visually inspect rendered screenshots against golden references and return a strict PASS verdict before committing.
 - **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
   Apply per-frame SSIM thresholds so motion regressions fail in code.
