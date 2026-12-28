@@ -153,6 +153,9 @@ tests/
 - **Dual mobile reference sets**: Each mobile module carries two visual tests and two reference sets.
   - `android/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Google Material 3 references (`references/material-*`).
   - `ios/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Apple Human Interface Guidelines (HIG) references (`references/ios-*`).
+- **Mandatory `OnDevice` and `Remote` frame parity**: Every interactive and visual acceptance check for `foundation_ui` applications must run against both local on-device (`OnDevice`) frames and server-rendered (`Remote`) frames so neither mode drifts.
+  Place widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch.
+  Never add mode-specific hacks to make one mode pass.
 - **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
   Apply per-frame SSIM thresholds so motion regressions fail in code.

@@ -104,6 +104,8 @@ Run visual acceptance with `cargo test --test visuals` using the shared `tests/i
 - Keep `.scans/` automatically on failure. Keep `.scans/` on pass only via `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
 - Compare static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual` (`SSIM >= 0.99`, differing pixels percentage `DiffPct < 1.0%`).
 - Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds.
+- Run every `foundation_ui` interactive and visual acceptance check against both local on-device (`OnDevice`) frames and server-rendered (`Remote`) frames so neither mode drifts.
+- Keep widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch, never mode-specific hacks.
 
 ## Checks are the owner's contract
 
