@@ -128,21 +128,32 @@ Reuse the exact same platform drivers from `tests/infra/` across Desktop, Web, i
 
 ```text
 tests/
-├── acceptance/                # Behavioral acceptance tests
-├── infra/                     # Shared platform drivers (Desktop, Web, iOS, Android)
-└── visuals/                   # Visual acceptance tests (`cargo test --test visuals`)
-    └── <component>/
-        ├── references/        # Committed PNG stills and animation frame sequences
-        └── .scans/            # Gitignored captures, frames, and diff images
+├── acceptance/                        # Behavioral acceptance tests
+├── infra/                             # Shared platform drivers (Desktop, Web, iOS, Android)
+└── visuals/                           # Visual acceptance tests (`cargo test --test visuals`)
+    └── <story-or-component>/
+        ├── android/
+        │   ├── references/            # Committed PNG stills and animation frame sequences
+        │   └── .scans/                # Gitignored captures, frames, and diff images
+        ├── ios/
+        │   ├── references/
+        │   └── .scans/
+        ├── web/
+        │   ├── references/
+        │   └── .scans/
+        └── desktop-gpui/
+            ├── references/
+            └── .scans/
 ```
 
-- **Co-located references (`references/`)**: Commit reference Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<component>/references/`.
+- **Per-platform co-located references (`references/`)**: Commit reference Portable Network Graphics (PNG) stills and animation frame sequences under each platform folder (`tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/references/`).
+  For example, place alert references in `tests/visuals/alert/web/references/`, `tests/visuals/alert/ios/references/`, `tests/visuals/alert/android/references/`, and `tests/visuals/alert/desktop-gpui/references/`.
   Reviewers then see the exact visual contract beside each test.
   Connect these references directly to workbench stories and features that carry design assets.
 - **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
   Apply per-frame SSIM thresholds so motion regressions fail in code.
-- **Gitignored `.scans/` output**: Write captured stills, animation frames, and diff images to `tests/visuals/<component>/.scans/`.
+- **Gitignored `.scans/` output**: Write captured stills, animation frames, and diff images to each platform's `.scans/` directory (`tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/.scans/`).
   Add `.scans/` to `.gitignore` and never commit `.scans/`.
   Keep `.scans/` automatically when a visual test fails.
   Delete `.scans/` on passing runs by default. Retain them on pass only with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.

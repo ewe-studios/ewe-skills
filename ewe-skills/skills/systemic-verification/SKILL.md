@@ -35,9 +35,9 @@ files:
 For `ewe_platform` user interface (UI) verification, keep visual acceptance tests in `tests/visuals/` beside `tests/acceptance/`.
 Run them separately with `cargo test --test visuals` and reuse the `tests/infra/` platform drivers (Desktop, Web, iOS, Android).
 
-- **Committed references**: Store Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<component>/references/`.
+- **Committed per-platform references**: Store Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/references/`.
   Commit `references/` in Git and link them to workbench stories and features with design assets.
-- **Gitignored `.scans/`**: Write captured stills, animation frames, and diff images to `tests/visuals/<component>/.scans/`.
+- **Gitignored `.scans/`**: Write captured stills, animation frames, and diff images to `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/.scans/`.
   Never commit `.scans/`. Keep `.scans/` automatically on failure, and keep on pass only with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
 - **Stills and motions**: Assert static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Assert motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds (`SSIM >= 0.99`, differing pixels percentage `DiffPct < 1.0%`).

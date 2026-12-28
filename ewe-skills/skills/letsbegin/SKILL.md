@@ -202,8 +202,8 @@ In `README.md`, record the checks and compare workbench gold-standard references
 State that workbench `design/` pages, directions, and core files are the gold standard.
 When requested, turn agreed design rules, guidelines, and visual standards into runnable checks under workbench or story `checks/<xx-check>/`.
 Use the [Lets Design check contract](../letsdesign/checks/README.md) and [check index](../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
-For stories and features with design references or motion specifications, place visual acceptance suites under `tests/visuals/<component>/` beside `tests/acceptance/`.
-Commit reference stills and animation frame sequences in `tests/visuals/<component>/references/` so reviewers see the exact visual contract.
+For stories and features with design references or motion specifications, place visual acceptance suites under `tests/visuals/<story-or-component>/<platform>/` beside `tests/acceptance/`.
+Use per-platform folders (`android`, `ios`, `web`, `desktop-gpui`) and commit reference stills and animation frame sequences in `<platform>/references/`.
 
 ## Story acceptance boundaries
 
@@ -219,7 +219,7 @@ Do not select a test runtime from project dependencies. See the [Rust examples](
 Every test suite uses `tests/units/`, `tests/integration/`, `tests/acceptance/` and `tests/infra/{helpers,utils,fixtures}/`, in every stack. The order is mandatory: write the acceptance test first, make it pass, then write the unit tests, then the integration tests where a boundary exists. Unit tests reach 100 percent coverage of the code behind the acceptance test. The [spec-by-example skill](story/spec-by-example/SKILL.md) holds the full rule.
 User interface (UI) stories with design references or motion specifications also add `tests/visuals/` beside `tests/acceptance/`.
 Run visual acceptance separately with `cargo test --test visuals`. Reuse the same `tests/infra/` platform drivers.
-Commit co-located references in `tests/visuals/<component>/references/` and write captured outputs to gitignored `tests/visuals/<component>/.scans/`.
+Commit per-platform references in `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/references/` and write captures to gitignored `.scans/` beside them.
 
 ## Isolate test values and fixtures
 

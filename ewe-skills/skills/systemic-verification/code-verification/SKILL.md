@@ -99,8 +99,8 @@ See the [executable specification guide](../../letsbegin/story/spec-by-example/S
 Place user interface (UI) visual acceptance suites in `tests/visuals/` beside `tests/acceptance/`, separate from behavioral acceptance tests.
 Run visual acceptance with `cargo test --test visuals` using the shared `tests/infra/` platform drivers (Desktop, Web, iOS, Android).
 
-- Commit reference Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<component>/references/`.
-- Write captured stills, animation frames, and diff images to gitignored `tests/visuals/<component>/.scans/`. Never commit `.scans/`.
+- Commit per-platform reference Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/references/`.
+- Write captured stills, animation frames, and diff images to gitignored `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/.scans/`. Never commit `.scans/`.
 - Keep `.scans/` automatically on failure. Keep `.scans/` on pass only via `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
 - Compare static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual` (`SSIM >= 0.99`, differing pixels percentage `DiffPct < 1.0%`).
 - Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds.

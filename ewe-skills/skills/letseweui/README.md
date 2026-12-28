@@ -17,7 +17,8 @@ A host runs the application on a desktop, phone or browser.
 ## Visual comparison gate
 
 Place visual acceptance suites in `tests/visuals/` beside `tests/acceptance/` and run them with `cargo test --test visuals`.
-Reuse `tests/infra/` platform drivers, commit references in `tests/visuals/<component>/references/`, and write captures to gitignored `tests/visuals/<component>/.scans/`.
+Reuse `tests/infra/` platform drivers. Place per-platform suites under `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/`.
+Commit each platform's references in `<platform>/references/` and write captures to gitignored `<platform>/.scans/`.
 Keep `.scans/` automatically on failure, or opt in on pass with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
 
 Enforce these rules on every visual comparison against a reference image:
