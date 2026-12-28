@@ -150,6 +150,9 @@ tests/
   For example, place alert references in `tests/visuals/alert/web/references/`, `tests/visuals/alert/ios/references/`, `tests/visuals/alert/android/references/`, and `tests/visuals/alert/desktop-gpui/references/`.
   Reviewers then see the exact visual contract beside each test.
   Connect these references directly to workbench stories and features that carry design assets.
+- **Dual mobile reference sets**: Each mobile module carries two visual tests and two reference sets.
+  - `android/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Google Material 3 references (`references/material-*`).
+  - `ios/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Apple Human Interface Guidelines (HIG) references (`references/ios-*`).
 - **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
   Apply per-frame SSIM thresholds so motion regressions fail in code.

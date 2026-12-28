@@ -37,6 +37,9 @@ Run them separately with `cargo test --test visuals` and reuse the `tests/infra/
 
 - **Committed per-platform references**: Store Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/references/`.
   Commit `references/` in Git and link them to workbench stories and features with design assets.
+- **Dual mobile reference sets**: Each mobile module carries two visual tests and two reference sets.
+  `android/mod.rs` tests against `gpui-kit` (`references/gpuikit-*`) and Google Material 3 (`references/material-*`).
+  `ios/mod.rs` tests against `gpui-kit` (`references/gpuikit-*`) and Apple Human Interface Guidelines (HIG) (`references/ios-*`).
 - **Gitignored `.scans/`**: Write captured stills, animation frames, and diff images to `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/.scans/`.
   Never commit `.scans/`. Keep `.scans/` automatically on failure, and keep on pass only with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
 - **Stills and motions**: Assert static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
