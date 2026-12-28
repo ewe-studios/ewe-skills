@@ -112,8 +112,6 @@ Keep the same named stream mount when a host producer can supply the same applic
   1. Change a browser selector in the browser driver only. Keep the scenario and DSL unchanged, then run the same case.
   2. Change an expected greeting or a DSL default only. Keep the driver interface unchanged and update only the related outcome check.
 
-> > > > > > > feature/greeting-acceptance
-
 - Give one shared scenario a row for each host with the same outcome. Run each named case with `--nocapture` and record its result and host.
 - Read the named elements and their bounds in one selected window. Check its identity before and after an update.
   In Hello, check both greetings, with the local greeting above the server greeting and unchanged by the push.
@@ -122,13 +120,40 @@ Keep the same named stream mount when a host producer can supply the same applic
 - Observe the live subscription before publishing. A push uses the existing stream and requires no click or reload.
   Hello expects one initial request and one stream request, with the method and route for that host.
 
+### Visual acceptance testing (`tests/visuals/`)
+
+Place visual acceptance tests in `tests/visuals/`, beside `tests/acceptance/`, separate from behavioral acceptance tests.
+Run the visual suite with `cargo test --test visuals`.
+Reuse the exact same platform drivers from `tests/infra/` across Desktop, Web, iOS, and Android.
+
+```text
+tests/
+├── acceptance/                # Behavioral acceptance tests
+├── infra/                     # Shared platform drivers (Desktop, Web, iOS, Android)
+└── visuals/                   # Visual acceptance tests (`cargo test --test visuals`)
+    └── <component>/
+        ├── references/        # Committed PNG stills and animation frame sequences
+        └── .scans/            # Gitignored captures, frames, and diff images
+```
+
+- **Co-located references (`references/`)**: Commit reference Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<component>/references/`.
+  Reviewers then see the exact visual contract beside each test.
+  Connect these references directly to workbench stories and features that carry design assets.
+- **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
+  Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
+  Apply per-frame SSIM thresholds so motion regressions fail in code.
+- **Gitignored `.scans/` output**: Write captured stills, animation frames, and diff images to `tests/visuals/<component>/.scans/`.
+  Add `.scans/` to `.gitignore` and never commit `.scans/`.
+  Keep `.scans/` automatically when a visual test fails.
+  Delete `.scans/` on passing runs by default. Retain them on pass only with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
+
 ### Visual comparison threshold
 
 Enforce this visual verification gate on every visual comparison against a reference image:
 
 - Require less than 1.0 percent differing pixels percentage (`DiffPct < 1.0%`).
 - Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
-- Enforce these thresholds by default.
+- Enforce these thresholds by default on stills and on every animation frame.
 - Fail any capture automatically when `DiffPct >= 1.0%` or `SSIM < 0.99`.
 - Crop each capture to the component stage before comparison.
 - Render a three-panel `Reference | Actual | Visual Diff` heatmap for every visual comparison.

@@ -426,6 +426,8 @@ Embed visual assets stored beside design Markdown or in workbench `design/refere
 Keep focused pointers in story `design/`. Add story-specific tokens only when needed.
 When requested, turn agreed design rules, guidelines, and visual standards into runnable checks under workbench or story `checks/<xx-check>/`.
 Use the [Lets Design check contract](../../letsdesign/checks/README.md) and [check index](../../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
+For features with design references or motion specifications, map visual acceptance tests to `tests/visuals/<component>/` beside `tests/acceptance/`.
+Reuse `tests/infra/` platform drivers, commit reference stills and animation frames in `tests/visuals/<component>/references/`, and write captures to gitignored `tests/visuals/<component>/.scans/`.
 Reserve story `design/screens/evidence/01-pagename/` with `README.md`, `desktop/`, and `mobile/` for actual verification results.
 In `README.md`, document checks and compare workbench gold-standard references side by side with captured screenshots.
 State that workbench `design/` pages, directions, and core files are the gold standard.

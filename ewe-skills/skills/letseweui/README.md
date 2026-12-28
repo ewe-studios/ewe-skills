@@ -16,6 +16,10 @@ A host runs the application on a desktop, phone or browser.
 
 ## Visual comparison gate
 
+Place visual acceptance suites in `tests/visuals/` beside `tests/acceptance/` and run them with `cargo test --test visuals`.
+Reuse `tests/infra/` platform drivers, commit references in `tests/visuals/<component>/references/`, and write captures to gitignored `tests/visuals/<component>/.scans/`.
+Keep `.scans/` automatically on failure, or opt in on pass with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
+
 Enforce these rules on every visual comparison against a reference image:
 
 - Require differing pixels percentage (`DiffPct`) under 1.0 percent (`DiffPct < 1.0%`).
@@ -23,7 +27,7 @@ Enforce these rules on every visual comparison against a reference image:
 - Fail any capture automatically by default when `DiffPct >= 1.0%` or `SSIM < 0.99`.
 - Crop each capture to the component stage before comparison.
 - Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
-- Verify interactive states, overlays, and motion or animation frames alongside the default view.
+- Verify static Portable Network Graphics (PNG) stills, interactive states, overlays, and frame-by-frame motion sequences via `foundation_ui_native::inspect::visual`.
 - Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
 
 Expect one shared scenario and a result for each host. Use [specification by example](../letsbegin/story/spec-by-example/README.md) for the scenario.

@@ -94,6 +94,17 @@ Do not mark a host as passed without its real observation.
 In ewe_platform, use the Hello suite at `backends/foundation_ui_native/tests/acceptance/hello/` as the reference pattern.
 See the [executable specification guide](../../letsbegin/story/spec-by-example/SKILL.md#one-target-and-one-host-module-for-each-host) for the host layout.
 
+## Visual acceptance (`tests/visuals/`)
+
+Place user interface (UI) visual acceptance suites in `tests/visuals/` beside `tests/acceptance/`, separate from behavioral acceptance tests.
+Run visual acceptance with `cargo test --test visuals` using the shared `tests/infra/` platform drivers (Desktop, Web, iOS, Android).
+
+- Commit reference Portable Network Graphics (PNG) stills and animation frame sequences in `tests/visuals/<component>/references/`.
+- Write captured stills, animation frames, and diff images to gitignored `tests/visuals/<component>/.scans/`. Never commit `.scans/`.
+- Keep `.scans/` automatically on failure. Keep `.scans/` on pass only via `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
+- Compare static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual` (`SSIM >= 0.99`, differing pixels percentage `DiffPct < 1.0%`).
+- Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds.
+
 ## Checks are the owner's contract
 
 Checks and gates belong to the owner. Do not edit a check, check document, allowlist, filter, or continuous integration test selection to make your own work pass.

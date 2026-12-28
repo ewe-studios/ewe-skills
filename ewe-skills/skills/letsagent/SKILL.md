@@ -210,6 +210,9 @@ The story identifier is the directory name under .workbenches/<workbench>/storie
 6. Require pass or fail with the command, exit code and evidence. Fix failures with a worker, then use a new fresh agent.
 7. Run format, lint, types, tests, build, stack, telemetry, document, parity, spec-lock, mutation, determinism, releasability and Git checks.
    Confirm that changed Rust crates use `tracing` macros and `#[tracing::instrument]` with telemetry hooks enabled.
+   For `ewe_platform` user interface (UI) stories with visual or motion references, run `cargo test --test visuals` against `tests/visuals/`.
+   Verify that static Portable Network Graphics (PNG) stills and frame-by-frame motion sequences match committed `tests/visuals/<component>/references/`.
+   Confirm that captured outputs write only to gitignored `tests/visuals/<component>/.scans/` and never enter Git.
 8. Apply format and lint autofixes with a worker. Repeat the affected checks.
 9. Record evidence in progress.md. Commit the verified changes and check the remote commit with verify-remote.
 10. For --auto-close, close the story after all checks pass. Otherwise, ask the owner first.
