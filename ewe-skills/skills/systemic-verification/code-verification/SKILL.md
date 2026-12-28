@@ -104,9 +104,11 @@ Run visual acceptance with `cargo test --test visuals` using the shared `tests/i
 - Keep `.scans/` automatically on failure. Keep `.scans/` on pass only via `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
 - Compare static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual` (`SSIM >= 0.99`, differing pixels percentage `DiffPct < 1.0%`).
 - Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds.
-- Run every `foundation_ui` interactive and visual acceptance check against both local on-device (`OnDevice`) frames and server-rendered (`Remote`) frames so neither mode drifts.
+- Drive real interactions on Desktop, Web, Android (`AndroidExplorerDriver`), and iOS (`IosExplorerDriver`). Launch the application, open the component, scroll to each section, and trigger interactive states (open popups, menus, dialogs, and sheets, type filter queries, and select options).
+- Verify both `OnDevice` and `ServerRendered` (`Remote`) modes across all platform themes (`Light` and `Dark`, Android `Material` and `GPUIKit`, and iOS `iOS` and `GPUIKit`).
 - Keep widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch, never mode-specific hacks.
-- Do not rely on one full-page screenshot for a multi-variant component. Write a focused, cropped visual test and reference (`capture_element` or `VisualCrop`) for every section, variant, and interactive state so local regressions cannot hide inside full-page pixel counts.
+- Never hardcode guessed screen rectangles such as `VisualCrop::new(32, 240, ...)`. Read live element bounds (`bounds(id)` on mobile, or element selector capture on Web and Desktop) to crop the exact component and sub-element regions.
+- Never stop at one full-page shot, closed-card screenshots, or golden-versus-itself validation. Open and capture every composed sub-element and state (trigger, popup surface, search input, clear button, option rows, selected checkmarks, group headers, disabled rows, icons, badges or chips, rich rows, footers, and empty states).
 
 ### Golden-first, red-before-fix, fresh-reviewer workflow
 

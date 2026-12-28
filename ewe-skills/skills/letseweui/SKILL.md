@@ -153,11 +153,20 @@ tests/
 - **Dual mobile reference sets**: Each mobile module carries two visual tests and two reference sets.
   - `android/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Google Material 3 references (`references/material-*`).
   - `ios/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Apple Human Interface Guidelines (HIG) references (`references/ios-*`).
-- **Mandatory `OnDevice` and `Remote` frame parity**: Every interactive and visual acceptance check for `foundation_ui` applications must run against both local on-device (`OnDevice`) frames and server-rendered (`Remote`) frames so neither mode drifts.
+- **Mandatory `OnDevice` and `ServerRendered` frame parity**: Drive real interactions on Desktop, Web, Android (`AndroidExplorerDriver`), and iOS (`IosExplorerDriver`).
+  Each test launches the application, opens the component view, and scrolls to every section.
+  Each test triggers interactive states such as opening popups, menus, dialogs, and sheets, typing filter queries, and selecting options.
+  Verify both `OnDevice` and `ServerRendered` (`Remote`) modes in every test so neither mode drifts.
+  Cover every platform theme: `Light` and `Dark`, Android `Material` and `GPUIKit`, and iOS `iOS` and `GPUIKit`.
   Place widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch.
   Never add mode-specific hacks to make one mode pass.
-- **Per-section and per-state cropped visual tests**: Do not rely on one full-page screenshot for a multi-variant component.
-  Write a focused, cropped visual test and reference (`capture_element` or `VisualCrop`) for every section, variant, and interactive state of the component.
+- **Crop by live element bounds, never blind screen coordinates**: Never hardcode guessed screen rectangles such as `VisualCrop::new(32, 240, ...)` for live captures.
+  Read live element bounds (`bounds(id)` on mobile, or element selector capture on Web and Desktop).
+  Crop the exact component and sub-element regions from those live bounds.
+- **Cover every composed sub-element and state**: Do not rely on one full-page screenshot, closed-card captures, or golden-versus-itself validation.
+  Open and capture every composed element that the component renders.
+  Capture trigger, popup surface, search input, clear button, option rows, selected checkmarks, and group headers.
+  Also capture disabled rows, icons, badges or chips, rich rows, footers, and empty states when present.
   This prevents local regressions from hiding inside full-page pixel counts.
 
 ### Golden-first, red-before-fix, fresh-reviewer workflow
@@ -170,7 +179,7 @@ Follow this exact five-step order for every UI component across Desktop, Web, An
    Never duplicate component behavior specifications. Wire `tests/visuals/<component>/` into `tests/visuals/mod.rs`.
 3. **Validate RED failure first on every platform**: Run the executable acceptance and visual tests against unfixed code on every target platform.
    Record exact failing assertions and SSIM or `DiffPct` mismatches before writing any fix.
-4. **Fix to GREEN**: Implement fixes across Desktop, Web, Android, and iOS until shared executable acceptance and per-section visual tests pass in both `OnDevice` and `ServerRendered` modes.
+4. **Fix to GREEN**: Implement fixes across Desktop, Web, Android, and iOS until shared executable acceptance and live element-bounded visual tests pass in both `OnDevice` and `ServerRendered` modes across all platform themes.
 5. **Fresh independent reviewer gate**: Spawn a new reviewer agent with fresh context to inspect changes and re-run acceptance and visual tests.
    Require the reviewer to visually inspect rendered screenshots against golden references and return a strict PASS verdict before committing.
 - **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.

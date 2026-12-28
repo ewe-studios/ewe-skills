@@ -48,8 +48,9 @@ Enforce strict visual verification on every component or screen comparison again
 - Require differing pixels percentage (`DiffPct`) under 1.00 percent (`DiffPct < 1.00%`).
 - Require Structural Similarity Index Measure (SSIM) at or above 0.990 (`SSIM >= 0.990`).
 - Fail any capture automatically when `DiffPct >= 1.00%` or `SSIM < 0.990`.
-- Crop each capture to the component stage and render a three-panel `Reference | Actual | Visual Diff` heatmap.
-- Verify interactive states, overlays, and motion frames alongside the default state.
+- Drive real interactions on Desktop, Web, Android (`AndroidExplorerDriver`), and iOS (`IosExplorerDriver`), and verify both `OnDevice` and `ServerRendered` modes across all platform themes (`Light` and `Dark`, Android `Material` and `GPUIKit`, and iOS `iOS` and `GPUIKit`).
+- Never hardcode guessed screen rectangles (`VisualCrop::new(...)`); crop captures using live element bounds (`bounds(id)` on mobile, element selector capture on Web and Desktop).
+- Open and capture every composed sub-element and state (never only closed cards or golden-versus-itself checks), and render a three-panel `Reference | Actual | Visual Diff` heatmap.
 
 ## Reference guides
 

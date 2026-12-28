@@ -30,9 +30,11 @@ Every visual comparison against a reference image must satisfy these default thr
 
 Follow this verification workflow on every visual change:
 
-1. Crop each capture to the exact component stage before comparing pixels.
-2. Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
-3. Fail the check automatically whenever `DiffPct >= 1.00%` or `SSIM < 0.990`.
-4. Verify interactive states (hover, active, focus, disabled), overlays, and animation frames alongside the default view.
-5. Inspect framebuffer pixels directly when verifying visibility; an accessibility label alone does not prove text is uncovered.
-6. Never mark a story or UI acceptance check `Pass` while any state violates `DiffPct < 1.00%` or `SSIM >= 0.990`.
+1. Drive real interactions on Desktop, Web, Android (`AndroidExplorerDriver`), and iOS (`IosExplorerDriver`): launch the application, navigate to the component, scroll to each section, and trigger interactive states.
+2. Verify both `OnDevice` and `ServerRendered` modes across all platform themes (`Light` and `Dark`, Android `Material` and `GPUIKit`, and iOS `iOS` and `GPUIKit`).
+3. Never hardcode guessed screen rectangles (`VisualCrop::new(...)`); read live element bounds (`bounds(id)` on mobile, element selector capture on Web and Desktop) to crop the exact component and sub-element regions.
+4. Never stop at closed-card captures or golden-versus-itself checks; open and capture every composed element (trigger, popup surface, search input, clear button, option rows, selected checkmarks, group headers, disabled rows, icons, badges or chips, rich rows, footers, and empty states).
+5. Render a three-panel `Reference | Actual | Visual Diff` heatmap for every comparison.
+6. Fail the check automatically whenever `DiffPct >= 1.00%` or `SSIM < 0.990`.
+7. Inspect framebuffer pixels directly when verifying visibility; an accessibility label alone does not prove text is uncovered.
+8. Never mark a story or UI acceptance check `Pass` while any state violates `DiffPct < 1.00%` or `SSIM >= 0.990`.

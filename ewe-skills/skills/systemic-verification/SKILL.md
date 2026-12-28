@@ -42,5 +42,11 @@ Run them separately with `cargo test --test visuals` and reuse the `tests/infra/
   `ios/mod.rs` tests against `gpui-kit` (`references/gpuikit-*`) and Apple Human Interface Guidelines (HIG) (`references/ios-*`).
 - **Gitignored `.scans/`**: Write captured stills, animation frames, and diff images to `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/.scans/`.
   Never commit `.scans/`. Keep `.scans/` automatically on failure, and keep on pass only with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
+- **Drive real interactions and modes**: Drive real application launches, navigation, scrolling, and interactive states across Desktop, Web, Android (`AndroidExplorerDriver`), and iOS (`IosExplorerDriver`).
+  Verify both `OnDevice` and `ServerRendered` modes across all platform themes (`Light` and `Dark`, Android `Material` and `GPUIKit`, and iOS `iOS` and `GPUIKit`).
+- **Crop by live element bounds**: Never hardcode guessed screen rectangles such as `VisualCrop::new(32, 240, ...)`.
+  Read live element bounds (`bounds(id)` on mobile, or element selector capture on Web and Desktop) to crop the exact component and sub-element regions.
+- **Cover every composed sub-element and state**: Never stop at closed-card screenshots or golden-versus-itself validation.
+  Open and capture every composed element (trigger, popup surface, search input, clear button, option rows, selected checkmarks, group headers, disabled rows, icons, badges or chips, rich rows, footers, and empty states).
 - **Stills and motions**: Assert static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Assert motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds (`SSIM >= 0.99`, differing pixels percentage `DiffPct < 1.0%`).
