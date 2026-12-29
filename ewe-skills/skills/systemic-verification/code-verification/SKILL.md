@@ -108,7 +108,9 @@ Run visual acceptance with `cargo test --test visuals` using the shared `tests/i
 - Verify both `OnDevice` and `ServerRendered` (`Remote`) modes across all platform themes (`Light` and `Dark`, Android `Material` and `GPUIKit`, and iOS `iOS` and `GPUIKit`).
 - Keep widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch, never mode-specific hacks.
 - Never hardcode guessed screen rectangles such as `VisualCrop::new(32, 240, ...)`. Read live element bounds (`bounds(id)` on mobile, or element selector capture on Web and Desktop) to crop the exact component and sub-element regions.
-- Never stop at one full-page shot, closed-card screenshots, or golden-versus-itself validation. Open and capture every composed sub-element and state (trigger, popup surface, search input, clear button, option rows, selected checkmarks, group headers, disabled rows, icons, badges or chips, rich rows, footers, and empty states).
+- Never stop at one full-page shot or closed-card screenshots. Open and capture every composed sub-element and state (trigger, popup surface, search input, clear button, option rows, selected checkmarks, group headers, disabled rows, icons, badges or chips, rich rows, footers, and empty states).
+- Never read a reference PNG from disk and pass those same bytes into `assert_still_matches`. Offline reference-versus-itself checks are forbidden. Capture a real live screenshot from the running application and compare it against the reference.
+- Never add `#[ignore]` to Android, iOS, or Desktop live visual or acceptance tests. Gate each platform's live tests behind its explicit Cargo feature (`android-visuals`, `ios-visuals`, `desktop-visuals`, `android-acceptance`, `ios-acceptance`, `desktop-acceptance`) so running a platform suite executes every live test with zero ignored tests.
 
 ### Golden-first, red-before-fix, fresh-reviewer workflow
 

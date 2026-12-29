@@ -163,11 +163,17 @@ tests/
 - **Crop by live element bounds, never blind screen coordinates**: Never hardcode guessed screen rectangles such as `VisualCrop::new(32, 240, ...)` for live captures.
   Read live element bounds (`bounds(id)` on mobile, or element selector capture on Web and Desktop).
   Crop the exact component and sub-element regions from those live bounds.
-- **Cover every composed sub-element and state**: Do not rely on one full-page screenshot, closed-card captures, or golden-versus-itself validation.
+- **Cover every composed sub-element and state**: Do not rely on one full-page screenshot or closed-card captures.
   Open and capture every composed element that the component renders.
   Capture trigger, popup surface, search input, clear button, option rows, selected checkmarks, and group headers.
   Also capture disabled rows, icons, badges or chips, rich rows, footers, and empty states when present.
   This prevents local regressions from hiding inside full-page pixel counts.
+- **Zero self-comparison visual tests**: Never read a reference PNG from disk and pass those same bytes into `assert_still_matches`.
+  Offline reference-versus-itself checks are forbidden.
+  Capture a real live screenshot from the running application and compare it against the reference.
+- **Zero `#[ignore]` on live visual or acceptance tests**: Never add `#[ignore]` to Android, iOS, or Desktop live visual or acceptance tests.
+  Gate each platform's live tests behind its explicit Cargo feature (`android-visuals`, `ios-visuals`, `desktop-visuals`, `android-acceptance`, `ios-acceptance`, `desktop-acceptance`).
+  Running a platform suite then executes every live test with zero ignored tests.
 
 ### Golden-first, red-before-fix, fresh-reviewer workflow
 
