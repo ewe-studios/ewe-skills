@@ -54,6 +54,10 @@ Run them separately with `cargo test --test visuals` and reuse the `tests/infra/
   Read live element bounds (`bounds(id)` on mobile, or element selector capture on Web and Desktop) to crop the exact component and sub-element regions.
 - **Cover every composed sub-element and state**: Never stop at closed-card screenshots.
   Open and capture every composed element (trigger, popup surface, search input, clear button, option rows, selected checkmarks, group headers, disabled rows, icons, badges or chips, rich rows, footers, and empty states).
+- **Test every variant and every card, never one representative sample**: Exercise all expected interactions on every single variant and gallery card in `foundation_ui` and `component_explorer`.
+  Test hover, tooltip, click or tap, drag, keyboard navigation, selection, dismissal, and replay or reset on each card.
+  Cover every variant, such as every `Chart` type, every `DatePicker` and `ColorPicker` variant, and every `Combobox` popup variant.
+  Testing one sample card and assuming sibling variants work is forbidden.
 - **Zero self-comparison visual tests**: Never read a reference PNG from disk and pass those same bytes into `assert_still_matches`.
   Offline reference-versus-itself checks are forbidden.
   Capture a real live screenshot from the running application and compare it against the reference.

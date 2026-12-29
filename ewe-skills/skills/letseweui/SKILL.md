@@ -178,6 +178,10 @@ tests/
   Capture trigger, popup surface, search input, clear button, option rows, selected checkmarks, and group headers.
   Also capture disabled rows, icons, badges or chips, rich rows, footers, and empty states when present.
   This prevents local regressions from hiding inside full-page pixel counts.
+- **Test every variant and every card, never one representative sample**: Exercise all expected interactions on every single variant and gallery card in `foundation_ui` and `component_explorer`.
+  Test hover, tooltip, click or tap, drag, keyboard navigation, selection, dismissal, and replay or reset on each card.
+  Cover every variant, such as every chart type in `Chart`, every picker variant in `DatePicker` and `ColorPicker`, and every popup variant in `Combobox`.
+  Testing one sample card and assuming sibling variants work is forbidden.
 - **Zero self-comparison visual tests**: Never read a reference PNG from disk and pass those same bytes into `assert_still_matches`.
   Offline reference-versus-itself checks are forbidden.
   Capture a real live screenshot from the running application and compare it against the reference.
