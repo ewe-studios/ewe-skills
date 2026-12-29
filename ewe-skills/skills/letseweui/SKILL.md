@@ -128,7 +128,8 @@ Maintain two complementary acceptance layers across Desktop, Web, Android, and i
    These tests prove that every reusable component works correctly and looks correct in isolation.
 2. **`component_explorer` tests (`backends/foundation_ui/examples/component_explorer/tests/acceptance/` and `tests/visuals/`)**: Maintain both behavior acceptance tests and visual acceptance tests across all platforms.
    These tests validate every story, component-story scenario, explorer shell behavior (search, navigation, Back button, notifications, and Uniform Resource Locator (URL) routing), and composed gallery layout end-to-end.
-3. **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, `OnDevice` and `ServerRendered` parity, and fresh independent review.
+3. **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, and `OnDevice` and `ServerRendered` parity.
+   Both layers also enforce Web Content Accessibility Guidelines (WCAG) AA contrast, surface separation, and fresh independent review.
 
 ### Visual acceptance testing (`tests/visuals/`)
 
@@ -222,6 +223,22 @@ Enforce this visual verification gate on every visual comparison against a refer
 - Render a three-panel `Reference | Actual | Visual Diff` heatmap for every visual comparison.
 - Verify interactive states, overlays, and motion or animation frames alongside the default view.
 - Never mark a story or UI acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
+### Platform design contrast and surface separation standard
+
+Enforce this permanent standard across the entire `component_explorer` and every component showcase and scenario on Desktop, Web, Android, and iOS.
+See [the contrast and surface separation guide](references/contrast-and-surface-separation.md) for the full verification checklist.
+
+- **Enforce tonal separation in every theme**: Every theme (`Material` Light/Dark, `AppleIos` Light/Dark, `GpuiKit` Light/Dark, Web Light/Dark) must separate four layers clearly.
+  Keep distinct tonal steps between the page canvas background, showcase or scenario card boxes, nested component or message surfaces, and borders.
+  Follow Material Design 3, Apple HIG, and `GPUIKit` (Light and Dark) surface hierarchy rules across all four platforms.
+- **Meet WCAG AA contrast on every surface**: Normal text on any surface must reach a contrast ratio of at least `4.5:1` (`>= 4.5:1`).
+  Large text, icons, and non-text UI boundaries must reach a contrast ratio of at least `3.0:1` (`>= 3.0:1`).
+- **Fail and fix any `GPUIKit` or platform deviation**: Any `GPUIKit` (Light or Dark), `Material`, `AppleIos`, or Web token or surface can deviate.
+  If a token or surface breaks `>= 4.5:1` text contrast, `>= 3.0:1` boundary contrast, or canvas-to-card-to-control separation, fail the test and fix it.
+- **Run automated and visual contrast gates**: Automated contrast acceptance checks in `foundation_ui` and `component_explorer` must verify all ratios across all themes.
+  Confirm RED failure before the fix and GREEN pass after the fix.
+  Visual acceptance checks must reject washed-out surfaces or indistinguishable background-versus-box layers.
 
 See `backends/foundation_ui_native/tests/acceptance/hello/hello_tests.rs` and the feature record in `.workbenches/ewe_desktop_ui/stories/01-render-hello/`.
 

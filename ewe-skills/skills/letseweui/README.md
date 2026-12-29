@@ -20,7 +20,8 @@ Maintain two acceptance layers across Desktop, Web, Android, and iOS:
 
 - **`foundation_ui` crate tests (`backends/foundation_ui/tests/acceptance/`)**: Maintain behavior acceptance tests and visual acceptance tests across all platforms to prove every reusable component works correctly and looks correct in isolation.
 - **`component_explorer` tests (`backends/foundation_ui/examples/component_explorer/tests/acceptance/` and `tests/visuals/`)**: Maintain behavior acceptance tests and visual acceptance tests across all platforms to validate every story, component-story scenario, explorer shell behavior (search, navigation, Back button, notifications, and Uniform Resource Locator (URL) routing), and composed gallery layout end-to-end.
-- **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, `OnDevice` and `ServerRendered` parity, and fresh independent review.
+- **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, and `OnDevice` and `ServerRendered` parity.
+  Both layers also enforce Web Content Accessibility Guidelines (WCAG) AA contrast, surface separation, and fresh independent review.
 
 Place visual acceptance suites in `tests/visuals/` beside `tests/acceptance/` and run them with `cargo test --test visuals`.
 Reuse `tests/infra/` platform drivers. Place per-platform suites under `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/`.
@@ -43,6 +44,13 @@ Enforce these rules on every visual comparison against a reference image:
 - Verify static Portable Network Graphics (PNG) stills, interactive states, overlays, and frame-by-frame motion sequences via `foundation_ui_native::inspect::visual`.
 - Keep widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch, never mode-specific hacks.
 - Never mark a story or user interface (UI) acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+- Enforce the permanent Platform Design Contrast and Surface Separation Standard across all `component_explorer` showcases and all four platforms.
+  Every theme (`Material` Light/Dark, `AppleIos` Light/Dark, `GpuiKit` Light/Dark, Web Light/Dark) must separate canvas, card, nested control/message, and border tones.
+  Normal text must reach `>= 4.5:1` WCAG AA contrast.
+  Large text, icons, and non-text UI boundaries must reach `>= 3.0:1` contrast.
+  Any `GPUIKit` (Light or Dark), Material Design 3, Apple HIG, or Web violation must fail automated contrast checks (RED before fix, GREEN after fix).
+  Visual acceptance checks must reject washed-out or indistinguishable background-versus-box surfaces.
+  See [the contrast and surface separation guide](references/contrast-and-surface-separation.md).
 
 Follow this mandatory five-step workflow for every UI component across Desktop, Web, Android, and iPhone Operating System (iOS):
 
