@@ -16,6 +16,12 @@ A host runs the application on a desktop, phone or browser.
 
 ## Visual comparison gate
 
+Maintain two acceptance layers across Desktop, Web, Android, and iOS:
+
+- **`foundation_ui` crate tests (`backends/foundation_ui/tests/acceptance/`)**: Maintain behavior acceptance tests and visual acceptance tests across all platforms to prove every reusable component works correctly and looks correct in isolation.
+- **`component_explorer` tests (`backends/foundation_ui/examples/component_explorer/tests/acceptance/` and `tests/visuals/`)**: Maintain behavior acceptance tests and visual acceptance tests across all platforms to validate every story, component-story scenario, explorer shell behavior (search, navigation, Back button, notifications, and Uniform Resource Locator (URL) routing), and composed gallery layout end-to-end.
+- **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, `OnDevice` and `ServerRendered` parity, and fresh independent review.
+
 Place visual acceptance suites in `tests/visuals/` beside `tests/acceptance/` and run them with `cargo test --test visuals`.
 Reuse `tests/infra/` platform drivers. Place per-platform suites under `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/`.
 Commit each platform's references in `<platform>/references/` and write captures to gitignored `<platform>/.scans/`.

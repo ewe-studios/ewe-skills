@@ -96,6 +96,12 @@ See the [executable specification guide](../../letsbegin/story/spec-by-example/S
 
 ## Visual acceptance (`tests/visuals/`)
 
+Maintain two complementary acceptance layers across Desktop, Web, Android, and iPhone Operating System (iOS):
+
+- **`foundation_ui` crate tests (`backends/foundation_ui/tests/acceptance/`)**: Maintain both behavior acceptance tests and visual acceptance tests across all platforms to prove every reusable component works correctly and looks correct in isolation.
+- **`component_explorer` tests (`backends/foundation_ui/examples/component_explorer/tests/acceptance/` and `tests/visuals/`)**: Maintain both behavior acceptance tests and visual acceptance tests across all platforms to validate every story, component-story scenario, explorer shell behavior (search, navigation, Back button, notifications, and Uniform Resource Locator (URL) routing), and composed gallery layout end-to-end.
+- **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, `OnDevice` and `ServerRendered` parity, and fresh independent review.
+
 Place user interface (UI) visual acceptance suites in `tests/visuals/` beside `tests/acceptance/`, separate from behavioral acceptance tests.
 Run visual acceptance with `cargo test --test visuals` using the shared `tests/infra/` platform drivers (Desktop, Web, iOS, Android).
 

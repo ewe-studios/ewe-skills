@@ -120,6 +120,16 @@ Keep the same named stream mount when a host producer can supply the same applic
 - Observe the live subscription before publishing. A push uses the existing stream and requires no click or reload.
   Hello expects one initial request and one stream request, with the method and route for that host.
 
+### Dual-layer behavior and visual acceptance architecture
+
+Maintain two complementary acceptance layers across Desktop, Web, Android, and iOS:
+
+1. **`foundation_ui` crate tests (`backends/foundation_ui/tests/acceptance/`)**: Maintain both behavior acceptance tests and visual acceptance tests across Desktop, Web, Android, and iOS.
+   These tests prove that every reusable component works correctly and looks correct in isolation.
+2. **`component_explorer` tests (`backends/foundation_ui/examples/component_explorer/tests/acceptance/` and `tests/visuals/`)**: Maintain both behavior acceptance tests and visual acceptance tests across all platforms.
+   These tests validate every story, component-story scenario, explorer shell behavior (search, navigation, Back button, notifications, and Uniform Resource Locator (URL) routing), and composed gallery layout end-to-end.
+3. **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, `OnDevice` and `ServerRendered` parity, and fresh independent review.
+
 ### Visual acceptance testing (`tests/visuals/`)
 
 Place visual acceptance tests in `tests/visuals/`, beside `tests/acceptance/`, separate from behavioral acceptance tests.

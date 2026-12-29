@@ -32,6 +32,12 @@ files:
 
 ## Visual acceptance testing (`tests/visuals/`)
 
+Maintain two complementary acceptance layers across Desktop, Web, Android, and iPhone Operating System (iOS):
+
+- **`foundation_ui` crate tests (`backends/foundation_ui/tests/acceptance/`)**: Maintain both behavior acceptance tests and visual acceptance tests across all platforms to prove every reusable component works correctly and looks correct in isolation.
+- **`component_explorer` tests (`backends/foundation_ui/examples/component_explorer/tests/acceptance/` and `tests/visuals/`)**: Maintain both behavior acceptance tests and visual acceptance tests across all platforms to validate every story, component-story scenario, explorer shell behavior (search, navigation, Back button, notifications, and Uniform Resource Locator (URL) routing), and composed gallery layout end-to-end.
+- **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, `OnDevice` and `ServerRendered` parity, and fresh independent review.
+
 For `ewe_platform` user interface (UI) verification, keep visual acceptance tests in `tests/visuals/` beside `tests/acceptance/`.
 Run them separately with `cargo test --test visuals` and reuse the `tests/infra/` platform drivers (Desktop, Web, iOS, Android).
 
