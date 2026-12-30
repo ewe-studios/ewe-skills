@@ -118,6 +118,13 @@ Run visual acceptance with `cargo test --test visuals` using the shared `tests/i
 - Test every variant and every card, never one representative sample. Exercise hover, tooltip, click or tap, drag, keyboard navigation, selection, dismissal, and replay or reset on every single variant and gallery card in `foundation_ui` and `component_explorer` (such as every `Chart` type, every `DatePicker` and `ColorPicker` variant, and every `Combobox` popup variant). Testing one sample card and assuming sibling variants work is forbidden.
 - Never read a reference PNG from disk and pass those same bytes into `assert_still_matches`. Offline reference-versus-itself checks are forbidden. Capture a real live screenshot from the running application and compare it against the reference.
 - Never add `#[ignore]` to Android, iOS, or Desktop live visual or acceptance tests. Gate each platform's live tests behind its explicit Cargo feature (`android-visuals`, `ios-visuals`, `desktop-visuals`, `android-acceptance`, `ios-acceptance`, `desktop-acceptance`) so running a platform suite executes every live test with zero ignored tests.
+- Never mark compiled-only (`--no-run`) tests as `PASS`. An `ewe-ui` component passes only when Desktop, Web, Android, and iOS behavior and visual tests run live on each host.
+- Run mobile tests with `foundation-ci mobile-test` using per-device locking on Android emulators and iOS simulators.
+  Per-device locking runs mobile suites sequentially so concurrent runs never clobber shared devices.
+- Compare live visual output only against true golden references.
+  Compare Android `Material` against Material Design 3 Figma references, and iOS against Apple HIG Figma references.
+  Compare `GPUIKit` and Web against Desktop GPUI references.
+  Never compare against a self-captured screenshot of its previous self.
 
 ### Golden-first, red-before-fix, fresh-reviewer workflow
 
@@ -142,6 +149,8 @@ No host filter, subset run, stub driver, or skipped test counts as evidence.
 - Test against the real service when a local form exists. Use a stub only when no local form exists, and say so in the test.
 - Mock only an external service. Do not mock the code under test.
 - A test uses real components.
+- Never mark compiled-only (`--no-run`) tests as `PASS`. Compiling a test binary proves syntax only, not runtime behavior or visual correctness.
+- A task or component passes only when its tests execute live on every target platform.
 
 ## Evidence
 

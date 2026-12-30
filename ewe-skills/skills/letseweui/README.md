@@ -65,6 +65,16 @@ Enforce these rules on every visual comparison against a reference image:
   Never self-capture a golden reference to make a test pass.
 - Inspect 100% of refreshed baselines after an intentional, owner-approved theme or token change.
   Visually inspect every single updated PNG file against the true golden reference before committing, never a two-image sample.
+- Never mark compiled-only (`--no-run`) tests as `PASS`.
+  Compiling a test binary proves syntax only, not runtime behavior or visual correctness.
+  For Ewe UI, visual testing, and general testing, a task or component passes only when tests execute live.
+- Require live four-platform execution for every `ewe-ui` component before marking it `PASS`.
+  Desktop, Web, Android, and iOS behavior and visual tests must all run live on each host.
+  Run mobile suites through `foundation-ci mobile-test` with per-device locking so emulator and simulator runs stay sequential.
+- Compare live visual output only against true golden references.
+  Compare Android `Material` against audited Material Design 3 Figma references.
+  Compare iOS against audited Apple HIG Figma references, and compare `GPUIKit` and Web against audited Desktop GPUI references.
+  Never compare against a self-captured screenshot of its previous self.
 
 Follow this mandatory five-step workflow for every UI component across Desktop, Web, Android, and iPhone Operating System (iOS):
 

@@ -64,5 +64,14 @@ Run them separately with `cargo test --test visuals` and reuse the `tests/infra/
 - **Zero `#[ignore]` on live visual or acceptance tests**: Never add `#[ignore]` to Android, iOS, or Desktop live visual or acceptance tests.
   Gate each platform's live tests behind its explicit Cargo feature (`android-visuals`, `ios-visuals`, `desktop-visuals`, `android-acceptance`, `ios-acceptance`, `desktop-acceptance`).
   Running a platform suite then executes every live test with zero ignored tests.
+- **Never mark compiled-only (`--no-run`) tests as `PASS`**: Compiling a test binary proves syntax only, not runtime behavior or visual correctness.
+  For `ewe-ui`, visual testing, and general testing, a task or component passes only when tests execute live.
+- **Require live four-platform execution for `ewe-ui` components**: An `ewe-ui` component passes only when Desktop, Web, Android, and iOS tests run live.
+  Both behavior and visual tests must execute live on each host.
+  Run mobile suites with `foundation-ci mobile-test` using per-device locking so Android emulators and iOS simulators run sequentially.
+- **Compare only against true golden references**: Every visual test compares live output only against its true golden reference.
+  Compare Android `Material` against audited Material Design 3 Figma references and iOS against audited Apple HIG Figma references.
+  Compare `GPUIKit` and Web against audited Desktop Graphical Processing Unit Interface (GPUI) references.
+  Never compare live output against a self-captured screenshot of its previous self.
 - **Stills and motions**: Assert static PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Assert motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps with per-frame SSIM thresholds (`SSIM >= 0.99`, differing pixels percentage `DiffPct < 1.0%`).

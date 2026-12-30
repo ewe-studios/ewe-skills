@@ -189,6 +189,18 @@ tests/
 - **Zero `#[ignore]` on live visual or acceptance tests**: Never add `#[ignore]` to Android, iOS, or Desktop live visual or acceptance tests.
   Gate each platform's live tests behind its explicit Cargo feature (`android-visuals`, `ios-visuals`, `desktop-visuals`, `android-acceptance`, `ios-acceptance`, `desktop-acceptance`).
   Running a platform suite then executes every live test with zero ignored tests.
+- **Never mark compiled-only (`--no-run`) tests as `PASS`**: Compiling a test binary proves syntax only, not runtime behavior or visual correctness.
+  For Ewe UI, visual testing, and general testing, a task or component passes only when tests execute live.
+  Every target platform must run its tests live before you mark any component or task `PASS`.
+- **Require live four-platform execution for `ewe-ui` components**: An `ewe-ui` component passes only when Desktop, Web, Android, and iOS tests run live.
+  Both behavior and visual tests must execute live on each host.
+  Run mobile tests with `foundation-ci mobile-test` using per-device locking on Android emulators and iOS simulators.
+  Per-device locking runs mobile suites sequentially so concurrent runs never clobber shared devices.
+- **Compare only against true golden references**: Every visual test compares live output only against the true golden reference.
+  Android `Material` compares against audited Material Design 3 Figma references.
+  iOS compares against audited Apple HIG Figma references.
+  `GPUIKit` and Web compare against audited Desktop GPUI references.
+  Never compare live output against a self-captured screenshot of its own previous output.
 
 ### Golden-first, red-before-fix, fresh-reviewer workflow
 
