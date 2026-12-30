@@ -203,6 +203,23 @@ Follow this exact five-step order for every UI component across Desktop, Web, An
 4. **Fix to GREEN**: Implement fixes across Desktop, Web, Android, and iOS until shared executable acceptance and live element-bounded visual tests pass in both `OnDevice` and `ServerRendered` modes across all platform themes.
 5. **Fresh independent reviewer gate**: Spawn a new reviewer agent with fresh context to inspect changes and re-run acceptance and visual tests.
    Require the reviewer to visually inspect rendered screenshots against golden references and return a strict PASS verdict before committing.
+
+#### Golden reference provenance and baseline refresh
+
+- **Never bootstrap golden visual references from the platform under test**: Never run `EWE_VISUAL_UPDATE_REFERENCES=1` to capture unverified Web, Android, or iOS output as its own golden reference.
+  Self-captured baselines lock broken rendering into tests and let broken UI pass visual checks.
+- **Enforce golden reference provenance**: Web and `GPUIKit` references must come from audited Desktop GPUI goldens or explicit owner-approved references.
+  Android Material Design 3 references must come from the audited Material Design 3 Figma or mobile-references golden set.
+  Use audited Desktop GPUI goldens for Android Material Design 3 only when no Material equivalent exists.
+  iOS Apple HIG references must come from the audited Apple HIG Figma or mobile-references golden set.
+  Use audited Desktop GPUI goldens for iOS Apple HIG only when no Apple HIG equivalent exists.
+- **Ask the owner when reference provenance is unknown**: If you do not know the golden reference source for a component or variant, stop immediately.
+  Ask the owner where to get or approve the true golden reference.
+  Never self-capture a golden reference to make a test pass.
+- **Inspect 100% of refreshed baselines**: An intentional, owner-approved theme or token change can refresh existing regression baselines.
+  Inspect every single updated PNG file against the true golden reference before committing.
+  Never inspect only a two-image sample when multiple baseline images change.
+
 - **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
   Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
   Apply per-frame SSIM thresholds so motion regressions fail in code.

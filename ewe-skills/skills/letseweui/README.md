@@ -51,6 +51,20 @@ Enforce these rules on every visual comparison against a reference image:
   Any `GPUIKit` (Light or Dark), Material Design 3, Apple HIG, or Web violation must fail automated contrast checks (RED before fix, GREEN after fix).
   Visual acceptance checks must reject washed-out or indistinguishable background-versus-box surfaces.
   See [the contrast and surface separation guide](references/contrast-and-surface-separation.md).
+- Never bootstrap golden visual references from the platform under test.
+  Never run `EWE_VISUAL_UPDATE_REFERENCES=1` to capture unverified Web, Android, or iOS output as its own golden reference.
+  Self-captured baselines lock broken rendering into tests and let broken UI pass visual checks.
+- Enforce golden reference provenance across every platform.
+  Web and `GPUIKit` references must come from audited Desktop GPUI goldens or explicit owner-approved references.
+  Android Material Design 3 references must come from the audited Material Design 3 Figma or mobile-references golden set.
+  Use audited Desktop GPUI goldens for Android Material Design 3 only when no Material equivalent exists.
+  iOS Apple HIG references must come from the audited Apple HIG Figma or mobile-references golden set.
+  Use audited Desktop GPUI goldens for iOS Apple HIG only when no Apple HIG equivalent exists.
+- Stop immediately if reference provenance is unknown for any component or variant.
+  Ask the owner where to get or approve the true golden reference.
+  Never self-capture a golden reference to make a test pass.
+- Inspect 100% of refreshed baselines after an intentional, owner-approved theme or token change.
+  Visually inspect every single updated PNG file against the true golden reference before committing, never a two-image sample.
 
 Follow this mandatory five-step workflow for every UI component across Desktop, Web, Android, and iPhone Operating System (iOS):
 
