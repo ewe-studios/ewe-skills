@@ -79,7 +79,7 @@ Workers in linked checkouts [save their records in the main worktree](ewe-skills
 | Codex | `$ewe-skills:letsagent begin demo` | `$ewe-skills:letsagent resume demo` |
 | Claude Code | `/ewe-skills:letsagent begin demo` | `/ewe-skills:letsagent resume demo` |
 
-Replace `demo` with your workbench name. Use `stop` for normal closure or `destroy` for immediate handover.
+Replace `demo` with your workbench name. Use `close` for normal closure or `close --force` for immediate handover.
 To manage an existing conversation, use `letsagent overtake demo` or `letsbegin overtake demo`.
 Add the conversation's session identifier after `demo` to select it. The selected conversation must confirm its identity and project.
 The [command guide](ewe-skills/skills/letsagent/README.md) explains each command and its recovery steps.

@@ -69,7 +69,7 @@ class ReminderFlow(unittest.TestCase):
         self.assertIn("CronCreate", str(self.hook("PostToolUse", tool_name="Read")))
         confirmed = self.command("reminder", "confirm", "--job-id", "fake0001")
         self.assertEqual(confirmed["status"], "registered")
-        self.assertEqual(self.command("stop")["reminder"]["status"], "registered")
+        self.assertEqual(self.command("close")["reminder"]["status"], "registered")
         self.assertNotIn("reminder", self.finish("lead"))
         self.assertIn("CronDelete", self.command("reminder", "status")["message"])
         self.assertIn("CronDelete", str(self.hook("UserPromptSubmit")))
@@ -98,7 +98,7 @@ class ReminderFlow(unittest.TestCase):
         self.assertFalse(self.jobs)
         self.command("resume", "--scheduler", "auto")
         self.assertEqual(len(self.jobs), 1)
-        self.command("destroy")
+        self.command("close", "--force")
         self.assertFalse(self.jobs)
 
     def test_direct_commands_without_scheduler_leave_timers_alone(self):

@@ -95,7 +95,7 @@ class Sessions(unittest.TestCase):
         self.records = clone / ".agentbench/demo"
         self.script = clone / ".agentbench/tools/letsagent.py"
         self.session = "replacement"
-        self.call("stop", "--verified", error=True)
+        self.call("close", "--verified", error=True)
         self.call("resume", "--harness", "codex", error=True)
         response = self.call("resume", "--harness", "codex", "--takeover")
         self.assertEqual(set(response["resume"]), {"lead", "linux"})
@@ -108,25 +108,49 @@ class Sessions(unittest.TestCase):
         self.assertEqual(self.state()["main_agent"]["session_id"], "replacement")
         self.assertIn("first", str(self.state()["main_agent"]["history"]))
 
-    def test_destroy_requires_handover_and_stop_requires_verification(self):
+    def test_close_force_requires_handover_and_close_requires_verification(self):
+        workbench_md = self.root / ".workbenches/demo/WORKBENCH.md"
+        workbench_md.write_text(
+            "---\nworkbench: demo\ncreated: 2026-12-31\nstatus: active\nstack: [rust]\n---\n\n# Workbench: demo\n\nBody.\n",
+            encoding="utf-8",
+        )
         self.worker("test")
         self.call("checkpoint", "--name", "test", "--status", "waiting", "--note", "Which browser?")
-        self.call("stop", "--verified")
+        self.call("close", "--verified")
         self.assertEqual(self.state()["status"], "stopping")
-        self.call("destroy")
+        self.assertIn("status: active\n", workbench_md.read_text(encoding="utf-8"))
+        self.call("close", "--force")
         self.assertEqual(self.state()["status"], "destroying")
+        self.assertIn("status: active\n", workbench_md.read_text(encoding="utf-8"))
         self.call("checkpoint", "--name", "test", "--status", "paused", "--note", "Save tests.")
-        self.call("destroy", "--reason", "Owner leaves.")
+        forced = self.call("close", "--force", "--reason", "Owner leaves.")
         self.assertEqual(self.state()["status"], "destroyed")
+        self.assertEqual(forced["workbench_status"], "closed")
+        forced_text = workbench_md.read_text(encoding="utf-8")
+        self.assertEqual(
+            forced_text,
+            "---\nworkbench: demo\ncreated: 2026-12-31\nstatus: closed\nstack: [rust]\n---\n\n# Workbench: demo\n\nBody.\n",
+        )
         self.call("resume", "--harness", "claude")
         self.call("checkpoint", "--name", "test", "--status", "completed", "--note", "done", "--evidence", "Tests pass.")
-        self.call("stop")
+        self.call("close")
         self.assertEqual(self.state()["status"], "stopping")
-        self.assertEqual(self.call("stop", "--verified")["status"], "stopping")
+        self.assertEqual(self.call("close", "--verified")["status"], "stopping")
+        self.assertIn("status: closed\n", workbench_md.read_text(encoding="utf-8"))
         self.call("checkpoint", "--review-through", "1", "--remaining-work", "none",
                   "--note", "I verify the results.")
-        self.call("stop", "--verified")
+        graceful = self.call("close", "--verified")
         self.assertEqual(self.state()["status"], "stopped")
+        self.assertEqual(graceful["workbench_status"], "completed")
+        self.assertEqual(
+            workbench_md.read_text(encoding="utf-8"),
+            "---\nworkbench: demo\ncreated: 2026-12-31\nstatus: completed\nstack: [rust]\n---\n\n# Workbench: demo\n\nBody.\n",
+        )
+
+    def test_close_rejects_removed_subcommands_and_conflicting_flags(self):
+        self.call("stop", "--verified", error=True)
+        self.call("destroy", error=True)
+        self.call("close", "--force", "--verified", error=True)
 
     def test_reject_path_escape_and_symlink(self):
         self.call("register", "--name", "../x", error=True)
