@@ -296,16 +296,16 @@ class VerificationTests(unittest.TestCase):
         self.assertTrue(text.endswith(original_body))
         self.assertFalse(closed["workbench_complete"])
         self.assertEqual(closed["remaining_stories"], ["02-two"])
-        self.assertNotIn("letsagent stop", closed["next"])
+        self.assertNotIn("letsagent close", closed["next"])
 
-    def test_story_close_last_story_asks_for_stop(self):
+    def test_story_close_last_story_asks_for_close(self):
         directory = self.add_story("01-one")
         self.add_agent("verify", story="01-one")
         self.pin()
         closed = self.run_story_close("01-one", "--verified")
         self.assertTrue(closed["workbench_complete"])
         self.assertEqual(closed["remaining_stories"], [])
-        self.assertIn("letsagent stop", closed["next"])
+        self.assertIn("letsagent close", closed["next"])
         text = (directory / "STORY.md").read_text()
         self.assertTrue(text.startswith("---\nstatus: completed\ncompleted: "))
         self.assertIn("\n---\n\n# 01-one\n\nStory body.\n", text)
@@ -553,7 +553,7 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(closed["blocked"], [])
         self.assertTrue(closed["workbench_complete"])
         self.assertEqual(closed["remaining_stories"], [])
-        self.assertIn("letsagent stop", closed["next"])
+        self.assertIn("letsagent close", closed["next"])
         self.assertTrue(verification.story_complete(self.work / "stories/01-one/STORY.md"))
         self.assertTrue(verification.story_complete(self.work / "stories/02-two/STORY.md"))
         self.assertFalse(rec1.exists() or rec2.exists())

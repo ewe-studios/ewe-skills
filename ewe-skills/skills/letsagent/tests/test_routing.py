@@ -203,7 +203,7 @@ class Routing(unittest.TestCase):
 
     def test_closed_record_rebuilds_route_after_original_tree_removal(self):
         self.run_cli(self.main, "begin")
-        self.run_cli(self.main, "stop", "--verified")
+        self.run_cli(self.main, "close", "--verified")
         remote = self.project.parent / "remote.git"
         self.git(self.project, "init", "--bare", remote)
         self.git(self.project, "remote", "add", "origin", remote)

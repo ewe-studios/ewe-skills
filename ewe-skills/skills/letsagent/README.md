@@ -27,8 +27,8 @@ On `master`, [discover the worktree](#discover) first. For new work, use [letsbe
 | Assign work and save decisions | [Delegate and save progress](#delegate-and-save-progress) | [register](#register), [checkpoint](#checkpoint) |
 | Publish a verified unit | [Publish and recover](#publish-and-recover) | [commit](#commit), [verify-remote](#verify-remote) |
 | Verify and close stories | [Verify stories and close them](#verify-stories-and-close-them) | [verify](#verify), [story verify](#story-verify), [story close](#story-close) |
-| Close after verification | [stop](#stop) | [cleanup](#cleanup) |
-| Leave unfinished work safely | [destroy](#destroy) | [cleanup](#cleanup) |
+| Close after verification | [close](#close) | [cleanup](#cleanup) |
+| Leave unfinished work safely | [close --force](#close) | [cleanup](#cleanup) |
 | Remove finished agents during a session | [cleanup](#cleanup) | [cleanup](#cleanup) |
 | Check reminders | [Manage the coordination reminder](#manage-the-coordination-reminder) | [reminder](#reminder), [reminder-tick](#reminder-tick) |
 | Diagnose an event | [How the nine events work](#how-the-nine-events-work) | [hook](#hook) |
@@ -232,52 +232,48 @@ Check interrupted writer updates with their requesters. Preserve assignment name
 Verify the [timer](#reminder-status) in the new session.
 After each resume, [commit](#commit) the refreshed checkpoint and [verify-remote](#verify-remote) the remote records on the work branch.
 
-## Stop
+## Close
 
-Use `stop` to finish the work, verify the outcome and close the workbench session.
+Use `close` to finish the work, verify the outcome and close the workbench session.
+Use `close --force` only when the owner asks for an immediate handover of unfinished work.
 
 | Product | Enter in the agent conversation |
 | --- | --- |
-| Codex | `$ewe-skills:letsagent stop gallery` |
-| Claude Code | `/ewe-skills:letsagent stop gallery` |
-| Antigravity | `letsagent stop gallery` |
+| Codex | `$ewe-skills:letsagent close gallery` or `$ewe-skills:letsagent close gallery --force` |
+| Claude Code | `/ewe-skills:letsagent close gallery` or `/ewe-skills:letsagent close gallery --force` |
+| Antigravity | `letsagent close gallery` or `letsagent close gallery --force` |
+
+### Graceful close
 
 1. Ask supervisors for results from every descendant. Resolve outstanding reviews.
 2. Compare the results with the approved checks. Ask the owner for direction on unresolved work.
 3. Use `--verified` only after all checks pass. Python accepts this confirmation without running project checks.
 
 ```sh
-python3 -B "$tool" stop --workbench "$bench" --session "$session" --reason "Gallery checks pass" --verified
+python3 -B "$tool" close --workbench "$bench" --session "$session" --reason "Gallery checks pass" --verified
 ```
 
 Without `--verified`, or with unfinished workers, the result is `stopping`. Check `remaining` and `action`.
 Workers can still save checkpoints. [Review outstanding results](#review-worker-results) and resolve remaining work before closing.
-Repeat `stop` after verification. Expect `stopped` and a final main-agent handover.
+Repeat `close --verified` after verification. Expect `stopped`, a final main-agent handover and `status: completed` in `.workbenches/<workbench>/WORKBENCH.md`.
 [Publish](#commit) and [verify-remote](#verify-remote) the final changes before [cleanup](#cleanup).
 
-## Destroy
-
-Use `destroy` only when the owner asks for an immediate handover. It preserves unfinished work for later recovery.
-
-| Product | Enter in the agent conversation |
-| --- | --- |
-| Codex | `$ewe-skills:letsagent destroy gallery` |
-| Claude Code | `/ewe-skills:letsagent destroy gallery` |
-| Antigravity | `letsagent destroy gallery` |
+### Forced close
 
 1. Use product controls to interrupt task work. Contact every worker, including workers under supervisors.
 2. Collect each unfinished assignment, changed files, checks, blockers and next action.
 3. Save a `paused` checkpoint for each unfinished worker. Preserve completed assignments.
 
 ```sh
-python3 -B "$tool" destroy --workbench "$bench" --session "$session" --reason "Owner requests immediate handover"
+python3 -B "$tool" close --workbench "$bench" --session "$session" --reason "Owner requests immediate handover" --force
 ```
 
 The first request starts timer cancellation. The result stays `destroying` until each worker is completed or paused and reviews are clear.
-Check `remaining`. Keep unresponsive workers' files. Repeat `destroy` after collecting their handovers.
-The final result is `destroyed`. The registry and handovers remain available to [resume](#resume).
+Check `remaining`. Keep unresponsive workers' files. Repeat `close --force` after collecting their handovers.
+The final result is `destroyed` and `status: closed` in `.workbenches/<workbench>/WORKBENCH.md`. Incomplete work never becomes `completed`.
+The registry and handovers remain available to [resume](#resume).
 [Publish](#commit) and [verify-remote](#verify-remote) unfinished changes before [cleanup](#cleanup).
-Neither closure command kills product processes, pushes commits or deletes files.
+Neither closure mode kills product processes, pushes commits or deletes files.
 
 ## Overtake
 
@@ -784,9 +780,9 @@ The writer keeps existing front matter keys and the story body.
 The command sets the completion date in UTC.
 `verify`, `verify --all` and `story close` read this metadata.
 The result includes `workbench_complete`, `remaining_stories` and `next`.
-When all stories are complete, ask the owner whether to run `letsagent stop`.
-When the owner declines, report that `letsagent stop` can close the workbench later.
-After `stop`, publish and [verify-remote](#verify-remote) the final records.
+When all stories are complete, ask the owner whether to run `letsagent close`.
+When the owner declines, report that `letsagent close` can close the workbench later.
+After `close`, publish and [verify-remote](#verify-remote) the final records.
 Then preview [cleanup](#cleanup) and ask whether to delete verification artefacts.
 Use `--keep-verification` with cleanup when the owner keeps them.
 Without a target, the skill uses the current story or asks the owner.
@@ -795,12 +791,12 @@ Without a target, the skill uses the current story or asks the owner.
 
 Choose one command. Use product controls to contact every worker, including the workers below supervisors.
 
-| Request | Main agent action | Required worker states |
-| --- | --- | --- |
-| `stop` | Finish assignments, verify the workbench and ask for guidance on blockers. | Completed |
-| `destroy` | Stop task work now. Collect each unfinished summary and save incomplete changes. | Completed or paused |
+| Request | Main agent action | Required worker states | WORKBENCH.md status |
+| --- | --- | --- | --- |
+| `close` | Finish assignments, verify the workbench and ask for guidance on blockers. | Completed | `completed` |
+| `close --force` | Stop task work now. Collect each unfinished summary and save incomplete changes. | Completed or paused | `closed` |
 
-See [stop](#stop) or [destroy](#destroy) for each command and the required handover.
+See [close](#close) for each mode and the required handover.
 Verify the remote copy before removing any local files.
 
 ### cleanup
@@ -971,7 +967,7 @@ Expect `idle` after successful removal. Complete a pending native cancellation b
 
 The timer stays active through the last review. Record `none` only when all assignments and pending work are complete.
 Verify cancellation after that review. New work starts a new job.
-`stop` retains the timer while workers finish. `destroy` and session exit request cancellation immediately.
+`close` retains the timer while workers finish. `close --force` and session exit request cancellation immediately.
 Check the local scheduler after removal. Retry failed removals with [reminder status](#reminder-status).
 
 #### reminder removed
