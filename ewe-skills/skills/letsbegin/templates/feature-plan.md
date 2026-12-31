@@ -86,6 +86,32 @@ Compare the workbench gold-standard references side by side with the captured sc
 Link each result back to this plan and its check. Link evidence from the check record.
 Keep this plan unchanged after locking.
 
+## Trait shapes and public signatures
+
+Include this section in `plans/technicals/01-feature/core.md` for every technical plan.
+Keep `features/*.md` in domain language only, with no code, types, or trait signatures.
+Show compact pseudo-code for key traits, structs, enums, method signatures, and wiring shape.
+Make boundaries and contracts clear without writing full method bodies or complete implementation code.
+
+```rust
+pub trait ReservationStore {
+    fn cancel_held(&mut self, id: ReservationId) -> Result<CancelOutcome, StoreError>;
+}
+
+pub enum CancelOutcome {
+    Cancelled,
+    AlreadyCancelled,
+}
+
+pub struct BookingService<S: ReservationStore> {
+    store: S,
+}
+
+impl<S: ReservationStore> BookingService<S> {
+    pub fn cancel(&mut self, id: ReservationId) -> Result<CancelOutcome, BookingError>;
+}
+```
+
 ## Code layout
 
 Use the code layout template. Give the exact file for each production component, test, protocol driver, fixture and stub.

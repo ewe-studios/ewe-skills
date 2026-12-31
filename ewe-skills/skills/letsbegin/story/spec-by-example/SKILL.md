@@ -254,6 +254,11 @@ Include shared models and identify their writers. Link each model to its feature
 When a database applies, use the [database template](../../templates/db.md) for `plans/db/<number>-<feature>.md`.
 Record the engine, version, schema, queries and migration rules there. Omit this plan when no database applies.
 Obtain explicit owner approval of each applicable model and database plan before writing the main plan.
+Use the [feature plan template](../../templates/feature-plan.md) for `plans/technicals/<number>-<feature>/core.md`.
+Include a `## Trait shapes and public signatures` section in every technical plan (`plans/technicals/<number>-<feature>/core.md`).
+Show compact pseudo-code for key traits, structs, enums, method signatures, and wiring shape.
+Make boundaries and contracts clear without writing full method bodies or complete implementation code.
+Keep `features/*.md` in domain language only, with no code, types, or trait signatures.
 Keep the feature document in domain language. Put all technical details and references under the story’s `plans/` directory.
 Omit the model file, model subsection and link when no model applies.
 
@@ -991,7 +996,8 @@ Each feature document has these sections, in this order.
 6. `Invariants`: the laws that are true at every moment.
 
 Wait until the owner reads and explicitly confirms the complete feature before technical discussion.
-Keep the feature free of technical references, code, tests and implementation details.
+Keep every `features/*.md` file in domain language only, with no code, trait signatures, tests, or technical details.
+Put trait shapes and public signatures in `plans/technicals/<number>-<feature>/core.md` under `## Trait shapes and public signatures`.
 Link the main plan to the feature and its applicable model and database plans. Keep acceptance metadata and test mappings there.
 Use this template. Omit the Data models subsection when the feature has no models.
 
