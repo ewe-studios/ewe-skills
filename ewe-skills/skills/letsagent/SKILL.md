@@ -1,13 +1,13 @@
 ---
 name: letsagent
-description: Adopt an existing conversation with overtake. Begin, resume, verify stories, stop or destroy a workbench agent session in Codex, Claude Code or Antigravity. Restore worker assignments and Git records across products.
-argument-hint: "begin|resume|overtake|verify|story|stop|destroy <workbench> [session-id]"
+description: Adopt an existing conversation with overtake. Begin, resume, verify stories, or close a workbench agent session in Codex, Claude Code or Antigravity. Restore worker assignments and Git records across products.
+argument-hint: "begin|resume|overtake|verify|story|close <workbench> [session-id]"
 ---
 
 # Manage workbench agents
 
 Use letsbegin for the work. Use letsagent for the agents who own it.
-Run only the requested action. A normal turn ending never means stop or destroy.
+Run only the requested action. A normal turn ending never means close.
 Use [the main role](agents/main-agent.md) for a user session. Workers read [their own role](agents/worker-agent.md).
 Use [a temporary writer](agents/state-writer.md) only for a delegated record update.
 
@@ -218,7 +218,7 @@ The story identifier is the directory name under .workbenches/<workbench>/storie
 10. For --auto-close, close the story after all checks pass. Otherwise, ask the owner first.
 11. Run `story close --verified` in the main session. Without --verified, the command previews only.
 12. Keep the story open on any failing check, unreviewed report or close blocker.
-13. When every story is complete, ask the owner whether to run letsagent stop.
+13. When every story is complete, ask the owner whether to run letsagent close.
 
 ```sh
 python3 -B "$tool" verify --workbench "$bench" --story "$story" --session "$session"
@@ -231,25 +231,27 @@ Story close writes `status: completed` and the UTC completion date in STORY.md f
 It keeps existing front matter keys and the story body.
 It removes completed, reviewed verification agents for that story and their owned resources.
 A dirty, unpushed or shared worktree blocks the close. Report the blocker and keep the story open.
-After the last story, follow the stop question. Decline means the owner can run letsagent stop later.
+After the last story, follow the close question. Decline means the owner can run letsagent close later.
 Verification artefacts are verification agent records, owned worktrees and private outputs.
 
-## Stop or destroy
+## Close
 
 Use the product's worker controls to contact every descendant. Python records the requests and checks handovers.
-Use stop to finish work. Resolve all remaining tasks and checks before supplying --verified.
-Report unresolved work to the owner and ask for direction. Use destroy only on an explicit destroy request.
-For destroy, interrupt task work and collect paused checkpoints immediately. Preserve incomplete changes without claiming success.
+Use `close` to finish work. Resolve all remaining tasks and checks before supplying `--verified`.
+A verified `close` updates `.workbenches/<workbench>/WORKBENCH.md` front matter `status:` to `completed`.
+Report unresolved work to the owner and ask for direction. Use `close --force` only on an explicit forced-close request.
+For `close --force`, interrupt task work and collect paused checkpoints immediately. Preserve incomplete changes without claiming success.
+A forced `close --force` updates `.workbenches/<workbench>/WORKBENCH.md` front matter `status:` to `closed`.
 
 ```sh
-python3 -B "$tool" stop --workbench "$bench" --session "$session" --reason "Owner requests closure" --verified
+python3 -B "$tool" close --workbench "$bench" --session "$session" --reason "Owner requests closure" --verified
 ```
 
 ```sh
-python3 -B "$tool" destroy --workbench "$bench" --session "$session" --reason "Owner requests immediate handover"
+python3 -B "$tool" close --workbench "$bench" --session "$session" --reason "Owner requests immediate handover" --force
 ```
 
-Repeat the selected command after collecting outstanding handovers. Publish remaining records and files with commit and verify-remote.
+Repeat the command after collecting outstanding handovers. Publish remaining records and files with commit and verify-remote.
 Keep unresponsive workers' files and all unpublished work. Review the cleanup preview before removing anything.
 
 ```sh
@@ -265,7 +267,7 @@ Keep private outputs under .agentbench-local/<workbench>/artifacts and .agentben
 Each private directory needs a .owner file containing the main session identifier.
 Exclude private outputs and .worktrees/ from Git.
 Preserve shared resources, unrelated worktrees and both record directories.
-After stop, publish and verify-remote, then preview cleanup. Ask whether to keep verification artefacts.
+After close, publish and verify-remote, then preview cleanup. Ask whether to keep verification artefacts.
 Use --keep-verification when the owner keeps them.
 Keep worker outputs in .agentbench-local/<workbench>/artifacts/<agent-name>/ so cleanup removes them.
 
