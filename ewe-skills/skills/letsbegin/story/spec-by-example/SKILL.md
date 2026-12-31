@@ -12,7 +12,8 @@ metadata:
 `letsbegin` agrees the goal and the story with the owner. It starts from `GOAL.md`, then extracts the story through its narratives, activities, and examples.
 
 Agree the goal, examples, narratives, activities, behaviours, and feature scenarios in that order.
-Complete the feature and obtain [explicit confirmation of the written feature](../SKILL.md#confirm-the-written-feature).
+Run a mandatory [adversarial feature review](#adversarial-feature-review) while the owner reviews the written feature.
+Resolve all Critical and High findings, then obtain [explicit confirmation of the written feature](../SKILL.md#confirm-the-written-feature).
 Only then start technical research and the [technical discussion](../SKILL.md#discuss-the-technical-design).
 Complete [model and database review](../SKILL.md#review-data-models-before-planning) when applicable before writing the [feature plan](../../templates/feature-plan.md).
 Obtain explicit owner approval of the plan.
@@ -78,7 +79,20 @@ that operation. Report it to the owner.
 
 ## The review law
 
-After you write a feature, start a fresh agent with new context.
+### Adversarial feature review
+
+Right after you write a feature document, spawn a fresh read-only agent with zero prior context.
+Run this review while the owner reads the feature, before explicit owner confirmation and before technical exploration.
+Give the agent `GOAL.md`, `STORY.md`, and the written feature document.
+It does not edit files.
+Require it to attack the specification for blindspots, missing logic, loopholes, and race conditions.
+Require it to check for missing state transitions, contradictions, and uncovered laws.
+Require it to group all findings by severity: Critical, High, Medium, and Low.
+Resolve all Critical and High findings with the owner before explicit confirmation of the revised feature.
+
+### Specification lock review
+
+After you write the plans and executable specification, start a fresh agent with new context.
 Give it these records:
 
 - the owner's agreed summary of the discussion, in the owner's words;
@@ -241,7 +255,10 @@ From the laws and the behaviours, write four short lists. Each line is one sente
 Use the [feature template](#the-feature-document) for `stories/<number>-<scope>/features/<number>-<feature>.md`.
 Keep the model details under `Scope`. Include each model’s fields, owner, relationships, state changes and constraints in domain terms.
 Finish all domain questions and document the complete feature before discussing implementation.
-Give the owner the feature document to read. Wait for explicit confirmation of that revision.
+Give the owner the feature document to read.
+Run the mandatory [adversarial feature review](#adversarial-feature-review) while the owner reviews the document.
+Resolve all Critical and High findings and owner corrections with the owner.
+Wait for explicit confirmation of the revised feature.
 After corrections, repeat the review. Never infer confirmation from agreement on individual scenarios.
 
 Then explore one technical decision at a time. Compare possible directions and their trade-offs.

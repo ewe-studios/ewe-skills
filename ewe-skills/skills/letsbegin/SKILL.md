@@ -154,9 +154,18 @@ These guides go deeper on one topic. Read the guide when the unit touches that t
 Explore the domain with the owner. Agree on examples, laws and observable outcomes.
 Write each new feature in `features/<xx-feature>.md`. Keep its domain model details there.
 Exclude technical details from the feature. Use existing story directories without feature subdirectories.
-Review the written feature with the owner. Resolve gaps and present corrections.
-Wait for explicit owner confirmation of the documented feature before technical exploration.
-Record confirmation evidence for that revision. On [resume](Coordinator.md#resume-a-story), verify the evidence before continuing.
+Review the written feature with the owner.
+Run a mandatory fresh adversarial review on that feature during owner review.
+Spawn a fresh read-only agent with zero prior context.
+Give the agent `GOAL.md`, `STORY.md`, and the written feature document.
+The review agent does not edit files.
+Require it to attack the specification for blindspots, missing logic, loopholes, and race conditions.
+Require it to check for missing state transitions, contradictions, and uncovered laws.
+Require it to group all findings by severity: Critical, High, Medium, and Low.
+Resolve all Critical and High findings and owner gaps with the owner.
+Present the revised feature to the owner.
+Wait for explicit owner confirmation of the revised feature before technical exploration.
+Record the adversarial review summary and confirmation evidence for that revision. On [resume](Coordinator.md#resume-a-story), verify both records before continuing.
 Announce the start of [technical exploration](story/SKILL.md#discuss-the-technical-design). Identify the technical questions that follow from the confirmed feature.
 Explore the design direction, governing rules, boundaries and data models one decision at a time.
 Record confirmed choices and reasons in approved research.
@@ -193,6 +202,8 @@ In `README.md`, record the checks and compare workbench gold-standard references
 State that workbench `design/` pages, directions, and core files are the gold standard.
 When requested, turn agreed design rules, guidelines, and visual standards into runnable checks under workbench or story `checks/<xx-check>/`.
 Use the [Lets Design check contract](../letsdesign/checks/README.md) and [check index](../letsdesign/checks/index.md). Related `ewe_platform` projects also build dedicated control and inspection tooling.
+For stories and features with design references or motion specifications, place visual acceptance suites under `tests/visuals/<story-or-component>/<platform>/` beside `tests/acceptance/`.
+Use per-platform folders (`android`, `ios`, `web`, `desktop-gpui`) and commit reference stills and animation frame sequences in `<platform>/references/`.
 
 ## Story acceptance boundaries
 
@@ -206,6 +217,9 @@ Record the confirmed runtime in the workbench and story. Reuse it on resume.
 Do not select a test runtime from project dependencies. See the [Rust examples](story/spec-by-example/examples/rust.md).
 
 Every test suite uses `tests/units/`, `tests/integration/`, `tests/acceptance/` and `tests/infra/{helpers,utils,fixtures}/`, in every stack. The order is mandatory: write the acceptance test first, make it pass, then write the unit tests, then the integration tests where a boundary exists. Unit tests reach 100 percent coverage of the code behind the acceptance test. The [spec-by-example skill](story/spec-by-example/SKILL.md) holds the full rule.
+User interface (UI) stories with design references or motion specifications also add `tests/visuals/` beside `tests/acceptance/`.
+Run visual acceptance separately with `cargo test --test visuals`. Reuse the same `tests/infra/` platform drivers.
+Commit per-platform references in `tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/references/` and write captures to gitignored `.scans/` beside them.
 
 ## Isolate test values and fixtures
 
@@ -217,6 +231,13 @@ Use `ewe_specs::Alias` when the test has no context.
 Keep fixed values only when the behaviour requires them, such as an empty input or exact message.
 Check that separate cases get distinct values and each case keeps its own value.
 Follow the [alias rules and examples](story/spec-by-example/capabilities/alias.md).
+
+## Telemetry verification check
+
+Before closing any Rust feature, task, or story, run an explicit telemetry verification check in a fresh agent.
+Confirm that changed crates use `tracing::{info!, error!, debug!, warn!, instrument}` and `#[tracing::instrument]`.
+Confirm that no ad-hoc `println!`, `eprintln!`, or `dbg!` logging exists outside intentional command-line interface (CLI) output.
+This instrumentation lets operators collect logs, traces, and metrics whenever telemetry is enabled.
 
 ## Rules
 

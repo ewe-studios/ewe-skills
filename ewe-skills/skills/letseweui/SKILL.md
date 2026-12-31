@@ -39,6 +39,8 @@ Enable the `desktop` feature of `foundation_ui_native` for macOS, Windows, or Li
 GPUI is the Rust desktop window framework. Keep the Valtron runtime alive throughout its event loop.
 Keep surfaces in GPUI entities and stream tasks with their mounted surface.
 Apply asynchronous results through the entity context. A closed or unmounted surface stops receiving updates.
+Use [Rust GPUI](../rust/gpui/SKILL.md) for pure GPUI frame phases, offscreen unmounting, layout, scrolling, and desktop performance rules.
+Use [Rust Ewe UI](../rust/ewe-ui/SKILL.md) for `#![no_std]` headless components, `CompiledNativeTheme`, `NativePickerBackend`, and host contracts.
 See `backends/foundation_ui_native/{Cargo.toml,src/desktop/host.rs}`.
 
 Use the normal `ewe_ui new` and `ewe_ui build --target` commands for generated applications.
@@ -110,8 +112,6 @@ Keep the same named stream mount when a host producer can supply the same applic
   1. Change a browser selector in the browser driver only. Keep the scenario and DSL unchanged, then run the same case.
   2. Change an expected greeting or a DSL default only. Keep the driver interface unchanged and update only the related outcome check.
 
-> > > > > > > feature/greeting-acceptance
-
 - Give one shared scenario a row for each host with the same outcome. Run each named case with `--nocapture` and record its result and host.
 - Read the named elements and their bounds in one selected window. Check its identity before and after an update.
   In Hello, check both greetings, with the local greeting above the server greeting and unchanged by the push.
@@ -120,18 +120,154 @@ Keep the same named stream mount when a host producer can supply the same applic
 - Observe the live subscription before publishing. A push uses the existing stream and requires no click or reload.
   Hello expects one initial request and one stream request, with the method and route for that host.
 
+### Dual-layer behavior and visual acceptance architecture
+
+Maintain two complementary acceptance layers across Desktop, Web, Android, and iOS:
+
+1. **`foundation_ui` crate tests (`backends/foundation_ui/tests/acceptance/`)**: Maintain both behavior acceptance tests and visual acceptance tests across Desktop, Web, Android, and iOS.
+   These tests prove that every reusable component works correctly and looks correct in isolation.
+2. **`component_explorer` tests (`backends/foundation_ui/examples/component_explorer/tests/acceptance/` and `tests/visuals/`)**: Maintain both behavior acceptance tests and visual acceptance tests across all platforms.
+   These tests validate every story, component-story scenario, explorer shell behavior (search, navigation, Back button, notifications, and Uniform Resource Locator (URL) routing), and composed gallery layout end-to-end.
+3. **Shared enforcement across both layers**: Both layers enforce RED-before-fix, zero self-comparison, zero `#[ignore]`, live element-bounds cropping, and `OnDevice` and `ServerRendered` parity.
+   Both layers also enforce Web Content Accessibility Guidelines (WCAG) AA contrast, surface separation, and fresh independent review.
+
+### Visual acceptance testing (`tests/visuals/`)
+
+Place visual acceptance tests in `tests/visuals/`, beside `tests/acceptance/`, separate from behavioral acceptance tests.
+Run the visual suite with `cargo test --test visuals`.
+Reuse the exact same platform drivers from `tests/infra/` across Desktop, Web, iOS, and Android.
+
+```text
+tests/
+├── acceptance/                        # Behavioral acceptance tests
+├── infra/                             # Shared platform drivers (Desktop, Web, iOS, Android)
+└── visuals/                           # Visual acceptance tests (`cargo test --test visuals`)
+    └── <story-or-component>/
+        ├── android/
+        │   ├── references/            # Committed PNG stills and animation frame sequences
+        │   └── .scans/                # Gitignored captures, frames, and diff images
+        ├── ios/
+        │   ├── references/
+        │   └── .scans/
+        ├── web/
+        │   ├── references/
+        │   └── .scans/
+        └── desktop-gpui/
+            ├── references/
+            └── .scans/
+```
+
+- **Per-platform co-located references (`references/`)**: Commit reference Portable Network Graphics (PNG) stills and animation frame sequences under each platform folder (`tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/references/`).
+  For example, place alert references in `tests/visuals/alert/web/references/`, `tests/visuals/alert/ios/references/`, `tests/visuals/alert/android/references/`, and `tests/visuals/alert/desktop-gpui/references/`.
+  Reviewers then see the exact visual contract beside each test.
+  Connect these references directly to workbench stories and features that carry design assets.
+- **Dual mobile reference sets**: Each mobile module carries two visual tests and two reference sets.
+  - `android/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Google Material 3 references (`references/material-*`).
+  - `ios/mod.rs`: one test against `gpui-kit` references (`references/gpuikit-*`) and one test against Apple Human Interface Guidelines (HIG) references (`references/ios-*`).
+- **Mandatory `OnDevice` and `ServerRendered` frame parity**: Drive real interactions on Desktop, Web, Android (`AndroidExplorerDriver`), and iOS (`IosExplorerDriver`).
+  Each test launches the application, opens the component view, and scrolls to every section.
+  Each test triggers interactive states such as opening popups, menus, dialogs, and sheets, typing filter queries, and selecting options.
+  Verify both `OnDevice` and `ServerRendered` (`Remote`) modes in every test so neither mode drifts.
+  Cover every platform theme: `Light` and `Dark`, Android `Material` and `GPUIKit`, and iOS `iOS` and `GPUIKit`.
+  Place widget interactions in shared renderers (`EweScreen.kt`, `Screen.swift`, `foundation-ui-frames.js`, `DesktopView`) with standard `EventId` dispatch.
+  Never add mode-specific hacks to make one mode pass.
+- **Crop by live element bounds, never blind screen coordinates**: Never hardcode guessed screen rectangles such as `VisualCrop::new(32, 240, ...)` for live captures.
+  Read live element bounds (`bounds(id)` on mobile, or element selector capture on Web and Desktop).
+  Crop the exact component and sub-element regions from those live bounds.
+- **Cover every composed sub-element and state**: Do not rely on one full-page screenshot or closed-card captures.
+  Open and capture every composed element that the component renders.
+  Capture trigger, popup surface, search input, clear button, option rows, selected checkmarks, and group headers.
+  Also capture disabled rows, icons, badges or chips, rich rows, footers, and empty states when present.
+  This prevents local regressions from hiding inside full-page pixel counts.
+- **Test every variant and every card, never one representative sample**: Exercise all expected interactions on every single variant and gallery card in `foundation_ui` and `component_explorer`.
+  Test hover, tooltip, click or tap, drag, keyboard navigation, selection, dismissal, and replay or reset on each card.
+  Cover every variant, such as every chart type in `Chart`, every picker variant in `DatePicker` and `ColorPicker`, and every popup variant in `Combobox`.
+  Testing one sample card and assuming sibling variants work is forbidden.
+- **Zero self-comparison visual tests**: Never read a reference PNG from disk and pass those same bytes into `assert_still_matches`.
+  Offline reference-versus-itself checks are forbidden.
+  Capture a real live screenshot from the running application and compare it against the reference.
+- **Zero `#[ignore]` on live visual or acceptance tests**: Never add `#[ignore]` to Android, iOS, or Desktop live visual or acceptance tests.
+  Gate each platform's live tests behind its explicit Cargo feature (`android-visuals`, `ios-visuals`, `desktop-visuals`, `android-acceptance`, `ios-acceptance`, `desktop-acceptance`).
+  Running a platform suite then executes every live test with zero ignored tests.
+- **Never mark compiled-only (`--no-run`) tests as `PASS`**: Compiling a test binary proves syntax only, not runtime behavior or visual correctness.
+  For Ewe UI, visual testing, and general testing, a task or component passes only when tests execute live.
+  Every target platform must run its tests live before you mark any component or task `PASS`.
+- **Require live four-platform execution for `ewe-ui` components**: An `ewe-ui` component passes only when Desktop, Web, Android, and iOS tests run live.
+  Both behavior and visual tests must execute live on each host.
+  Run mobile tests with `foundation-ci mobile-test` using per-device locking on Android emulators and iOS simulators.
+  Per-device locking runs mobile suites sequentially so concurrent runs never clobber shared devices.
+- **Compare only against true golden references**: Every visual test compares live output only against the true golden reference.
+  Android `Material` compares against audited Material Design 3 Figma references.
+  iOS compares against audited Apple HIG Figma references.
+  `GPUIKit` and Web compare against audited Desktop GPUI references.
+  Never compare live output against a self-captured screenshot of its own previous output.
+
+### Golden-first, red-before-fix, fresh-reviewer workflow
+
+Follow this exact five-step order for every UI component across Desktop, Web, Android, and iPhone Operating System (iOS):
+
+1. **Audit golden references first**: Verify every sliced reference PNG file for Android Material Design 3, iOS HIG, and Desktop Graphical Processing Unit Interface (GPUI) with an independent reviewer before any fix starts.
+   Copy verified golden references into `tests/visuals/<component>/<platform>/references/`.
+2. **Implement and wire tests first**: Plug every platform driver (`desktop`, `web`, `android`, `ios`) into the component's shared executable acceptance specification (`spec.rs`, `dsl.rs`, `protocol.rs`) at the `foundation_ui` crate level.
+   Never duplicate component behavior specifications. Wire `tests/visuals/<component>/` into `tests/visuals/mod.rs`.
+3. **Validate RED failure first on every platform**: Run the executable acceptance and visual tests against unfixed code on every target platform.
+   Record exact failing assertions and SSIM or `DiffPct` mismatches before writing any fix.
+4. **Fix to GREEN**: Implement fixes across Desktop, Web, Android, and iOS until shared executable acceptance and live element-bounded visual tests pass in both `OnDevice` and `ServerRendered` modes across all platform themes.
+5. **Fresh independent reviewer gate**: Spawn a new reviewer agent with fresh context to inspect changes and re-run acceptance and visual tests.
+   Require the reviewer to visually inspect rendered screenshots against golden references and return a strict PASS verdict before committing.
+
+#### Golden reference provenance and baseline refresh
+
+- **Never bootstrap golden visual references from the platform under test**: Never run `EWE_VISUAL_UPDATE_REFERENCES=1` to capture unverified Web, Android, or iOS output as its own golden reference.
+  Self-captured baselines lock broken rendering into tests and let broken UI pass visual checks.
+- **Enforce golden reference provenance**: Web and `GPUIKit` references must come from audited Desktop GPUI goldens or explicit owner-approved references.
+  Android Material Design 3 references must come from the audited Material Design 3 Figma or mobile-references golden set.
+  Use audited Desktop GPUI goldens for Android Material Design 3 only when no Material equivalent exists.
+  iOS Apple HIG references must come from the audited Apple HIG Figma or mobile-references golden set.
+  Use audited Desktop GPUI goldens for iOS Apple HIG only when no Apple HIG equivalent exists.
+- **Ask the owner when reference provenance is unknown**: If you do not know the golden reference source for a component or variant, stop immediately.
+  Ask the owner where to get or approve the true golden reference.
+  Never self-capture a golden reference to make a test pass.
+- **Inspect 100% of refreshed baselines**: An intentional, owner-approved theme or token change can refresh existing regression baselines.
+  Inspect every single updated PNG file against the true golden reference before committing.
+  Never inspect only a two-image sample when multiple baseline images change.
+
+- **Stills and motions**: Compare static states as PNG stills with Structural Similarity Index Measure (SSIM) and pixel-diff via `foundation_ui_native::inspect::visual`.
+  Compare motions, transitions, and animations as frame-by-frame PNG sequences or deterministic keyframes at controlled clock steps.
+  Apply per-frame SSIM thresholds so motion regressions fail in code.
+- **Gitignored `.scans/` output**: Write captured stills, animation frames, and diff images to each platform's `.scans/` directory (`tests/visuals/<story-or-component>/{android,ios,web,desktop-gpui}/.scans/`).
+  Add `.scans/` to `.gitignore` and never commit `.scans/`.
+  Keep `.scans/` automatically when a visual test fails.
+  Delete `.scans/` on passing runs by default. Retain them on pass only with `--keep-stills` or `EWE_VISUAL_KEEP_SCANS=1`.
+
 ### Visual comparison threshold
 
 Enforce this visual verification gate on every visual comparison against a reference image:
 
 - Require less than 1.0 percent differing pixels percentage (`DiffPct < 1.0%`).
 - Require less than 1.0 percent Structural Similarity Index Measure (SSIM) difference (`SSIM >= 0.99`).
-- Enforce these thresholds by default.
+- Enforce these thresholds by default on stills and on every animation frame.
 - Fail any capture automatically when `DiffPct >= 1.0%` or `SSIM < 0.99`.
 - Crop each capture to the component stage before comparison.
 - Render a three-panel `Reference | Actual | Visual Diff` heatmap for every visual comparison.
 - Verify interactive states, overlays, and motion or animation frames alongside the default view.
 - Never mark a story or UI acceptance check `Pass` while `DiffPct >= 1.0%` or `SSIM < 0.99`.
+
+### Platform design contrast and surface separation standard
+
+Enforce this permanent standard across the entire `component_explorer` and every component showcase and scenario on Desktop, Web, Android, and iOS.
+See [the contrast and surface separation guide](references/contrast-and-surface-separation.md) for the full verification checklist.
+
+- **Enforce tonal separation in every theme**: Every theme (`Material` Light/Dark, `AppleIos` Light/Dark, `GpuiKit` Light/Dark, Web Light/Dark) must separate four layers clearly.
+  Keep distinct tonal steps between the page canvas background, showcase or scenario card boxes, nested component or message surfaces, and borders.
+  Follow Material Design 3, Apple HIG, and `GPUIKit` (Light and Dark) surface hierarchy rules across all four platforms.
+- **Meet WCAG AA contrast on every surface**: Normal text on any surface must reach a contrast ratio of at least `4.5:1` (`>= 4.5:1`).
+  Large text, icons, and non-text UI boundaries must reach a contrast ratio of at least `3.0:1` (`>= 3.0:1`).
+- **Fail and fix any `GPUIKit` or platform deviation**: Any `GPUIKit` (Light or Dark), `Material`, `AppleIos`, or Web token or surface can deviate.
+  If a token or surface breaks `>= 4.5:1` text contrast, `>= 3.0:1` boundary contrast, or canvas-to-card-to-control separation, fail the test and fix it.
+- **Run automated and visual contrast gates**: Automated contrast acceptance checks in `foundation_ui` and `component_explorer` must verify all ratios across all themes.
+  Confirm RED failure before the fix and GREEN pass after the fix.
+  Visual acceptance checks must reject washed-out surfaces or indistinguishable background-versus-box layers.
 
 See `backends/foundation_ui_native/tests/acceptance/hello/hello_tests.rs` and the feature record in `.workbenches/ewe_desktop_ui/stories/01-render-hello/`.
 

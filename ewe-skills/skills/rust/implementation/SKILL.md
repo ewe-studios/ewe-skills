@@ -77,9 +77,14 @@ tracing-test = { version = "0.2.5", features = ["no-env-filter"] }
 serial_test = "3.3.1"
 ```
 
-**Use tracing macros for ALL logging:**
+**Use `tracing` macros and `#[tracing::instrument]` for all logs, traces, and metrics (telemetry):**
 ```rust
-use tracing::{debug, error, info, trace, warn};
+use tracing::{debug, error, info, instrument, trace, warn};
+
+#[instrument(skip_all)]
+pub fn handle_request(port: u16) {
+    info!(port, "Server started");
+}
 
 // Info for important runtime events
 info!("Server started on port {}", port);
@@ -97,6 +102,9 @@ warn!("Retrying failed operation (attempt {}/{})", attempt, max_attempts);
 // Error for actual errors
 error!("Failed to connect: {}", error);
 ```
+
+Instrument key functions, async boundaries, and state changes with `#[tracing::instrument]`.
+This instrumentation lets operators collect logs, traces, and metrics whenever telemetry is enabled.
 
 **Tests MUST use `#[traced_test]`:**
 ```rust
@@ -376,7 +384,8 @@ Every new module/function must have:
 
 - [ ] `tracing` crate in dependencies (mandatory for ALL crates)
 - [ ] `tracing-test` and `serial_test` in dev-dependencies
-- [ ] All logging via tracing macros (`info!`, `debug!`, `error!`, `warn!`, `trace!`)
+- [ ] All logging via `tracing` macros (`info!`, `debug!`, `error!`, `warn!`, `trace!`) and `#[tracing::instrument]`
+- [ ] Telemetry hooks cover key functions so logs, traces, and metrics collect when enabled
 - [ ] Tests annotated with `#[traced_test]`
 - [ ] WHY/WHAT/HOW documentation
 - [ ] Error types with `derive_more`
