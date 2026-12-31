@@ -1,0 +1,20 @@
+letsdesign
+==========
+
+This skill is extracted and adapted from Impeccable.
+
+Impeccable
+Copyright Paul Bakaus
+https://github.com/pbakaus/impeccable
+License: Apache-2.0
+
+The check laws, the design playbooks, the sub-agent roles, and the image
+methods come from Impeccable. The text is rewritten for a generic checks
+runner. The Impeccable runtime, harness installers, release automation, and
+account code are not included.
+
+Each derived file names the source path it came from. Keep this notice with
+the skill when you redistribute it or a modified copy.
+
+The full Apache-2.0 license text is at:
+https://www.apache.org/licenses/LICENSE-2.0
